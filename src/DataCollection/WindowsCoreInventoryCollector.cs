@@ -80,7 +80,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             data.VirtualizationPlatform = vmPlatform;
             data.HardwareBuildType = $"{loc.Get("common.virtualMachine")} ({vmPlatform})";
         }
-        else if (HardwareValueValidator.IsCustomBuiltSystem(rawMfg, rawModel))
+        else if (HardwareValueValidator.IsCustomBuiltSystem(rawMfg, rawModel, data.Motherboard, data.SerialNumber))
         {
             data.HardwareBuildType = loc.Get("common.customPc");
         }
@@ -325,20 +325,21 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
 
     private static void CollectInstalledSoftware(CoreInventoryData data)
     {
-        var seen = new Dictionary<string, InstalledSoftwareInfo>(StringComparer.OrdinalIgnoreCase);
+        var byName = new Dictionary<string, InstalledSoftwareInfo>(StringComparer.OrdinalIgnoreCase);
 
-        void ScanRoot(Microsoft.Win32.RegistryKey hive, string subKeyPath)
+        void ScanRoot(RegistryHive hive, RegistryView view, string subKeyPath, string scope, string arch)
         {
             try
             {
-                using Microsoft.Win32.RegistryKey? root = hive.OpenSubKey(subKeyPath);
+                using RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using RegistryKey? root = baseKey.OpenSubKey(subKeyPath);
                 if (root is null) return;
 
                 foreach (string childName in root.GetSubKeyNames())
                 {
                     try
                     {
-                        using Microsoft.Win32.RegistryKey? sub = root.OpenSubKey(childName);
+                        using RegistryKey? sub = root.OpenSubKey(childName);
                         if (sub is null) continue;
 
                         object? sysComp = sub.GetValue("SystemComponent");
@@ -352,27 +353,41 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                             continue;
                         }
 
-                        string name = (sub.GetValue("DisplayName") as string ?? string.Empty).Trim();
+                        string rawName = sub.GetValue("DisplayName") as string ?? string.Empty;
+                        string name = MultiSpaceRegex().Replace(rawName.Trim(), " ");
                         if (string.IsNullOrWhiteSpace(name)) continue;
-                        if (name.StartsWith("KB", StringComparison.OrdinalIgnoreCase) && name.Length <= 12) continue;
+                        if (KbOnlyRegex().IsMatch(name)) continue;
 
-                        string version = (sub.GetValue("DisplayVersion") as string ?? string.Empty).Trim();
-                        string publisher = (sub.GetValue("Publisher") as string ?? string.Empty).Trim();
-                        string rawDate = (sub.GetValue("InstallDate") as string ?? string.Empty).Trim();
-                        string formattedDate = rawDate.Length == 8 && rawDate.All(char.IsDigit)
-                            ? $"{rawDate[..4]}-{rawDate[4..6]}-{rawDate[6..8]}"
-                            : rawDate;
+                        string version = MultiSpaceRegex().Replace((sub.GetValue("DisplayVersion") as string ?? string.Empty).Trim(), " ");
+                        string publisher = MultiSpaceRegex().Replace((sub.GetValue("Publisher") as string ?? string.Empty).Trim(), " ");
+                        string formattedDate = HardwareValueValidator.NormalizeInstallDate(sub.GetValue("InstallDate") as string);
 
-                        string dedupKey = $"{name}|{version}";
-                        if (!seen.ContainsKey(dedupKey))
+                        var candidate = new InstalledSoftwareInfo
                         {
-                            seen[dedupKey] = new InstalledSoftwareInfo
+                            Name = name,
+                            Version = version,
+                            Publisher = publisher,
+                            InstallDate = formattedDate,
+                            Scope = scope,
+                            Architecture = arch
+                        };
+
+                        // Deduplicate by exact Name+Version, and merge incomplete duplicates sharing the exact same Name
+                        string key = string.IsNullOrEmpty(version) ? name : $"{name}|{version}";
+                        if (!byName.TryGetValue(key, out InstalledSoftwareInfo? existing))
+                        {
+                            // If a versionless entry for the exact same Name already exists and this one has a version, upgrade it in place
+                            if (!string.IsNullOrEmpty(version) && byName.TryGetValue(name, out InstalledSoftwareInfo? versionless))
                             {
-                                Name = name,
-                                Version = version,
-                                Publisher = publisher,
-                                InstallDate = formattedDate
-                            };
+                                byName.Remove(name);
+                                MergeSoftwareMetadata(candidate, versionless);
+                            }
+
+                            byName[key] = candidate;
+                        }
+                        else
+                        {
+                            MergeSoftwareMetadata(existing, candidate);
                         }
                     }
                     catch
@@ -387,13 +402,30 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             }
         }
 
-        ScanRoot(Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
-        ScanRoot(Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall");
-        ScanRoot(Microsoft.Win32.Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+        const string uninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry64, uninstallPath, "System", "64-bit");
+        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry32, uninstallPath, "System", "32-bit");
+        ScanRoot(RegistryHive.CurrentUser, RegistryView.Default, uninstallPath, "User", string.Empty);
 
-        data.InstalledSoftware = seen.Values
+        data.InstalledSoftware = byName.Values
             .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(s => s.Version, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    private static void MergeSoftwareMetadata(InstalledSoftwareInfo target, InstalledSoftwareInfo incoming)
+    {
+        if (string.IsNullOrWhiteSpace(target.Version) && !string.IsNullOrWhiteSpace(incoming.Version))
+            target.Version = incoming.Version;
+        if (string.IsNullOrWhiteSpace(target.Publisher) && !string.IsNullOrWhiteSpace(incoming.Publisher))
+            target.Publisher = incoming.Publisher;
+        if (string.IsNullOrWhiteSpace(target.InstallDate) && !string.IsNullOrWhiteSpace(incoming.InstallDate))
+            target.InstallDate = incoming.InstallDate;
+        if (string.IsNullOrWhiteSpace(target.Architecture) && !string.IsNullOrWhiteSpace(incoming.Architecture))
+            target.Architecture = incoming.Architecture;
+    }
+
+    [GeneratedRegex(@"^KB\d{6,8}$", RegexOptions.IgnoreCase)]
+    private static partial Regex KbOnlyRegex();
 
 }

@@ -101,21 +101,31 @@ public partial class GenerateReportView : UserControl, IDisposable
         BtnOpenFolder.Content = _loc.Get("result.openFolder");
         BtnCopyFolderPath.Content = _loc.Get("result.copyPath");
         BtnNewReport.Content = _loc.Get("result.newReport");
-        TxtBadgeMasked.Text = _loc.Get("home.badge.masked");
-        TxtBadgeSoftware.Text = _loc.Get("home.badge.software");
-        TxtBadgeDocx.Text = _loc.Get("home.badge.docx");
+        TxtQuickOptionsLabel.Text = _loc.Get("home.optionsLabel");
+        TglIncludeSoftware.Content = _loc.Get("home.toggle.software");
+        TglIncludeSoftware.ToolTip = _loc.Get("home.toggle.softwareTip");
+        TglMaskSensitive.Content = _loc.Get("home.toggle.masked");
+        TglMaskSensitive.ToolTip = _loc.Get("home.toggle.maskedTip");
+        TglIncludeDocx.Content = _loc.Get("home.toggle.docx");
+        TglIncludeDocx.ToolTip = _loc.Get("home.toggle.docxTip");
         RefreshActiveOptionBadges();
     }
 
     public void RefreshActiveOptionBadges()
     {
         if (_prefs is null) return;
-        BadgeMasked.Visibility = _prefs.MaskSensitiveData ? Visibility.Visible : Visibility.Collapsed;
-        BadgeSoftware.Visibility = _prefs.IncludeInstalledSoftware ? Visibility.Visible : Visibility.Collapsed;
-        BadgeDocx.Visibility = _prefs.IncludeDocx ? Visibility.Visible : Visibility.Collapsed;
-        PanelActiveBadges.Visibility = (_prefs.MaskSensitiveData || _prefs.IncludeInstalledSoftware || _prefs.IncludeDocx)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        TglIncludeSoftware.IsChecked = _prefs.IncludeInstalledSoftware;
+        TglMaskSensitive.IsChecked = _prefs.MaskSensitiveData;
+        TglIncludeDocx.IsChecked = _prefs.IncludeDocx;
+    }
+
+    private void OnQuickOptionToggled(object sender, RoutedEventArgs e)
+    {
+        if (_prefs is null || _isRunning) return;
+        _prefs.IncludeInstalledSoftware = TglIncludeSoftware.IsChecked == true;
+        _prefs.MaskSensitiveData = TglMaskSensitive.IsChecked == true;
+        _prefs.IncludeDocx = TglIncludeDocx.IsChecked == true;
+        _prefs.Save();
     }
 
     public void UpdatePrivilegeBrush()
@@ -244,9 +254,13 @@ public partial class GenerateReportView : UserControl, IDisposable
             foreach (CollectionWarning w in report.Warnings)
             {
                 ListWarnings.Items.Add($"[{w.Category}] {w.FieldName}: {w.Reason}");
+                if (w.Category.Equals("PDF", StringComparison.OrdinalIgnoreCase))
+                {
+                    App.Logger.Warning("PdfExport", $"{w.FieldName}: {w.Reason}");
+                }
             }
 
-            App.Logger.Info("ReportGeneration", $"Report generation completed successfully (Warnings={report.Warnings.Count}).");
+            App.Logger.Info("ReportGeneration", $"Report generation completed successfully (Warnings={report.Warnings.Count}, SoftwareCount={report.Core.InstalledSoftware.Count}).");
             DisplayResult(report);
             ReportGenerated?.Invoke(report);
         }

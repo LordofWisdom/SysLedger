@@ -12,7 +12,7 @@
 # Full Release build with warnings treated as errors
 dotnet build IT-Device-Reporting.sln -c Release -warnaserror
 
-# Run the complete xUnit test suite (92 tests)
+# Run the complete xUnit test suite (98 tests)
 dotnet test IT-Device-Reporting.sln -c Release
 
 # Audit NuGet dependencies for known vulnerabilities
@@ -26,8 +26,8 @@ powershell -ExecutionPolicy Bypass -File build/publish.ps1
 ```
 
 Outputs generated under `dist/`:
-- `dist/SysBrief-v0.9.0-Portable-win-x64.exe` (+ `.sha256`) — Self-contained single-file portable executable.
-- `dist/SysBrief-v0.9.0-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent archive requiring .NET 10 Desktop Runtime.
+- `dist/SysBrief-v0.9.1-Portable-win-x64.exe` (+ `.sha256`) — Self-contained single-file portable executable.
+- `dist/SysBrief-v0.9.1-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent archive requiring .NET 10 Desktop Runtime.
 - `dist/win-x64/SysBrief.exe` and `dist/framework-dependent/` — Direct local binaries.
 
 ## Code Conventions & Invariants

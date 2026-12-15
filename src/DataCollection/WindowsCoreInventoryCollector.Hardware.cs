@@ -323,7 +323,7 @@ public sealed partial class WindowsCoreInventoryCollector
                     : HardwareValueValidator.CleanOrEmpty(rawMfg);
                 if (string.IsNullOrEmpty(mfg))
                 {
-                    mfg = InferVerifiedDiskVendor(model);
+                    mfg = HardwareValueValidator.InferVerifiedDiskVendor(model);
                 }
 
                 string serial = HardwareValueValidator.CleanOrEmpty(d.GetString("SerialNumber"));
@@ -360,7 +360,7 @@ public sealed partial class WindowsCoreInventoryCollector
                 string model = HardwareValueValidator.CleanOrEmpty(d.GetString("Model"));
                 string rawMfg = d.GetString("Manufacturer");
                 string mfg = HardwareValueValidator.IsGenericDriverManufacturer(rawMfg)
-                    ? InferVerifiedDiskVendor(model)
+                    ? HardwareValueValidator.InferVerifiedDiskVendor(model)
                     : HardwareValueValidator.CleanOrEmpty(rawMfg);
                 string serial = HardwareValueValidator.CleanOrEmpty(d.GetString("SerialNumber"));
 
@@ -385,12 +385,13 @@ public sealed partial class WindowsCoreInventoryCollector
         data.StorageSummary = diskLabels.Count > 0 ? string.Join(" | ", diskLabels) : loc.Get("common.unavailable");
         data.FieldReliabilities["storage"] = data.PhysicalDisks.Count > 0 ? DataReliability.Verified : DataReliability.Unavailable;
 
-        // Collect real physical partition drive letters via MSFT_Partition so virtual cloud drives (e.g. Google Drive G:)
-        // and unmounted empty volumes (e.g. 0-byte E:) are not mixed into physical fixed disks.
+        // Collect real physical partition drive letters + DiskNumber via MSFT_Partition in a single query
+        // so virtual cloud drives are excluded and the OS (C:) physical disk is accurately identified.
         var physicalDriveLetters = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int? systemDiskNumber = null;
         IReadOnlyList<WmiRow> partitions = _wmi.Query(
             @"root\Microsoft\Windows\Storage",
-            "SELECT DriveLetter FROM MSFT_Partition",
+            "SELECT DiskNumber, DriveLetter FROM MSFT_Partition",
             "Hardware",
             "Partitions",
             warnings,
@@ -409,7 +410,28 @@ public sealed partial class WindowsCoreInventoryCollector
 
             if (char.IsLetter(letter))
             {
-                physicalDriveLetters.Add($"{char.ToUpperInvariant(letter)}:");
+                string driveId = $"{char.ToUpperInvariant(letter)}:";
+                physicalDriveLetters.Add(driveId);
+                if (driveId.Equals("C:", StringComparison.OrdinalIgnoreCase))
+                {
+                    int? diskNum = part.GetInt("DiskNumber");
+                    if (diskNum.HasValue)
+                    {
+                        systemDiskNumber = diskNum.Value;
+                    }
+                }
+            }
+        }
+
+        if (systemDiskNumber.HasValue)
+        {
+            foreach (PhysicalDiskInfo disk in data.PhysicalDisks)
+            {
+                if (disk.DeviceNumber == systemDiskNumber.Value)
+                {
+                    disk.IsSystemDisk = true;
+                    break;
+                }
             }
         }
 
@@ -450,32 +472,6 @@ public sealed partial class WindowsCoreInventoryCollector
                 ? $"{cDrive.FreeGb:0.#} GB boş / {cDrive.TotalGb:0.#} GB toplam (%{cDrive.FreePercent:0.#} boş)"
                 : $"{cDrive.FreeGb:0.#} GB free / {cDrive.TotalGb:0.#} GB total ({cDrive.FreePercent:0.#}% free)")
             : loc.Get("common.unavailable");
-    }
-
-    private static string InferVerifiedDiskVendor(string model)
-    {
-        if (string.IsNullOrWhiteSpace(model)) return string.Empty;
-        string[] knownVendors =
-        [
-            "KIOXIA", "Samsung", "Western Digital", "WDC", "WD ", "Kingston", "Crucial", "Micron",
-            "SK hynix", "Hynix", "Intel", "Solidigm", "Seagate", "Toshiba", "SanDisk", "ADATA",
-            "Corsair", "Sabrent", "Lexar", "Transcend", "Phison", "YMTC", "PNY", "TeamGroup"
-        ];
-        foreach (string v in knownVendors)
-        {
-            string token = v.Trim();
-            if (Regex.IsMatch(model, $@"\b{Regex.Escape(token)}\b", RegexOptions.IgnoreCase))
-            {
-                return token switch
-                {
-                    "WDC" or "WD" => "Western Digital",
-                    "Hynix" => "SK hynix",
-                    _ => token
-                };
-            }
-        }
-
-        return string.Empty;
     }
 
     private void CollectCoreMonitorSummary(CoreInventoryData data, ILocalizer loc, IList<CollectionWarning> warnings)

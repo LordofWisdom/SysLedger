@@ -138,6 +138,28 @@ public sealed class CsvReportGenerator : IReportGenerator
             }
         }
 
+        // Optional Installed Software section when collected
+        if (report.Core.InstalledSoftware.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine(string.Join(sep, [
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.name")),
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.version")),
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.publisher")),
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.installDate"))
+            ]));
+
+            foreach (InstalledSoftwareInfo app in report.Core.InstalledSoftware)
+            {
+                sb.AppendLine(string.Join(sep, [
+                    SafeTextEncoder.CsvEscape(app.Name),
+                    SafeTextEncoder.CsvEscape(app.Version),
+                    SafeTextEncoder.CsvEscape(app.Publisher),
+                    SafeTextEncoder.CsvEscape(app.InstallDate)
+                ]));
+            }
+        }
+
         return sb.ToString();
     }
 }

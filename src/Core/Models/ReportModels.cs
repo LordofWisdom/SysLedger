@@ -95,8 +95,9 @@ public sealed class ReportOutputFiles
 
 public sealed class FullDeviceReport
 {
-    public string AppVersion { get; set; } = "0.9.0";
+    public string AppVersion { get; set; } = "0.9.1";
     public bool IsMasked { get; set; }
+    public bool SoftwareScanEnabled { get; set; }
     public ReportMode Mode { get; set; } = ReportMode.Standard;
     public string LanguageCode { get; set; } = "tr-TR";
     public DateTimeOffset GeneratedAt { get; set; } = DateTimeOffset.Now;

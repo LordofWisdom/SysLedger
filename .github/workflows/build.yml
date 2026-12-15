@@ -37,12 +37,15 @@ jobs:
         run: ./build/publish.ps1 -SkipTests -SkipVulnerabilityCheck
 
       - name: Optional Authenticode Signing (only if real certificate secrets are configured)
-        if: ${{ secrets.CODESIGN_PFX_BASE64 != '' && secrets.CODESIGN_PFX_PASSWORD != '' }}
         shell: pwsh
         env:
           PFX_B64: ${{ secrets.CODESIGN_PFX_BASE64 }}
           PFX_PASS: ${{ secrets.CODESIGN_PFX_PASSWORD }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:PFX_B64) -or [string]::IsNullOrWhiteSpace($env:PFX_PASS)) {
+            Write-Host 'No Authenticode signing secrets configured; skipping optional signing step.'
+            exit 0
+          }
           $pfxPath = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
           [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
           try {

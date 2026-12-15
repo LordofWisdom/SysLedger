@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace ITDeviceReporting.Core.Models;
@@ -114,7 +115,14 @@ public static partial class HardwareValueValidator
         "generic",
         "standard",
         "compatible",
-        "unknown"
+        "unknown",
+        "nvme",
+        "scsi",
+        "ata",
+        "sata",
+        "ide",
+        "raid",
+        "usb"
     };
 
     private static readonly Dictionary<string, string> JedecRamVendors = new(StringComparer.OrdinalIgnoreCase)
@@ -244,7 +252,11 @@ public static partial class HardwareValueValidator
         return null;
     }
 
-    public static bool IsCustomBuiltSystem(string? rawManufacturer, string? rawModel)
+    public static bool IsCustomBuiltSystem(
+        string? rawManufacturer,
+        string? rawModel,
+        string? motherboard = null,
+        string? systemSerial = null)
     {
         bool mfgPlaceholder = IsOemPlaceholder(rawManufacturer);
         bool modelPlaceholder = IsOemPlaceholder(rawModel);
@@ -253,14 +265,118 @@ public static partial class HardwareValueValidator
             return true;
         }
 
-        // Retail motherboard brands used in custom-built desktops typically expose "System Product Name" or "MS-xxxx"
-        if (!string.IsNullOrWhiteSpace(rawModel) &&
-            (rawModel.Contains("System Product", StringComparison.OrdinalIgnoreCase) ||
-             rawModel.Contains("All Series", StringComparison.OrdinalIgnoreCase)))
+        // Retail motherboard brands used in custom-built desktops typically expose "System Product Name", "All Series", or "MS-xxxx"
+        if (!string.IsNullOrWhiteSpace(rawModel))
         {
-            return true;
+            string trimmedModel = rawModel.Trim();
+            if (trimmedModel.Contains("System Product", StringComparison.OrdinalIgnoreCase) ||
+                trimmedModel.Contains("All Series", StringComparison.OrdinalIgnoreCase) ||
+                RetailBoardModelRegex().IsMatch(trimmedModel))
+            {
+                return true;
+            }
         }
 
+        // Retail desktop motherboard vendor with missing/placeholder system serial (as opposed to serialized OEM laptops/desktops)
+        if (IsOemPlaceholder(systemSerial))
+        {
+            string vendorScope = $"{rawManufacturer} {motherboard}";
+            if (vendorScope.Contains("Micro-Star International", StringComparison.OrdinalIgnoreCase) ||
+                vendorScope.Contains("ASUSTeK", StringComparison.OrdinalIgnoreCase) ||
+                vendorScope.Contains("Gigabyte Technology", StringComparison.OrdinalIgnoreCase) ||
+                vendorScope.Contains("ASRock", StringComparison.OrdinalIgnoreCase) ||
+                vendorScope.Contains("BIOSTAR", StringComparison.OrdinalIgnoreCase) ||
+                vendorScope.Contains("EVGA", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static readonly (string Token, string CanonicalVendor)[] KnownDiskVendors =
+    [
+        ("KIOXIA", "KIOXIA"), ("Samsung", "Samsung"), ("Western Digital", "Western Digital"),
+        ("WDC", "Western Digital"), ("WD", "Western Digital"), ("Kingston", "Kingston"),
+        ("Crucial", "Crucial"), ("Micron", "Micron"), ("SK hynix", "SK hynix"),
+        ("Hynix", "SK hynix"), ("Intel", "Intel"), ("Solidigm", "Solidigm"),
+        ("Seagate", "Seagate"), ("Toshiba", "Toshiba"), ("SanDisk", "SanDisk"),
+        ("ADATA", "ADATA"), ("Corsair", "Corsair"), ("Sabrent", "Sabrent"),
+        ("Lexar", "Lexar"), ("Transcend", "Transcend"), ("Phison", "Phison"),
+        ("YMTC", "YMTC"), ("PNY", "PNY"), ("TeamGroup", "TeamGroup"),
+        ("HGST", "HGST"), ("Hitachi", "HGST / Hitachi"), ("Maxtor", "Maxtor"),
+        ("Apacer", "Apacer"), ("Patriot", "Patriot"), ("Gigabyte", "Gigabyte"),
+        ("MSI", "MSI"), ("ASUS", "ASUS")
+    ];
+
+    /// <summary>
+    /// Infers a verified storage vendor from known model tokens or hardware model-code prefixes
+    /// when Windows returns an empty or generic bus label (e.g. "NVMe", "(Standard disk drives)").
+    /// </summary>
+    public static string InferVerifiedDiskVendor(string? model)
+    {
+        if (string.IsNullOrWhiteSpace(model)) return string.Empty;
+        string trimmed = model.Trim();
+        foreach ((string token, string canonical) in KnownDiskVendors)
+        {
+            if (ContainsWholeWordIgnoreCase(trimmed, token))
+            {
+                return canonical;
+            }
+        }
+
+        if (DiskSeagateRegex().IsMatch(trimmed)) return "Seagate";
+        if (DiskWdRegex().IsMatch(trimmed)) return "Western Digital";
+        if (DiskSamsungRegex().IsMatch(trimmed)) return "Samsung";
+        if (DiskHynixRegex().IsMatch(trimmed)) return "SK hynix";
+        if (DiskKioxiaRegex().IsMatch(trimmed)) return "KIOXIA";
+        if (DiskToshibaRegex().IsMatch(trimmed)) return "Toshiba";
+        if (DiskCrucialRegex().IsMatch(trimmed)) return "Crucial";
+        if (DiskMicronRegex().IsMatch(trimmed)) return "Micron";
+        if (DiskKingstonRegex().IsMatch(trimmed)) return "Kingston";
+        if (DiskIntelRegex().IsMatch(trimmed)) return "Intel";
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// Normalizes Windows Uninstall registry InstallDate strings into ISO-8601 (yyyy-MM-dd)
+    /// and discards malformed or impossible date strings.
+    /// </summary>
+    public static string NormalizeInstallDate(string? rawDate)
+    {
+        if (string.IsNullOrWhiteSpace(rawDate)) return string.Empty;
+        string trimmed = rawDate.Trim();
+
+        if (trimmed.Length == 8 && trimmed.All(char.IsDigit) &&
+            DateTime.TryParseExact(trimmed, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dtCompact))
+        {
+            return dtCompact.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        string[] formats = ["yyyy-MM-dd", "yyyy/MM/dd", "MM/dd/yyyy", "dd.MM.yyyy", "dd/MM/yyyy"];
+        if (DateTime.TryParseExact(trimmed, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dtParsed))
+        {
+            return dtParsed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        return string.Empty;
+    }
+
+    private static bool ContainsWholeWordIgnoreCase(string text, string word)
+    {
+        int start = 0;
+        while (start < text.Length)
+        {
+            int idx = text.IndexOf(word, start, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return false;
+            bool leftOk = idx == 0 || !char.IsLetterOrDigit(text[idx - 1]);
+            int end = idx + word.Length;
+            bool rightOk = end >= text.Length || !char.IsLetterOrDigit(text[end]);
+            if (leftOk && rightOk) return true;
+            start = idx + 1;
+        }
         return false;
     }
 
@@ -269,4 +385,37 @@ public static partial class HardwareValueValidator
 
     [GeneratedRegex(@"^[0-9A-Fa-f]{4,8}$")]
     private static partial Regex HexOnlyRegex();
+
+    [GeneratedRegex(@"^MS-[0-9A-Z]{4}$", RegexOptions.IgnoreCase)]
+    private static partial Regex RetailBoardModelRegex();
+
+    [GeneratedRegex(@"^ST\d{3,4}[A-Z]{2}", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskSeagateRegex();
+
+    [GeneratedRegex(@"^WD\d{2,4}[A-Z]", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskWdRegex();
+
+    [GeneratedRegex(@"^MZ[A-Z0-9]{4,}", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskSamsungRegex();
+
+    [GeneratedRegex(@"^(HFM\d|HFS\d|BC\d{3})", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskHynixRegex();
+
+    [GeneratedRegex(@"^(KBG\d|KXG\d)", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskKioxiaRegex();
+
+    [GeneratedRegex(@"^(DT01A|MQ01A|HDWD)", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskToshibaRegex();
+
+    [GeneratedRegex(@"^CT\d{3,4}", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskCrucialRegex();
+
+    [GeneratedRegex(@"^MTFD", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskMicronRegex();
+
+    [GeneratedRegex(@"^(SA400|SNV2|SKC\d)", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskKingstonRegex();
+
+    [GeneratedRegex(@"^(SSDPE|SSDSC)", RegexOptions.IgnoreCase)]
+    private static partial Regex DiskIntelRegex();
 }

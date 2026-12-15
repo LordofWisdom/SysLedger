@@ -198,6 +198,24 @@ public sealed class DocxReportGenerator : IReportGenerator
             }
         }
 
+        // Optional Installed Software table when collected
+        if (report.Core.InstalledSoftware.Count > 0)
+        {
+            body.AppendLine(MakeHeading($"{loc.Get("nav.section.software")} ({report.Core.InstalledSoftware.Count})", "22", "1E3A5F"));
+            var swRows = report.Core.InstalledSoftware.Select(a => new[]
+            {
+                a.Name,
+                string.IsNullOrWhiteSpace(a.Version) ? "—" : a.Version,
+                string.IsNullOrWhiteSpace(a.Publisher) ? "—" : a.Publisher,
+                string.IsNullOrWhiteSpace(a.InstallDate) ? "—" : a.InstallDate
+            }).ToList();
+            body.AppendLine(MakeTable([
+                loc.Get("software.col.name"),
+                loc.Get("software.col.version"),
+                loc.Get("software.col.publisher"),
+                loc.Get("software.col.installDate")], swRows));
+        }
+
         // Warnings
         if (report.Warnings.Count > 0)
         {

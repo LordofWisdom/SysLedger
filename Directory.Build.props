@@ -6,9 +6,9 @@
     <Product>SysBrief — Windows IT Device Reporting</Product>
     <Description>Offline, read-only Windows 10/11 IT device inventory, peripheral discovery, health diagnostics, and A4 PDF/HTML/JSON reporting tool.</Description>
     <RepositoryUrl>https://github.com/LordofWisdom/SysBrief</RepositoryUrl>
-    <Version>0.9.0</Version>
-    <AssemblyVersion>0.9.0.0</AssemblyVersion>
-    <FileVersion>0.9.0.0</FileVersion>
+    <Version>0.9.1</Version>
+    <AssemblyVersion>0.9.1.0</AssemblyVersion>
+    <FileVersion>0.9.1.0</FileVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>

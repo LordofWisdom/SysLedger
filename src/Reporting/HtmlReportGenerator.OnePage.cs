@@ -54,9 +54,70 @@ public sealed partial class HtmlReportGenerator
             ? primaryGpu.DriverVersion
             : loc.Get("common.unavailable");
 
-        string volumesCompact = c.LogicalDisks.Count > 0
-            ? string.Join(" · ", c.LogicalDisks.Take(4).Select(v => $"{v.DriveLetter} {v.FreeGb:0.#}/{v.TotalGb:0.#} GB"))
+        string volumesCompact;
+        if (c.LogicalDisks.Count > 0)
+        {
+            const int maxOnePageVolumes = 6;
+            List<string> volParts = c.LogicalDisks
+                .Take(maxOnePageVolumes)
+                .Select(v =>
+                {
+                    string freeStr = v.FreeGb >= 100 ? $"{Math.Round(v.FreeGb):0}" : $"{v.FreeGb:0.#}";
+                    string totalStr = v.TotalGb >= 100 ? $"{Math.Round(v.TotalGb):0}" : $"{v.TotalGb:0.#}";
+                    return $"{v.DriveLetter} {freeStr}/{totalStr} GB";
+                })
+                .ToList();
+            if (c.LogicalDisks.Count > maxOnePageVolumes)
+            {
+                volParts.Add($"+{c.LogicalDisks.Count - maxOnePageVolumes}");
+            }
+            volumesCompact = string.Join(" · ", volParts);
+        }
+        else
+        {
+            volumesCompact = c.SystemDriveSummary;
+        }
+
+        // Format compact storage list so 4-6 physical disks remain readable inside the single-page card
+        string storageCompact;
+        if (c.PhysicalDisks.Count > 3)
+        {
+            List<string> diskParts = c.PhysicalDisks
+                .Take(6)
+                .Select(d =>
+                {
+                    string cap = d.SizeGb >= 100 ? $"{Math.Round(d.SizeGb):0} GB" : $"{d.SizeGb:0.#} GB";
+                    string osTag = d.IsSystemDisk ? " [C:]" : string.Empty;
+                    return $"{d.Model}{osTag} ({cap}, {d.MediaType})";
+                })
+                .ToList();
+            if (c.PhysicalDisks.Count > 6)
+            {
+                diskParts.Add($"+{c.PhysicalDisks.Count - 6}");
+            }
+            storageCompact = string.Join(" · ", diskParts);
+        }
+        else
+        {
+            storageCompact = c.StorageSummary;
+        }
+
+        // Compact C: drive headline for the top KPI card so it never truncates with ellipsis
+        LogicalDiskInfo? cVol = c.LogicalDisks.FirstOrDefault(v => v.DriveLetter.Equals("C:", StringComparison.OrdinalIgnoreCase));
+        string cDriveKpiValue = cVol is not null
+            ? (isTr
+                ? $"{cVol.FreeGb:0.#} / {cVol.TotalGb:0.#} GB (%{cVol.FreePercent:0.#} boş)"
+                : $"{cVol.FreeGb:0.#} / {cVol.TotalGb:0.#} GB ({cVol.FreePercent:0.#}% free)")
             : c.SystemDriveSummary;
+
+        // Compact CPU headline (strip verbose "(R)" / "(TM)" / "CPU @" suffixes in KPI card only)
+        string cpuKpiValue = string.IsNullOrWhiteSpace(c.CpuName)
+            ? loc.Get("common.unavailable")
+            : c.CpuName
+                .Replace("(R)", string.Empty, StringComparison.OrdinalIgnoreCase)
+                .Replace("(TM)", string.Empty, StringComparison.OrdinalIgnoreCase)
+                .Replace(" CPU @", " @", StringComparison.OrdinalIgnoreCase)
+                .Trim();
 
         string SecPill(string text, bool? ok)
         {
@@ -105,9 +166,9 @@ public sealed partial class HtmlReportGenerator
         // 4 Top KPI Strip
         sb.AppendLine("  <section class=\"op-kpis\">");
         sb.AppendLine($"    <div class=\"op-kpi\"><div class=\"op-kpi-l\">{e(loc.Get("field.os"))}</div><div class=\"op-kpi-v\">{eOpt(c.OsCaption)}</div><div class=\"op-kpi-s\">{eOpt(c.OsDisplayVersion)} · Build {eOpt(c.OsBuildNumber)}</div></div>");
-        sb.AppendLine($"    <div class=\"op-kpi\"><div class=\"op-kpi-l\">{e(loc.Get("field.cpu"))}</div><div class=\"op-kpi-v\">{eOpt(c.CpuName)}</div><div class=\"op-kpi-s\">{SafeTextEncoder.HtmlEncode(cpuCoresText)}</div></div>");
+        sb.AppendLine($"    <div class=\"op-kpi\"><div class=\"op-kpi-l\">{e(loc.Get("field.cpu"))}</div><div class=\"op-kpi-v\">{SafeTextEncoder.HtmlEncode(cpuKpiValue)}</div><div class=\"op-kpi-s\">{SafeTextEncoder.HtmlEncode(cpuCoresText)}</div></div>");
         sb.AppendLine($"    <div class=\"op-kpi\"><div class=\"op-kpi-l\">{e(loc.Get("field.ramTotal"))}</div><div class=\"op-kpi-v\">{eOpt(c.RamTotalSummary)}</div><div class=\"op-kpi-s\">{SafeTextEncoder.HtmlEncode(ramSub)}</div></div>");
-        sb.AppendLine($"    <div class=\"op-kpi\"><div class=\"op-kpi-l\">{e(loc.Get("field.systemDrive"))}</div><div class=\"op-kpi-v\">{eOpt(c.SystemDriveSummary)}</div><div class=\"op-kpi-s\">{c.PhysicalDisks.Count} {(isTr ? "fiziksel disk" : "physical disk(s)")}</div></div>");
+        sb.AppendLine($"    <div class=\"op-kpi\"><div class=\"op-kpi-l\">{e(loc.Get("field.systemDrive"))}</div><div class=\"op-kpi-v\">{SafeTextEncoder.HtmlEncode(cDriveKpiValue)}</div><div class=\"op-kpi-s\">{c.PhysicalDisks.Count} {(isTr ? "fiziksel disk" : "physical disk(s)")}</div></div>");
         sb.AppendLine("  </section>");
 
         // 2-Column 6-Card Grid
@@ -150,6 +211,10 @@ public sealed partial class HtmlReportGenerator
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.osInstallDate"))}</th><td>{eOpt(c.OsInstallDate)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.lastBoot"))}</th><td>{eOpt(c.LastBootText)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.uptime"))}</th><td>{eOpt(c.UptimeText)}</td></tr>");
+        if (c.InstalledSoftware.Count > 0)
+        {
+            sb.AppendLine($"        <tr><th>{e(loc.Get("nav.section.software"))}</th><td>{c.InstalledSoftware.Count}</td></tr>");
+        }
         sb.AppendLine("      </table>");
         sb.AppendLine("    </section>");
 
@@ -170,14 +235,35 @@ public sealed partial class HtmlReportGenerator
         sb.AppendLine("    <section class=\"op-card\">");
         sb.AppendLine($"      <h2>{e(loc.Get("field.storage"))} &amp; {e(loc.Get("field.battery"))}</h2>");
         sb.AppendLine("      <table class=\"op-tbl\">");
-        sb.AppendLine($"        <tr><th>{e(loc.Get("field.storage"))}</th><td>{eOpt(c.StorageSummary)}</td></tr>");
+        sb.AppendLine($"        <tr><th>{e(loc.Get("field.storage"))}</th><td>{eOpt(storageCompact)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("hw.volumesTitle"))}</th><td>{SafeTextEncoder.HtmlEncode(volumesCompact)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.battery"))}</th><td>{eOpt(c.BatterySummary)}</td></tr>");
         if (c.PhysicalDisks.Count > 0)
         {
-            PhysicalDiskInfo d0 = c.PhysicalDisks[0];
-            sb.AppendLine($"        <tr><th>{e(loc.Get("hw.col.serial"))}</th><td><code>{eOpt(d0.SerialNumber)}</code></td></tr>");
-            sb.AppendLine($"        <tr><th>{e(loc.Get("hw.col.storageHealth"))}</th><td>{SafeTextEncoder.HtmlEncode(LocalizeDiskHealth(d0.HealthStatus, loc))}</td></tr>");
+            PhysicalDiskInfo primaryDisk = c.PhysicalDisks.FirstOrDefault(d => d.IsSystemDisk) ?? c.PhysicalDisks[0];
+            string diskSerialLabel = (c.PhysicalDisks.Count > 1 && primaryDisk.IsSystemDisk)
+                ? loc.Get("hw.systemDiskSerial")
+                : loc.Get("hw.col.serial");
+            string diskHealthSummary;
+            if (c.PhysicalDisks.Count > 1)
+            {
+                int healthyCount = c.PhysicalDisks.Count(d =>
+                    d.HealthStatus.Equals("Healthy", StringComparison.OrdinalIgnoreCase) ||
+                    d.HealthStatus.Equals("OK", StringComparison.OrdinalIgnoreCase));
+                int unhealthyCount = c.PhysicalDisks.Count(d =>
+                    d.HealthStatus.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) ||
+                    d.HealthStatus.Equals("Warning", StringComparison.OrdinalIgnoreCase));
+                diskHealthSummary = unhealthyCount > 0
+                    ? $"{loc.Get("common.warning")} ({healthyCount}/{c.PhysicalDisks.Count} {loc.Get("common.healthy")})"
+                    : $"{loc.Get("common.healthy")} ({healthyCount}/{c.PhysicalDisks.Count})";
+            }
+            else
+            {
+                diskHealthSummary = LocalizeDiskHealth(primaryDisk.HealthStatus, loc);
+            }
+
+            sb.AppendLine($"        <tr><th>{e(diskSerialLabel)}</th><td><code>{eOpt(primaryDisk.SerialNumber)}</code></td></tr>");
+            sb.AppendLine($"        <tr><th>{e(loc.Get("hw.col.storageHealth"))}</th><td>{SafeTextEncoder.HtmlEncode(diskHealthSummary)}</td></tr>");
         }
         sb.AppendLine("      </table>");
         sb.AppendLine("    </section>");
@@ -239,8 +325,8 @@ public sealed partial class HtmlReportGenerator
         .op-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
         .op-kpi { min-width: 0; overflow: hidden; background: #F8FAFC; border: 1px solid #E2E8F0; border-top: 2.5px solid #1D4ED8; border-radius: 6px; padding: 6px 8px; }
         .op-kpi-l { font-size: 6.7pt; text-transform: uppercase; letter-spacing: .04em; color: #64748B; font-weight: 700; }
-        .op-kpi-v { font-size: 8pt; font-weight: 700; color: #0F172A; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .op-kpi-s { font-size: 6.9pt; color: #475569; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .op-kpi-v { font-size: 7.8pt; font-weight: 700; color: #0F172A; margin-top: 2px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .op-kpi-s { font-size: 6.9pt; color: #475569; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; flex: 1; min-height: 0; }
         .op-card { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 6px 8px; break-inside: avoid; overflow: hidden; }
         .op-card h2 { margin: 0 0 4px; font-size: 8.5pt; font-weight: 700; color: #0F2942; border-bottom: 1.5px solid #E2E8F0; padding-bottom: 3px; text-transform: uppercase; letter-spacing: .03em; }

@@ -93,6 +93,7 @@ public sealed class ReportOrchestrator
             LanguageCode = localizer.LanguageCode,
             GeneratedAt = now,
             IsAdministrator = options.IsAdministrator,
+            SoftwareScanEnabled = options.IncludeInstalledSoftware,
             ComputerName = string.IsNullOrWhiteSpace(options.ComputerName) ? Environment.MachineName : options.ComputerName,
             TargetUser = options.TargetUser,
             Handover = options.Handover is { HasAnyValue: true } ? options.Handover : null

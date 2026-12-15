@@ -104,7 +104,7 @@ public partial class MainWindow : Window, IDisposable
     {
         Title = _loc.Get("app.fullTitle");
         TxtAppTitle.Text = _loc.Get("app.name");
-        TxtVersion.Text = "v0.9.0";
+        TxtVersion.Text = "v0.9.1";
         TxtDevBadge.Text = _loc.Get("devStatus.badge");
         TxtSubtitle.Text = _loc.Get("app.subtitle");
 

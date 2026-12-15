@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Version:</strong> 0.9.0 (Public Preview) &nbsp;|&nbsp;
+  <strong>Version:</strong> 0.9.1 (Public Preview) &nbsp;|&nbsp;
   <strong>Status:</strong> Active Development &nbsp;|&nbsp;
   <strong>Platform:</strong> Windows 10 / 11 (x64) &nbsp;|&nbsp;
   <strong>Runtime:</strong> .NET 10 LTS (WPF) &nbsp;|&nbsp;
@@ -51,8 +51,10 @@ SysBrief runs completely offline with zero external network calls and zero telem
   - Run unattended fleet scans from GPO, Intune, or SCCM with zero UI windows (`SysBrief.exe --silent --mode Advanced --software --no-docx`).
 - **Light Mode & Dark Mode (with Native Windows Dark Title Bars)**
   - Instant runtime theme switching (`Ctrl+T` or top bar) across all windows, dialogs, and Windows 10/11 title bars (`dwmapi.dll`), persisted locally while keeping exported HTML/PDF reports in print-friendly Light styling.
-- **Keyboard-Friendly Desktop UX**
-  - Quick shortcuts (`Ctrl+F` search in Report Center, `Ctrl+T` toggle theme, `F5` refresh archive, `Esc` close dialogs), active option status pills, and one-click output folder path copying.
+- **Keyboard-Friendly Desktop UX & Quick Option Toggles**
+  - Quick shortcuts (`Ctrl+F` search in Report Center, `Ctrl+T` toggle theme, `F5` refresh archive, `Esc` close dialogs), always-visible interactive Home screen toggles (**Installed Apps**, **Mask Sensitive Data**, **Include DOCX**) synced with Settings, and one-click output folder path copying.
+- **Redesigned Installed Software Inventory (HTML, PDF, CSV, DOCX & JSON)**
+  - Explicit 64-bit / 32-bit HKLM + HKCU registry scan with duplicate merging, ISO-8601 install dates, executive summary strip, top publisher chips, offline search + System/User scope filters, and clean print-ready table formatting across 150+ applications.
 - **Bilingual Interface and Outputs (`tr-TR` / `en-US`)**
   - Startup language selection appears once on first launch and remembers your choice thereafter, with instant `TR/EN` switching in the top bar.
 - **Privacy-Safe Masked Sharing (`--mask` / Settings)**
@@ -98,7 +100,7 @@ SysBrief/
 │   └── icons/           # Multi-resolution Windows app.ico (16–256px)
 ├── build/               # publish.ps1 distribution build script (Portable EXE + Slim Release ZIP)
 ├── docs/                # Architecture, Development, Test Report, Screenshots
-└── tests/               # xUnit test suite (92 tests)
+└── tests/               # xUnit test suite (98 tests)
 ```
 
 For deeper module diagrams and data flow details, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -128,7 +130,7 @@ Included sections:
   1. Device identity (manufacturer/model, serial, UUID, motherboard, BIOS/UEFI, active user)
   2. Operating system (edition, license, domain/Entra ID join status, install date, last boot, uptime)
   3. Hardware (CPU, RAM modules, GPU + driver version, monitors, resolutions)
-  4. Storage & battery (physical drive, partitions, battery charge/health, disk serial & status)
+  4. Storage & battery (physical drives, up to 6 fixed disk volumes, battery charge/health, C: system disk serial & aggregate multi-disk health)
   5. Network (primary adapter, IPv4, MAC, gateway, DNS, link speed)
   6. Security posture (Secure Boot, TPM, BitLocker C:, Antivirus, platform type)
 - Bottom physical inspection / technician note line and `Hazırlayan: Mustafa Gültekin` attribution footer.
@@ -185,10 +187,10 @@ Full details are documented in [SECURITY.md](SECURITY.md).
 
 ### Running from GitHub Releases
 
-1. Download **`SysBrief-v0.9.0-Portable-win-x64.exe`** (all-in-one, no runtime needed) or **`SysBrief-v0.9.0-Slim-win-x64.zip`** (compact, requires .NET 10 Desktop Runtime) from [GitHub Releases](https://github.com/LordofWisdom/SysBrief/releases).
+1. Download **`SysBrief-v0.9.1-Portable-win-x64.exe`** (all-in-one, no runtime needed) or **`SysBrief-v0.9.1-Slim-win-x64.zip`** (compact, requires .NET 10 Desktop Runtime) from [GitHub Releases](https://github.com/LordofWisdom/SysBrief/releases).
 2. Optionally verify integrity against the accompanying `.sha256` file:
    ```powershell
-   Get-FileHash .\SysBrief-v0.9.0-Portable-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\SysBrief-v0.9.1-Portable-win-x64.exe -Algorithm SHA256
    ```
 3. Double-click `SysBrief.exe`. No installation wizard or administrator privileges are required to start.
 
@@ -197,7 +199,7 @@ Full details are documented in [SECURITY.md](SECURITY.md).
 ### Interactive GUI Workflow
 
 1. Select **Türkçe** or **English** on the first-run language screen (remembered for future launches).
-2. On the **Generate Report** tab, review your privilege status, active option badges, and output folder.
+2. On the **Generate Report** tab, review your privilege status and output folder, and toggle **Installed Apps**, **Mask Sensitive Data**, or **Include DOCX** directly from the quick options bar.
 3. Choose one of the three modes:
    - **One-Page Summary Report** (single A4 PDF + HTML + JSON + CSV)
    - **Standard Reporting** (multi-page PDF + HTML + JSON + CSV + optional DOCX)
@@ -240,8 +242,8 @@ powershell -ExecutionPolicy Bypass -File build/publish.ps1
 ```
 
 Outputs generated locally under `dist/` (excluded from Git via `.gitignore`):
-- `dist/SysBrief-v0.9.0-Portable-win-x64.exe` (+ `.sha256`) — Self-contained, compressed single-file Windows x64 executable (~63 MB).
-- `dist/SysBrief-v0.9.0-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent release archive (~1.3 MB) for systems with .NET 10 Desktop Runtime.
+- `dist/SysBrief-v0.9.1-Portable-win-x64.exe` (+ `.sha256`) — Self-contained, compressed single-file Windows x64 executable (~63 MB).
+- `dist/SysBrief-v0.9.1-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent release archive (~1.3 MB) for systems with .NET 10 Desktop Runtime.
 - `dist/win-x64/SysBrief.exe` and `dist/framework-dependent/` — Direct local binaries.
 
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for developer workflow details.
@@ -250,14 +252,14 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for developer workflow details.
 
 **Development Status: Active Development** (*Geliştirme Durumu: Aktif Geliştirme Sürecinde*)
 
-`v0.9.0` is the first public preview release of **SysBrief**. It is functional and live-verified on Windows 11 Pro 26H2 x64 in both Standard User and Elevated Administrator modes, while active development continues toward `v1.0.0` (Windows 10 / AD Domain field validation and optional handover form UI).
+`v0.9.1` builds on the initial `v0.9.0` public preview with real-world Windows 10 Pro 22H2 field fixes, a redesigned Installed Applications report across all output formats, and quick interactive Home screen option toggles. Active development continues toward `v1.0.0` (Active Directory domain-joined validation and optional handover form UI).
 
 ## 14. Technologies and Dependencies
 
 | Component | Version / Detail | Purpose |
 | --- | --- | --- |
 | **C# / .NET** | .NET 10 LTS (`net10.0-windows`) | Core application runtime & WPF desktop UI |
-| **System.Management** | `10.0.5` | Read-only WMI / CIM hardware, OS, and security queries |
+| **System.Management** | `11.0.1` | Read-only WMI / CIM hardware, OS, and security queries |
 | **Microsoft.Web.WebView2** | `1.0.4402.50` | Embedded in-app PDF and HTML preview inside Report Center |
 | **Win32 Native P/Invoke** | `CfgMgr32`, `User32`, `Shell32`, `Propsys`, `Dwmapi` | Active-only PnP devices, per-monitor modes, non-admin BitLocker, native dark title bars |
 | **System.IO.Compression** | Built-in (.NET BCL) | Dependency-free OpenXML `.docx` report generation |
@@ -273,14 +275,14 @@ This project is designed, authored, and owned by **Mustafa Gültekin**:
 - **Project Ownership & Core Development (Mustafa Gültekin):** Conceived the project, designed the reporting concept and original architecture (including the earlier PowerShell/BAT reporting scripts and C#/.NET desktop application structure), authored the core source code, defined IT inventory requirements, performed live hardware/admin verification, and directs ongoing development.
 - **AI-Assisted Development Support (AI coding assistants):** Used on top of the existing codebase for targeted refinements, including live Windows hardware/WMI/Win32 bug fixes, One-Page A4 PDF and multi-page print layout improvements, Report Center and WebView2 preview implementation, JSON diffing, Light/Dark theme architecture, SVG/ICO logo refinement, security hardening, automated xUnit test expansion, and documentation drafting.
 
-All automated test results and live Windows 11 checks reported in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) were executed directly on local hardware; scenarios that have not yet been tested (such as Windows 10, Active Directory domain-joined endpoints, and Authenticode code signing) are documented explicitly as unverified.
+All automated test results and live Windows checks reported in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) were executed directly on local hardware; scenarios that have not yet been tested (such as ARM64, Active Directory domain-joined endpoints, and Authenticode code signing) are documented explicitly as unverified.
 
 ## 16. Known Limitations
 
 - **Standard user privilege boundaries:** Without UAC elevation, certain Windows providers (TPM WMI readiness details, low-level SMART reliability counters on some NVMe controllers, and restricted Security Event Logs) are inaccessible; affected fields are reported honestly as `Unverified` or `Administrator privileges required`.
-- **PDF export requires local Edge or Chrome:** On stripped Windows installations without Microsoft Edge or Google Chrome, HTML, JSON, DOCX, and CSV reports still generate normally while PDF export is skipped gracefully with an info banner.
+- **PDF export requires local Edge or Chrome:** On stripped Windows installations without Microsoft Edge or Google Chrome in protected `Program Files` paths, HTML, JSON, DOCX, and CSV reports still generate normally while PDF export is skipped gracefully with an info banner.
 - **Unsigned binary:** Release executables are not Authenticode code-signed yet, so Windows SmartScreen may show an unknown publisher prompt on first run.
-- **Tested OS coverage:** Live validation for `v0.9.0` covers Windows 11 Pro 26H2 (x64, both Standard User and Elevated Administrator). Windows 10 22H2, ARM64, and AD Domain-joined environments have not yet been live-tested.
+- **Tested OS coverage:** Live validation covers Windows 11 (x64, Standard User & Elevated Administrator) and Windows 10 22H2 (x64). ARM64, AD Domain-joined endpoints, and direct Windows 10 hardware re-verification of `v0.9.1` remain explicitly noted in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for the complete list.
 

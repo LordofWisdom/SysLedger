@@ -93,6 +93,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         // Sticky Navigation Bar
         sb.AppendLine("  <nav class=\"sticky-nav no-print\" aria-label=\"Report Sections\">");
         sb.AppendLine("    <div class=\"nav-inner\">");
+        bool showSoftware = report.Core.InstalledSoftware.Count > 0 || report.SoftwareScanEnabled;
         AppendNavLink(sb, "overview", loc.Get("nav.section.overview"), true);
         AppendNavLink(sb, "device", loc.Get("nav.section.device"));
         AppendNavLink(sb, "os", loc.Get("nav.section.os"));
@@ -101,9 +102,9 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         if (adv) AppendNavLink(sb, "health", loc.Get("nav.section.health"));
         AppendNavLink(sb, "security", loc.Get("nav.section.security"));
         AppendNavLink(sb, "network", loc.Get("nav.section.network"));
-        if (report.Core.InstalledSoftware.Count > 0) AppendNavLink(sb, "software", loc.Get("nav.section.software"));
         if (adv) AppendNavLink(sb, "findings", loc.Get("nav.section.findings"));
         if (adv) AppendNavLink(sb, "recommendations", loc.Get("nav.section.recommendations"));
+        if (showSoftware) AppendNavLink(sb, "software", loc.Get("nav.section.software"));
         sb.AppendLine("    </div>");
         sb.AppendLine("  </nav>");
         sb.AppendLine("</header>");
@@ -141,17 +142,17 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         // 8. NETWORK
         AppendNetworkSection(sb, report, loc);
 
-        // 8b. INSTALLED SOFTWARE (Optional)
-        if (report.Core.InstalledSoftware.Count > 0)
-        {
-            AppendInstalledSoftwareSection(sb, report.Core.InstalledSoftware, loc);
-        }
-
-        // 9. FINDINGS & 10. RECOMMENDATIONS (Advanced)
+        // 9. FINDINGS & 10. RECOMMENDATIONS (Advanced — kept ahead of software appendix for executive readability)
         if (adv && report.Health is not null)
         {
             AppendFindingsSection(sb, report.Health, loc);
             AppendRecommendationsSection(sb, report.Health, loc);
+        }
+
+        // 11. INSTALLED SOFTWARE (Optional appendix when enabled or populated)
+        if (showSoftware)
+        {
+            AppendInstalledSoftwareSection(sb, report.Core.InstalledSoftware, loc);
         }
 
         // Warnings & Standards Disclaimer Footer
@@ -350,15 +351,19 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine("  </tbody></table></div>");
         }
 
-        // Physical Disks + SMART Telemetry table
+        // Physical Disks + SMART Telemetry table (omit SMART column in Standard mode where telemetry is intentionally not queried)
         if (c.PhysicalDisks.Count > 0)
         {
+            bool showSmart = report.Telemetry is not null;
             sb.AppendLine($"  <h3 class=\"sub-title\">{SafeTextEncoder.HtmlEncode(loc.Get("hw.disksTitle"))} ({c.PhysicalDisks.Count})</h3>");
             sb.AppendLine("  <div class=\"table-wrap\"><table class=\"data-table sortable\"><thead><tr>");
-            foreach (string h in new[] {
+            var diskHeaders = new List<string>
+            {
                 loc.Get("hw.col.model"), loc.Get("hw.col.manufacturer"), loc.Get("hw.col.type"),
-                loc.Get("hw.col.capacity"), loc.Get("hw.col.serial"), loc.Get("hw.col.storageHealth"),
-                loc.Get("hw.col.smartStatus") })
+                loc.Get("hw.col.capacity"), loc.Get("hw.col.serial"), loc.Get("hw.col.storageHealth")
+            };
+            if (showSmart) diskHeaders.Add(loc.Get("hw.col.smartStatus"));
+            foreach (string h in diskHeaders)
             {
                 sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(h)}</th>");
             }
@@ -366,24 +371,28 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             for (int i = 0; i < c.PhysicalDisks.Count; i++)
             {
                 PhysicalDiskInfo disk = c.PhysicalDisks[i];
-                DiskHealthTelemetry? dt = report.Telemetry?.DiskHealth.FirstOrDefault(x => x.Model.Equals(disk.Model, StringComparison.OrdinalIgnoreCase))
-                    ?? (report.Telemetry is not null && i < report.Telemetry.DiskHealth.Count ? report.Telemetry.DiskHealth[i] : null);
-
-                string smartTxt = dt is not null && !string.IsNullOrWhiteSpace(dt.SmartStatusText)
-                    ? dt.SmartStatusText
-                    : loc.Get("common.smartUnavailable");
-                if (dt?.TemperatureC is > 0) smartTxt += $" · {dt.TemperatureC} °C";
-                if (dt?.WearPercent is >= 0) smartTxt += $" · {dt.WearPercent}%";
-
                 string localizedDiskHealth = LocalizeDiskHealth(disk.HealthStatus, loc);
+                string sysBadge = disk.IsSystemDisk ? " <span class=\"pill pill-info\">C:</span>" : string.Empty;
                 sb.AppendLine("  <tr>");
-                sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(disk.Model)}</strong></td>");
+                sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(disk.Model)}</strong>{sysBadge}</td>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(disk.Manufacturer) ? loc.Get("common.unverified") : disk.Manufacturer)}</td>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode($"{disk.MediaType} / {disk.BusType}")}</td>");
-                sb.AppendLine($"    <td>{disk.SizeGb:0.#} GB</td>");
-                sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(disk.SerialNumber)}</code></td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{disk.SizeGb:0.#} GB</td>");
+                sb.AppendLine($"    <td>{RenderCodeOrDash(disk.SerialNumber, allowWrap: disk.SerialNumber.Length > 18)}</td>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(localizedDiskHealth)}</td>");
-                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(smartTxt)} {(dt is not null ? RenderReliabilityPill(dt.SmartReliability, loc) : string.Empty)}</td>");
+                if (showSmart)
+                {
+                    DiskHealthTelemetry? dt = report.Telemetry!.DiskHealth.FirstOrDefault(x => x.Model.Equals(disk.Model, StringComparison.OrdinalIgnoreCase))
+                        ?? (i < report.Telemetry.DiskHealth.Count ? report.Telemetry.DiskHealth[i] : null);
+
+                    string smartTxt = dt is not null && !string.IsNullOrWhiteSpace(dt.SmartStatusText)
+                        ? dt.SmartStatusText
+                        : loc.Get("common.smartUnavailable");
+                    if (dt?.TemperatureC is > 0) smartTxt += $" · {dt.TemperatureC} °C";
+                    if (dt?.WearPercent is >= 0) smartTxt += $" · {dt.WearPercent}%";
+
+                    sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(smartTxt)} {(dt is not null ? RenderReliabilityPill(dt.SmartReliability, loc) : string.Empty)}</td>");
+                }
                 sb.AppendLine("  </tr>");
             }
             sb.AppendLine("  </tbody></table></div>");
@@ -451,10 +460,10 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
                 sb.AppendLine($"    <td>{typeBadge}</td>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(m.Manufacturer)}</td>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(m.Model)}</td>");
-                sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(m.SerialNumber)}</code></td>");
-                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(m.ScreenSizeInches)}</td>");
-                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(m.Resolution)}</td>");
-                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(m.RefreshRateHz)}</td>");
+                sb.AppendLine($"    <td>{RenderCodeOrDash(m.SerialNumber, allowWrap: m.SerialNumber.Length > 18)}</td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{SafeTextEncoder.HtmlEncode(m.ScreenSizeInches)}</td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{SafeTextEncoder.HtmlEncode(m.Resolution)}</td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{SafeTextEncoder.HtmlEncode(m.RefreshRateHz)}</td>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(m.ConnectionType)}</td>");
                 sb.AppendLine($"    <td>{RenderReliabilityPill(m.Reliability, loc)}</td>");
                 sb.AppendLine("  </tr>");
@@ -616,19 +625,91 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
     {
         sb.AppendLine("<section id=\"software\" class=\"section\">");
         sb.AppendLine($"  <h2 class=\"section-title\">{SafeTextEncoder.HtmlEncode(loc.Get("nav.section.software"))} ({software.Count})</h2>");
-        sb.AppendLine("  <div class=\"table-wrap\"><table class=\"data-table sortable\"><thead><tr>");
-        foreach (string h in new[] { loc.Get("software.col.name"), loc.Get("software.col.version"), loc.Get("software.col.publisher"), loc.Get("software.col.installDate") })
+
+        if (software.Count == 0)
         {
-            sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(h)}</th>");
+            sb.AppendLine($"  <p class=\"muted\">{SafeTextEncoder.HtmlEncode(loc.Get("software.empty"))}</p>");
+            sb.AppendLine("</section>");
+            return;
         }
-        sb.AppendLine("  </tr></thead><tbody>");
-        foreach (InstalledSoftwareInfo app in software)
+
+        int uniquePublishers = software
+            .Where(a => !string.IsNullOrWhiteSpace(a.Publisher))
+            .Select(a => a.Publisher.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+        int withVersion = software.Count(a => !string.IsNullOrWhiteSpace(a.Version));
+        int systemCount = software.Count(a => !a.Scope.Equals("User", StringComparison.OrdinalIgnoreCase));
+        int userCount = software.Count(a => a.Scope.Equals("User", StringComparison.OrdinalIgnoreCase));
+
+        List<(string Publisher, int Count)> topPublishers = software
+            .Where(a => !string.IsNullOrWhiteSpace(a.Publisher))
+            .GroupBy(a => a.Publisher.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Publisher: g.First().Publisher.Trim(), Count: g.Count()))
+            .OrderByDescending(x => x.Count)
+            .ThenBy(x => x.Publisher, StringComparer.OrdinalIgnoreCase)
+            .Take(5)
+            .ToList();
+
+        // Compact Executive Summary Strip
+        sb.AppendLine("  <div class=\"sw-summary\">");
+        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.total"))}</span><strong class=\"sw-stat-v\">{software.Count}</strong></div>");
+        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.publishers"))}</span><strong class=\"sw-stat-v\">{uniquePublishers}</strong></div>");
+        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.withVersion"))}</span><strong class=\"sw-stat-v\">{withVersion} / {software.Count}</strong></div>");
+        sb.AppendLine("  </div>");
+
+        if (topPublishers.Count > 0)
         {
-            sb.AppendLine("  <tr>");
+            sb.AppendLine("  <div class=\"sw-pubs\">");
+            sb.AppendLine($"    <span class=\"sw-pubs-label\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.topPublishers"))}:</span>");
+            foreach ((string pub, int cnt) in topPublishers)
+            {
+                sb.AppendLine($"    <span class=\"sw-pub-chip\">{SafeTextEncoder.HtmlEncode(pub)} <em>({cnt})</em></span>");
+            }
+            sb.AppendLine("  </div>");
+        }
+
+        // Interactive Search & Scope Filter Toolbar (screen-only)
+        sb.AppendLine("  <div class=\"sw-toolbar no-print\">");
+        sb.AppendLine($"    <input id=\"softwareSearch\" type=\"search\" class=\"sw-search\" placeholder=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.searchPlaceholder"))}\" aria-label=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.searchPlaceholder"))}\">");
+        if (userCount > 0 && systemCount > 0)
+        {
+            sb.AppendLine("    <div class=\"sw-filters\">");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn active\" data-scope=\"all\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterAll"))} ({software.Count})</button>");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn\" data-scope=\"system\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterSystem"))} ({systemCount})</button>");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn\" data-scope=\"user\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterUser"))} ({userCount})</button>");
+            sb.AppendLine("    </div>");
+        }
+        sb.AppendLine("  </div>");
+
+        sb.AppendLine("  <div class=\"table-wrap\"><table id=\"softwareTable\" class=\"data-table sw-table sortable\"><thead><tr>");
+        sb.AppendLine("    <th class=\"sw-col-idx\">#</th>");
+        sb.AppendLine($"    <th class=\"sw-col-name\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.name"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-ver\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.version"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-pub\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.publisher"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-date\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.installDate"))}</th>");
+        sb.AppendLine("  </tr></thead><tbody>");
+
+        for (int i = 0; i < software.Count; i++)
+        {
+            InstalledSoftwareInfo app = software[i];
+            string scopeKey = app.Scope.Equals("User", StringComparison.OrdinalIgnoreCase) ? "user" : "system";
+            string verCell = string.IsNullOrWhiteSpace(app.Version)
+                ? "<span class=\"muted\">—</span>"
+                : $"<code class=\"{(app.Version.Length > 18 ? "code-wrap" : "code-nowrap")}\">{SafeTextEncoder.HtmlEncode(app.Version)}</code>";
+            string pubCell = string.IsNullOrWhiteSpace(app.Publisher)
+                ? "<span class=\"muted\">—</span>"
+                : SafeTextEncoder.HtmlEncode(app.Publisher);
+            string dateCell = string.IsNullOrWhiteSpace(app.InstallDate)
+                ? "<span class=\"muted\">—</span>"
+                : $"<span class=\"nowrap\">{SafeTextEncoder.HtmlEncode(app.InstallDate)}</span>";
+
+            sb.AppendLine($"  <tr data-scope=\"{scopeKey}\">");
+            sb.AppendLine($"    <td class=\"sw-idx muted\">{i + 1}</td>");
             sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(app.Name)}</strong></td>");
-            sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(app.Version) ? "-" : app.Version)}</code></td>");
-            sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(app.Publisher) ? "-" : app.Publisher)}</td>");
-            sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(app.InstallDate) ? "-" : app.InstallDate)}</td>");
+            sb.AppendLine($"    <td>{verCell}</td>");
+            sb.AppendLine($"    <td>{pubCell}</td>");
+            sb.AppendLine($"    <td>{dateCell}</td>");
             sb.AppendLine("  </tr>");
         }
         sb.AppendLine("  </tbody></table></div>");
@@ -657,11 +738,11 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             {
                 sb.AppendLine("  <tr>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(n.Description)}</td>");
-                sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(n.IpAddresses)}</code></td>");
-                sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(n.MacAddress)}</code></td>");
-                sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(n.DefaultGateway)}</code></td>");
-                sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(n.DnsServers)}</code></td>");
-                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(n.LinkSpeed) ? loc.Get("common.unavailable") : n.LinkSpeed)}</td>");
+                sb.AppendLine($"    <td>{RenderCodeOrDash(n.IpAddresses, allowWrap: true)}</td>");
+                sb.AppendLine($"    <td>{RenderCodeOrDash(n.MacAddress, allowWrap: false)}</td>");
+                sb.AppendLine($"    <td>{RenderCodeOrDash(n.DefaultGateway, allowWrap: n.DefaultGateway.Length > 18)}</td>");
+                sb.AppendLine($"    <td>{RenderCodeOrDash(n.DnsServers, allowWrap: n.DnsServers.Length > 20)}</td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(n.LinkSpeed) ? loc.Get("common.unavailable") : n.LinkSpeed)}</td>");
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(n.DhcpEnabled ? loc.Get("common.yes") : loc.Get("common.no"))}</td>");
                 sb.AppendLine("  </tr>");
             }
@@ -724,7 +805,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine($"    <td><span class=\"sev sev-{sevKey}\">{SafeTextEncoder.HtmlEncode(sevLabel)}</span></td>");
             sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(f.Title)}</strong><div class=\"muted\" style=\"font-size:12px\">{SafeTextEncoder.HtmlEncode(f.StandardReference)}</div></td>");
             sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(f.Component)}</td>");
-            sb.AppendLine($"    <td><code>{SafeTextEncoder.HtmlEncode(f.CurrentValue)}</code></td>");
+            sb.AppendLine($"    <td><span class=\"val-chip\">{SafeTextEncoder.HtmlEncode(f.CurrentValue)}</span></td>");
             sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(f.CauseAndRisk)}</td>");
             sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(f.Recommendation)}</td>");
             sb.AppendLine("  </tr>");
@@ -763,27 +844,42 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
 
     private static void AppendWarningsAndFooter(StringBuilder sb, FullDeviceReport report, ILocalizer loc)
     {
-        sb.AppendLine("<section class=\"section\">");
-        sb.AppendLine($"  <h2 class=\"section-title\">{SafeTextEncoder.HtmlEncode(loc.Get("health.warningsTitle"))}</h2>");
+        sb.AppendLine("<div class=\"closing-block\">");
         if (report.Warnings.Count == 0)
         {
-            sb.AppendLine($"  <p class=\"muted\">{SafeTextEncoder.HtmlEncode(loc.Get("health.noCollectionWarnings"))}</p>");
+            sb.AppendLine("<section class=\"section section-compact\">");
+            sb.AppendLine($"  <div class=\"warn-ok-line\"><strong>{SafeTextEncoder.HtmlEncode(loc.Get("health.warningsTitle"))}:</strong> <span class=\"muted\">{SafeTextEncoder.HtmlEncode(loc.Get("health.noCollectionWarnings"))}</span></div>");
+            sb.AppendLine("</section>");
         }
         else
         {
+            sb.AppendLine("<section class=\"section\">");
+            sb.AppendLine($"  <h2 class=\"section-title\">{SafeTextEncoder.HtmlEncode(loc.Get("health.warningsTitle"))} ({report.Warnings.Count})</h2>");
             sb.AppendLine("  <ul class=\"factor-list\">");
             foreach (CollectionWarning w in report.Warnings)
             {
                 sb.AppendLine($"    <li><strong>[{SafeTextEncoder.HtmlEncode(w.Category)}] {SafeTextEncoder.HtmlEncode(w.FieldName)}:</strong> {SafeTextEncoder.HtmlEncode(w.Reason)}</li>");
             }
             sb.AppendLine("  </ul>");
+            sb.AppendLine("</section>");
         }
-        sb.AppendLine("</section>");
 
         sb.AppendLine("<footer class=\"report-footer\">");
         sb.AppendLine($"  <p>{SafeTextEncoder.HtmlEncode(loc.Get("common.standardsDisclaimer"))}</p>");
         sb.AppendLine($"  <p class=\"muted\">{SafeTextEncoder.HtmlEncode(loc.Get("app.fullTitle"))} v{SafeTextEncoder.HtmlEncode(report.AppVersion)} · {SafeTextEncoder.HtmlEncode(loc.Get("about.createdBy"))} · {report.GeneratedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}</p>");
         sb.AppendLine("</footer>");
+        sb.AppendLine("</div>");
+    }
+
+    private static string RenderCodeOrDash(string? value, bool allowWrap = false)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "<span class=\"muted\">—</span>";
+        }
+
+        string cls = allowWrap ? "code-wrap" : "code-nowrap";
+        return $"<code class=\"{cls}\">{SafeTextEncoder.HtmlEncode(value)}</code>";
     }
 
     private static void AppendKvTable(StringBuilder sb, IEnumerable<(string Key, string Value)> rows, ILocalizer loc)
@@ -932,7 +1028,32 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         .data-table thead th { background: #F8FAFC; color: var(--navy); font-weight: 600; cursor: pointer; user-select: none; }
         .kv-table th { width: 240px; background: #F8FAFC; color: var(--navy); font-weight: 600; }
         .data-table tbody tr:hover { background: #F8FAFC; }
-        code { background: #F1F5F9; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+        code { background: #F1F5F9; padding: 2px 5px; border-radius: 4px; font-size: 12px; font-family: Consolas, "Cascadia Mono", monospace; }
+        .code-nowrap { white-space: nowrap; }
+        .code-wrap { overflow-wrap: anywhere; word-break: break-word; }
+        .nowrap { white-space: nowrap; }
+        .val-chip { display: inline-block; background: #F1F5F9; border: 1px solid #E2E8F0; color: #0F172A; padding: 2px 7px; border-radius: 5px; font-size: 12px; font-weight: 600; overflow-wrap: break-word; word-break: normal; }
+        .section-compact { padding: 12px 18px; }
+        .warn-ok-line { font-size: 13px; color: var(--navy); }
+        .sw-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .sw-stat { background: #F8FAFC; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+        .sw-stat-l { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+        .sw-stat-v { font-size: 15px; font-weight: 700; color: var(--navy); }
+        .sw-pubs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 12px; }
+        .sw-pubs-label { color: var(--muted); font-weight: 600; }
+        .sw-pub-chip { background: #F1F5F9; border: 1px solid #CBD5E1; color: #1E293B; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; }
+        .sw-pub-chip em { font-style: normal; color: var(--muted); font-weight: 600; }
+        .sw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .sw-search { padding: 7px 11px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: var(--text); font-size: 13px; min-width: 240px; flex: 1; max-width: 420px; }
+        .sw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sw-table { table-layout: fixed; }
+        .sw-table tbody tr:nth-child(even) { background: #FAFBFD; }
+        .sw-col-idx { width: 42px; text-align: right; }
+        .sw-col-name { width: 40%; }
+        .sw-col-ver { width: 17%; }
+        .sw-col-pub { width: 27%; }
+        .sw-col-date { width: 12%; }
+        .sw-idx { text-align: right; font-variant-numeric: tabular-nums; }
         .muted { color: var(--muted); }
         .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
         .pill-ok { background: #DCFCE7; color: #166534; }
@@ -977,21 +1098,32 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           .topbar { position: static; box-shadow: none; border-radius: 8px; margin-bottom: 10px; }
           .topbar-inner { padding: 10px 14px; }
           .container { margin: 0; padding: 0; max-width: 100%; }
-          .section { box-shadow: none; border-color: #CBD5E1; padding: 12px 14px; margin-bottom: 10px; break-inside: auto; page-break-inside: auto; }
+          .section { box-shadow: none; border-color: #CBD5E1; padding: 10px 12px; margin-bottom: 8px; break-inside: auto; page-break-inside: auto; }
+          .section-compact { padding: 7px 12px; margin-bottom: 6px; }
           .section-title, .sub-title { break-after: avoid; page-break-after: avoid; }
           .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-          .kpi-card, .card, .rec-card, .health-grid { break-inside: avoid; page-break-inside: avoid; }
-          .data-table { font-size: 8.5pt; width: 100%; }
+          .kpi-card, .card, .rec-card, .health-grid, .sw-summary, .closing-block { break-inside: avoid; page-break-inside: avoid; }
+          .data-table { font-size: 8.4pt; width: 100%; }
           .data-table thead { display: table-header-group; }
           .data-table tr { break-inside: avoid; page-break-inside: avoid; }
-          .data-table th { padding: 5px 7px; overflow-wrap: normal; word-break: normal; }
-          .data-table td { padding: 5px 7px; overflow-wrap: break-word; word-break: normal; }
-          .data-table td code { overflow-wrap: anywhere; }
+          .data-table th { padding: 4.5px 6.5px; overflow-wrap: normal; word-break: normal; }
+          .data-table td { padding: 4.5px 6.5px; overflow-wrap: break-word; word-break: normal; }
+          .data-table td code { font-size: 7.6pt; }
+          .data-table td code.code-nowrap { white-space: nowrap; }
+          .data-table td code.code-wrap { overflow-wrap: anywhere; }
+          .val-chip { font-size: 8pt; padding: 1.5px 5px; }
           .pill, .sev { white-space: nowrap; }
+          .sw-summary { gap: 6px; margin-bottom: 8px; }
+          .sw-stat { padding: 5px 8px; }
+          .sw-stat-l { font-size: 7pt; }
+          .sw-stat-v { font-size: 10pt; }
+          .sw-pubs { margin-bottom: 7px; font-size: 7.5pt; }
+          .sw-pub-chip { font-size: 7.2pt; padding: 1px 6px; }
           #software .data-table { font-size: 7.4pt; line-height: 1.25; }
           #software .data-table th, #software .data-table td { padding: 2.5px 5px; }
           .kv-table th { width: 180px; }
-          .report-footer { break-inside: avoid; page-break-inside: avoid; padding: 8px 0 0; }
+          .report-footer { break-inside: avoid; page-break-inside: avoid; padding: 6px 0 0; font-size: 8pt; }
+          .report-footer p { margin: 2px 0; }
         }
         """;
 
@@ -1033,6 +1165,31 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
               const q = search.value.trim().toLowerCase();
               document.querySelectorAll('.data-table tbody tr').forEach(tr => {
                 tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
+              });
+            });
+          }
+
+          // Installed software inline search & scope filter
+          const swSearch = document.getElementById('softwareSearch');
+          const swFilterBtns = document.querySelectorAll('.sw-filter-btn');
+          const swRows = document.querySelectorAll('#softwareTable tbody tr');
+          if (swRows.length) {
+            let activeScope = 'all';
+            const applySwFilter = () => {
+              const q = swSearch ? swSearch.value.trim().toLowerCase() : '';
+              swRows.forEach(r => {
+                const scopeOk = activeScope === 'all' || r.dataset.scope === activeScope;
+                const textOk = !q || r.textContent.toLowerCase().includes(q);
+                r.style.display = (scopeOk && textOk) ? '' : 'none';
+              });
+            };
+            if (swSearch) swSearch.addEventListener('input', applySwFilter);
+            swFilterBtns.forEach(btn => {
+              btn.addEventListener('click', () => {
+                swFilterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeScope = btn.dataset.scope || 'all';
+                applySwFilter();
               });
             });
           }

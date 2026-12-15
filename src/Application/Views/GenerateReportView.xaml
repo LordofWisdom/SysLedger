@@ -36,18 +36,17 @@
                             </DockPanel>
                         </Grid>
 
-                        <!-- Active Opt-in Mode Pills (Shown only when enabled in Settings) -->
-                        <WrapPanel x:Name="PanelActiveBadges" Visibility="Collapsed" Margin="0,9,0,0">
-                            <Border x:Name="BadgeMasked" Visibility="Collapsed" Background="{DynamicResource BadgeAmberBgBrush}" CornerRadius="9" Padding="8,2" Margin="0,0,6,0">
-                                <TextBlock x:Name="TxtBadgeMasked" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeAmberFgBrush}"/>
-                            </Border>
-                            <Border x:Name="BadgeSoftware" Visibility="Collapsed" Background="{DynamicResource BadgeBlueBgBrush}" CornerRadius="9" Padding="8,2" Margin="0,0,6,0">
-                                <TextBlock x:Name="TxtBadgeSoftware" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeBlueFgBrush}"/>
-                            </Border>
-                            <Border x:Name="BadgeDocx" Visibility="Collapsed" Background="{DynamicResource BadgePurpleBgBrush}" CornerRadius="9" Padding="8,2" Margin="0,0,6,0">
-                                <TextBlock x:Name="TxtBadgeDocx" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgePurpleFgBrush}"/>
-                            </Border>
-                        </WrapPanel>
+                        <!-- Quick Interactive Report Option Toggles (synced directly with Settings) -->
+                        <Border BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,9,0,0">
+                            <DockPanel LastChildFill="True">
+                                <TextBlock x:Name="TxtQuickOptionsLabel" DockPanel.Dock="Left" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <WrapPanel x:Name="PanelQuickOptions" VerticalAlignment="Center">
+                                    <ToggleButton x:Name="TglIncludeSoftware" Style="{StaticResource OptionPillToggle}" Margin="0,0,8,0" Click="OnQuickOptionToggled"/>
+                                    <ToggleButton x:Name="TglMaskSensitive" Style="{StaticResource OptionPillToggle}" Margin="0,0,8,0" Click="OnQuickOptionToggled"/>
+                                    <ToggleButton x:Name="TglIncludeDocx" Style="{StaticResource OptionPillToggle}" Margin="0,0,0,0" Click="OnQuickOptionToggled"/>
+                                </WrapPanel>
+                            </DockPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 

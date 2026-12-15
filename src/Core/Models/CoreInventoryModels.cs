@@ -148,6 +148,7 @@ public sealed class PhysicalDiskInfo
     public string HealthStatus { get; set; } = string.Empty;
     public string OperationalStatus { get; set; } = string.Empty;
     public int? DeviceNumber { get; set; }
+    public bool IsSystemDisk { get; set; }
     public DataReliability Reliability { get; set; } = DataReliability.Verified;
 }
 
@@ -223,4 +224,6 @@ public sealed class InstalledSoftwareInfo
     public string Version { get; set; } = string.Empty;
     public string Publisher { get; set; } = string.Empty;
     public string InstallDate { get; set; } = string.Empty;
+    public string Scope { get; set; } = string.Empty;
+    public string Architecture { get; set; } = string.Empty;
 }

@@ -12,5 +12,5 @@
 4. **Unsigned Executable**
    - Release binaries are currently unsigned (no Authenticode certificate). Windows SmartScreen may prompt on first run on downloaded copies.
 5. **Tested OS Matrix**
-   - `v0.9.0` live hardware, PDF, and UI verification was performed on Windows 11 Pro 26H2 (x64, both Standard User and Elevated Administrator).
-   - Windows 10 22H2, ARM64, Active Directory Domain-joined endpoints, and Edge/WebView2-absent systems have not yet been live-tested.
+   - Live hardware, PDF, and UI verification has been performed on Windows 11 (x64, Standard User & Elevated Administrator), and `v0.9.0` was validated on Windows 10 22H2 (x64), whose findings directly drove `v0.9.1`.
+   - Direct Windows 10 hardware re-verification of `v0.9.1` binaries, ARM64, Active Directory Domain-joined endpoints, and Edge/WebView2-absent systems have not yet been live-tested.

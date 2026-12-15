@@ -257,4 +257,130 @@ public sealed class HardeningAndSnapshotTests
             }
         }
     }
+
+    [Fact]
+    public void DiskVendorInferenceHandlesNvmePrefixAndSeagateModelCodes()
+    {
+        Assert.True(HardwareValueValidator.IsGenericDriverManufacturer("NVMe"));
+        Assert.True(HardwareValueValidator.IsGenericDriverManufacturer("SCSI"));
+        Assert.Equal("Samsung", HardwareValueValidator.InferVerifiedDiskVendor("NVMe Samsung SSD Demo 1TB"));
+        Assert.Equal("Seagate", HardwareValueValidator.InferVerifiedDiskVendor("ST1000DM000-DEMO01"));
+        Assert.Equal("Western Digital", HardwareValueValidator.InferVerifiedDiskVendor("WDC WD1000DEMO-00AA0"));
+        Assert.Equal(string.Empty, HardwareValueValidator.InferVerifiedDiskVendor("GENERIC-OEM-SSD-256G"));
+    }
+
+    [Fact]
+    public void CustomBuiltSystemDetectionSeparatesRetailBoardsFromSerializedOemLaptops()
+    {
+        // Retail desktop motherboard with no system serial -> Custom-Built PC
+        Assert.True(HardwareValueValidator.IsCustomBuiltSystem("Micro-Star International Co., Ltd.", "MS-0001", "Micro-Star International Co., Ltd. DEMO-BOARD (MS-0001)", ""));
+        Assert.True(HardwareValueValidator.IsCustomBuiltSystem("ASUSTeK COMPUTER INC.", "DEMO B760-PLUS", "ASUSTeK DEMO B760-PLUS", "To be filled by O.E.M."));
+        // Real OEM laptop/workstation with valid system serial -> OEM System
+        Assert.False(HardwareValueValidator.IsCustomBuiltSystem("Dell Inc.", "Latitude 7440", "Dell Inc. 0ABCD1", "CN0123456"));
+        Assert.False(HardwareValueValidator.IsCustomBuiltSystem("LENOVO", "21HM002KUS", "LENOVO 21HM002KUS", "PF4ABCDE"));
+    }
+
+    [Fact]
+    public void StandardReportOmitsSmartColumnAndRendersDashForEmptyNetworkCells()
+    {
+        var loc = new JsonLocalizer(JsonLocalizer.TurkishCode);
+        var gen = new HtmlReportGenerator();
+        FullDeviceReport std = CreateStressReport(ReportMode.Standard);
+        std.Telemetry = null;
+        std.Core.NetworkAdapters.Add(new NetworkAdapterInfo
+        {
+            Description = "Virtual Host-Only Adapter Demo",
+            IpAddresses = "198.51.100.10",
+            MacAddress = "02:00:00:00:00:01",
+            DefaultGateway = string.Empty,
+            DnsServers = string.Empty,
+            LinkSpeed = "100 Mbps",
+            DhcpEnabled = true
+        });
+
+        string html = gen.BuildHtml(std, loc);
+        Assert.DoesNotContain(loc.Get("hw.col.smartStatus"), html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<code></code>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"muted\">—</span>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OnePageReportIncludesFiveVolumesAndSelectsSystemDiskSerial()
+    {
+        var loc = new JsonLocalizer(JsonLocalizer.TurkishCode);
+        var gen = new HtmlReportGenerator();
+        FullDeviceReport rpt = CreateStressReport(ReportMode.OnePageSummary);
+        rpt.Core.PhysicalDisks =
+        [
+            new PhysicalDiskInfo { Model = "DemoDataDiskA", SerialNumber = "DEMO-DATA-001", MediaType = "SSD", BusType = "SATA", SizeGb = 250, HealthStatus = "Healthy", IsSystemDisk = false },
+            new PhysicalDiskInfo { Model = "DemoOsNvmeDiskB", SerialNumber = "DEMO-OS-C001", MediaType = "SSD", BusType = "NVMe", SizeGb = 500, HealthStatus = "Healthy", IsSystemDisk = true }
+        ];
+        rpt.Core.LogicalDisks =
+        [
+            new LogicalDiskInfo { DriveLetter = "C:", FileSystem = "NTFS", TotalGb = 500, FreeGb = 200 },
+            new LogicalDiskInfo { DriveLetter = "D:", FileSystem = "NTFS", TotalGb = 500, FreeGb = 150 },
+            new LogicalDiskInfo { DriveLetter = "E:", FileSystem = "NTFS", TotalGb = 250, FreeGb = 100 },
+            new LogicalDiskInfo { DriveLetter = "F:", FileSystem = "NTFS", TotalGb = 1000, FreeGb = 400 },
+            new LogicalDiskInfo { DriveLetter = "G:", FileSystem = "NTFS", TotalGb = 2000, FreeGb = 900 }
+        ];
+
+        string html = gen.BuildOnePageSummaryHtml(rpt, loc);
+        Assert.Contains("G: 900/2000 GB", html, StringComparison.Ordinal);
+        Assert.Contains("DEMO-OS-C001", html, StringComparison.Ordinal);
+        Assert.Contains(loc.Get("hw.systemDiskSerial"), html, StringComparison.Ordinal);
+        Assert.Contains("Sağlıklı (2/2)", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InstalledSoftwareRedesignRendersLargeListInHtmlCsvAndDocxWithoutErrors()
+    {
+        var loc = new JsonLocalizer(JsonLocalizer.EnglishCode);
+        FullDeviceReport rpt = CreateStressReport(ReportMode.Advanced);
+        rpt.SoftwareScanEnabled = true;
+        rpt.Core.InstalledSoftware = Enumerable.Range(1, 150)
+            .Select(i => new InstalledSoftwareInfo
+            {
+                Name = $"Enterprise Tool {i:000} Very Long Descriptive Name Edition",
+                Version = i % 5 == 0 ? string.Empty : $"{i % 10}.{i % 4}.0",
+                Publisher = i % 3 == 0 ? "Microsoft Corporation" : (i % 7 == 0 ? string.Empty : $"Vendor {i % 12}"),
+                InstallDate = i % 4 == 0 ? string.Empty : "2026-08-15",
+                Scope = i % 6 == 0 ? "User" : "System",
+                Architecture = i % 2 == 0 ? "64-bit" : "32-bit"
+            })
+            .ToList();
+
+        string html = new HtmlReportGenerator().BuildHtml(rpt, loc);
+        Assert.Contains("id=\"softwareTable\"", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"softwareSearch\"", html, StringComparison.Ordinal);
+        Assert.Contains("Microsoft Corporation", html, StringComparison.Ordinal);
+        Assert.Contains("Enterprise Tool 150", html, StringComparison.Ordinal);
+        // Findings section must appear before the Software appendix in Advanced mode
+        Assert.True(html.IndexOf("id=\"findings\"", StringComparison.Ordinal) < html.IndexOf("id=\"software\"", StringComparison.Ordinal));
+
+        string csv = new CsvReportGenerator().BuildCsv(rpt, loc);
+        Assert.Contains("Enterprise Tool 001", csv, StringComparison.Ordinal);
+        Assert.Contains("Enterprise Tool 150", csv, StringComparison.Ordinal);
+
+        string tempDocx = Path.Combine(Path.GetTempPath(), $"sysbrief_sw_{Guid.NewGuid():N}.docx");
+        try
+        {
+            new DocxReportGenerator().Generate(rpt, loc, tempDocx);
+            Assert.True(File.Exists(tempDocx));
+            Assert.True(new FileInfo(tempDocx).Length > 1000);
+        }
+        finally
+        {
+            if (File.Exists(tempDocx)) File.Delete(tempDocx);
+        }
+    }
+
+    [Fact]
+    public void InstallDateNormalizerHandlesStandardFormatsAndRejectsGarbage()
+    {
+        Assert.Equal("2026-09-15", HardwareValueValidator.NormalizeInstallDate("20260915"));
+        Assert.Equal("2026-09-15", HardwareValueValidator.NormalizeInstallDate("2026-09-15"));
+        Assert.Equal("2026-09-15", HardwareValueValidator.NormalizeInstallDate("09/15/2026"));
+        Assert.Equal(string.Empty, HardwareValueValidator.NormalizeInstallDate("not-a-date"));
+        Assert.Equal(string.Empty, HardwareValueValidator.NormalizeInstallDate("20269999"));
+    }
 }

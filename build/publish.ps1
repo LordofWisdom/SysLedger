@@ -7,8 +7,8 @@
     Builds the solution in Release mode (-warnaserror), executes all xUnit tests,
     checks NuGet packages for known vulnerabilities, and publishes:
       1. dist/win-x64/SysBrief.exe                     - Self-contained single-file portable EXE + SHA-256
-      2. dist/SysBrief-v0.9.0-Portable-win-x64.exe     - Release-named portable EXE + SHA-256
-      3. dist/SysBrief-v0.9.0-Slim-win-x64.zip         - Compact framework-dependent archive + SHA-256
+      2. dist/SysBrief-v0.9.1-Portable-win-x64.exe     - Release-named portable EXE + SHA-256
+      3. dist/SysBrief-v0.9.1-Slim-win-x64.zip         - Compact framework-dependent archive + SHA-256
 
 .EXAMPLE
     pwsh -File build/publish.ps1
@@ -18,13 +18,14 @@
 param(
     [switch]$SkipTests,
     [switch]$SkipVulnerabilityCheck,
-    [string]$ReleaseVersion = '0.9.0'
+    [string]$ReleaseVersion = '0.9.1'
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
+$publishTempRoot = $null
 Push-Location $repoRoot
 
 try {
@@ -114,8 +115,6 @@ try {
     $slimHash = (Get-FileHash -LiteralPath $slimZip -Algorithm SHA256).Hash.ToLowerInvariant()
     "$slimHash  $slimZipName" | Out-File -FilePath ($slimZip + '.sha256') -Encoding ascii
 
-    Remove-Item -LiteralPath $publishTempRoot -Recurse -Force -ErrorAction SilentlyContinue
-
     $sizeMb = [Math]::Round((Get-Item -LiteralPath $portableExe).Length / 1MB, 2)
     $slimSizeMb = [Math]::Round((Get-Item -LiteralPath $slimZip).Length / 1MB, 2)
     Write-Host ''
@@ -126,5 +125,8 @@ try {
     Write-Host "  Slim SHA-256 : $slimHash"
 }
 finally {
+    if ($publishTempRoot -and (Test-Path -LiteralPath $publishTempRoot)) {
+        Remove-Item -LiteralPath $publishTempRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
     Pop-Location
 }

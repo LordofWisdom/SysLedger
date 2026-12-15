@@ -2,6 +2,26 @@
 
 All notable changes to **SysBrief** (*Windows IT Device Reporting*) are documented in this file.
 
+## [0.9.1] - 2026-12-15 (Windows 10 Field Fixes & Software Report Redesign · Active Development)
+
+Targeted quality, accuracy, PDF pagination, and UX release driven by multi-disk Windows 10 compatibility validation.
+
+### Fixed (6 Windows 10 Field Findings)
+- **Standard Mode Disk Table SMART Column:** Omitted the `SMART Telemetry` column in Standard mode (where SMART probes are intentionally not executed) so healthy drives are no longer mislabeled as `Unverified (Unavailable)`.
+- **Storage Vendor Inference:** Added bus/interface tokens (`NVMe`, `SCSI`, `ATA`, `SATA`, `IDE`, `RAID`, `USB`) to generic storage driver manufacturers and expanded source-generated hardware model-prefix recognition (`ST*`, `WD*`, `MZ*`, `HFM*`, `KBG*`, `CT*`, `MTFD*`, etc.) so drives with generic bus labels or prefix-coded model identifiers resolve accurately to their verified vendor.
+- **One-Page Multi-Volume & System Disk Accuracy:** Single-page A4 reports now display up to 6 fixed disk volumes compactly (adding `+N` when more exist), identify the physical OS (`C:`) disk via `MSFT_Partition.DiskNumber` in a single query (`System Disk SN (C:)`), aggregate multi-disk health summaries, and format top KPI cards with clean 2-line wrapping instead of awkward ellipsis truncation.
+- **PDF Pagination, Empty Network Cells & Narrow Wrapping:** Replaced blank grey `<code></code>` boxes in empty Gateway/DNS cells with muted `—`; kept short serials, MACs, Gateways, and Findings detected-value chips intact without mid-word/single-digit line splits; wrapped zero-warning notices and footers in a compact `closing-block` to eliminate almost-empty trailing PDF pages.
+- **Custom-Built Desktop vs OEM Classification:** Expanded `HardwareValueValidator.IsCustomBuiltSystem` to recognize retail desktop motherboard patterns when the system serial number is absent/placeholder, while preserving serialized OEM laptops and workstations as `OEM System`.
+- **Quick Option Toggles on Home Screen:** Replaced hidden read-only badges with always-visible, interactive pill toggles (**Installed Apps**, **Mask Sensitive Data**, **Include DOCX**) directly inside the Home status card, persisted immediately and synced with Settings.
+
+### Improved
+- **Redesigned Installed Applications Report (HTML, PDF, CSV & DOCX):**
+  - Scans 64-bit HKLM, 32-bit HKLM, and HKCU explicitly (`RegistryView.Registry64` / `Registry32`), merges duplicate entries sharing the same application name to retain richer metadata, uses exact `^KB\d{6,8}$` hotfix filtering, and normalizes `InstallDate` into ISO-8601 (`yyyy-MM-dd`).
+  - Redesigned HTML/PDF `#software` section with an executive 3-metric summary strip (Total Apps, Unique Publishers, With Version), top publishers chips, offline inline search + System/User scope filter pills, zebra-striped fixed-layout table optimized for 150+ applications, and placed as a clean appendix after Findings & Recommendations in Advanced mode.
+  - Added full Installed Software table export to both **CSV** and **DOCX** outputs for complete format parity.
+- **Code & Build Optimizations:** Moved deterministic disk-vendor and install-date helpers to `HardwareValueValidator` with `[GeneratedRegex]`, added `PDF` warning entries to `SafeDiagnosticLogger`, and moved temp staging cleanup in `build/publish.ps1` into a `finally` block.
+- **Automated Test Suite:** Expanded from 92 to **98 / 98** passing xUnit tests with **0 warnings** (`-warnaserror`) and **0 NuGet vulnerabilities**.
+
 ## [0.9.0] - 2026-12-15 (Initial Public Preview · Active Development)
 
 First public GitHub release of **SysBrief**, built on top of Mustafa Gültekin's Windows IT Device Reporting desktop architecture and earlier single-sheet PowerShell/BAT reporting workflows.
