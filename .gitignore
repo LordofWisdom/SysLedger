@@ -1,0 +1,62 @@
+# .NET build & intermediate outputs
+bin/
+obj/
+out/
+artifacts/
+publish/
+release/
+dist/
+
+# Visual Studio / IDE user files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+# Test results & coverage
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.xml
+
+# Secrets, keys, certificates & local environment config
+.env
+.env.*
+*.pfx
+*.p12
+*.snk
+*.key
+*.pem
+*.crt
+*.cer
+secrets.json
+appsettings.Local.json
+
+# Logs & temporary files
+*.log
+*.tmp
+logs/
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Locally generated device reports (prevent accidental PII upload)
+*_Cihaz-*.html
+*_Cihaz-*.pdf
+*_Cihaz-*.docx
+*_Cihaz-*.csv
+*_Cihaz-*.json
+*_Device-*.html
+*_Device-*.pdf
+*_Device-*.docx
+*_Device-*.csv
+*_Device-*.json
+Reports_Index.json

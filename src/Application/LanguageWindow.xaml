@@ -1,0 +1,85 @@
+<Window x:Class="ITDeviceReporting.App.LanguageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SysBrief – Windows IT Device Reporting"
+        Icon="pack://application:,,,/SysBrief;component/Resources/app.ico"
+        Width="580" SizeToContent="Height" MinHeight="440"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Background="{DynamicResource AppBgBrush}">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header with Official Redesigned Logo -->
+        <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,2,0,20">
+            <Image Source="{DynamicResource BrandLogoLightBg}"
+                   Width="80" Height="80"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,10"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="SysBrief" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,8">
+                <TextBlock Text="Windows IT Device Reporting · v0.9.0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center"/>
+                <Border Background="{DynamicResource BadgeBlueBgBrush}" CornerRadius="10" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Active Development" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeBlueFgBrush}"/>
+                </Border>
+            </StackPanel>
+            <TextBlock Text="Dil Seçimi / Language Selection" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- Two Language Cards -->
+        <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,18">
+            <Button x:Name="BtnTurkish" Click="OnSelectTurkish" Margin="0,0,8,0" Cursor="Hand" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1.5">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="card" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="18">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="TR" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Türkçe" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" Margin="0,8,0,6"/>
+                                <TextBlock Text="Arayüz, mesajlar ve tüm raporlar Türkçe oluşturulur." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                <Setter TargetName="card" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <Button x:Name="BtnEnglish" Click="OnSelectEnglish" Margin="8,0,0,0" Cursor="Hand" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1.5">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="card" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="18">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="EN" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="English" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" Margin="0,8,0,6"/>
+                                <TextBlock Text="All interface text, messages, and reports are generated in English." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                <Setter TargetName="card" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </UniformGrid>
+
+        <!-- Footer Note -->
+        <StackPanel Grid.Row="2" HorizontalAlignment="Center">
+            <TextBlock Text="Read-only · No UAC requested at language selection / Bu aşamada yönetici yetkisi istenmez"
+                       FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+            <TextBlock Text="Hazırlayan: Mustafa Gültekin"
+                       FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+        </StackPanel>
+    </Grid>
+</Window>

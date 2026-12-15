@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ITDeviceReporting.Reporting</RootNamespace>
+    <AssemblyName>ITDeviceReporting.Reporting</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\ITDeviceReporting.Core.csproj" />
+    <ProjectReference Include="..\Localization\ITDeviceReporting.Localization.csproj" />
+    <ProjectReference Include="..\Security\ITDeviceReporting.Security.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\logo\logo-64.png" LogicalName="ITDeviceReporting.Reporting.logo-64.png" />
+  </ItemGroup>
+</Project>

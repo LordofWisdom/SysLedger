@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ITDeviceReporting.Security</RootNamespace>
+    <AssemblyName>ITDeviceReporting.Security</AssemblyName>
+  </PropertyGroup>
+</Project>

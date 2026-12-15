@@ -1,0 +1,79 @@
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using ITDeviceReporting.Localization;
+using ITDeviceReporting.Security;
+
+namespace ITDeviceReporting.App;
+
+/// <summary>
+/// Persists non-sensitive user UI preferences (language, theme, archive folder, optional outputs) locally under %LocalAppData%.
+/// </summary>
+public sealed class UserPreferences
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public string? LanguageCode { get; set; }
+    public string? OutputDirectory { get; set; }
+    public string Theme { get; set; } = "Light";
+    public bool IncludeDocx { get; set; }
+    public bool IncludeInstalledSoftware { get; set; }
+    public bool MaskSensitiveData { get; set; }
+
+    private static string PreferencesFilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "ITDeviceReporting",
+        "preferences.json");
+
+    public static UserPreferences Load()
+    {
+        try
+        {
+            string path = PreferencesFilePath;
+            if (!File.Exists(path)) return new UserPreferences();
+            string json = File.ReadAllText(path, Encoding.UTF8);
+            UserPreferences? loaded = JsonSerializer.Deserialize<UserPreferences>(json);
+            if (loaded is null) return new UserPreferences();
+
+            if (!string.IsNullOrWhiteSpace(loaded.LanguageCode) &&
+                !loaded.LanguageCode.Equals(JsonLocalizer.TurkishCode, StringComparison.OrdinalIgnoreCase) &&
+                !loaded.LanguageCode.Equals(JsonLocalizer.EnglishCode, StringComparison.OrdinalIgnoreCase))
+            {
+                loaded.LanguageCode = null;
+            }
+
+            if (string.IsNullOrWhiteSpace(loaded.Theme) ||
+                (!loaded.Theme.Equals("Light", StringComparison.OrdinalIgnoreCase) &&
+                 !loaded.Theme.Equals("Dark", StringComparison.OrdinalIgnoreCase)))
+            {
+                loaded.Theme = "Light";
+            }
+
+            return loaded;
+        }
+        catch
+        {
+            return new UserPreferences();
+        }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            string path = PreferencesFilePath;
+            string? dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(dir) && !Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            string json = JsonSerializer.Serialize(this, JsonOptions);
+            PathSecurity.AtomicWriteAllText(path, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        }
+        catch
+        {
+            // Preferences persistence is optional and must never block the UI
+        }
+    }
+}

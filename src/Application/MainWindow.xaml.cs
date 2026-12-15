@@ -1,0 +1,263 @@
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.DataCollection;
+using ITDeviceReporting.Localization;
+using ITDeviceReporting.Security;
+
+namespace ITDeviceReporting.App;
+
+public partial class MainWindow : Window, IDisposable
+{
+    private static readonly Geometry MoonIcon = Geometry.Parse("M12,3a9,9 0 1,0 9,9a7,7 0 0,1 -9,-9Z");
+    private static readonly Geometry SunIcon = Geometry.Parse("M12,7a5,5 0 1,0 5,5A5,5 0 0,0 12,7ZM12,1V4M12,20V23M4.22,4.22L6.34,6.34M17.66,17.66L19.78,19.78M1,12H4M20,12H23M4.22,19.78L6.34,17.66M17.66,6.34L19.78,4.22");
+
+    private readonly ILocalizer _loc;
+    private readonly UserPreferences _prefs;
+    private readonly ReportMode? _autoRunMode;
+    private readonly bool? _cliIncludeSoftware;
+    private readonly bool? _cliIncludeDocx;
+    private readonly bool? _cliMaskSensitive;
+    private string _outputDirectory;
+    private bool _isReportCenterActive;
+
+    public MainWindow(
+        ILocalizer localizer,
+        string outputDirectory,
+        UserPreferences preferences,
+        ReportMode? autoRunMode = null,
+        bool? cliIncludeSoftware = null,
+        bool? cliIncludeDocx = null,
+        bool? cliMaskSensitive = null)
+    {
+        _loc = localizer;
+        _prefs = preferences;
+        _outputDirectory = outputDirectory;
+        _autoRunMode = autoRunMode;
+        _cliIncludeSoftware = cliIncludeSoftware;
+        _cliIncludeDocx = cliIncludeDocx;
+        _cliMaskSensitive = cliMaskSensitive;
+
+        bool isAdmin = ElevationHelper.IsAdministrator();
+
+        InitializeComponent();
+        ThemeManager.AttachTitleBarTheme(this);
+
+        GenerateView.Initialize(_loc, _prefs, _outputDirectory, isAdmin);
+        ReportCenterViewControl.Initialize(_loc, _outputDirectory);
+
+        GenerateView.OpenSettingsRequested += () => OnOpenSettings(this, new RoutedEventArgs());
+        GenerateView.RunningStateChanged += OnRunningStateChanged;
+        GenerateView.ReportGenerated += report => ReportCenterViewControl.RefreshArchiveList(report.Files.ReportId);
+        GenerateView.OpenReportInCenterRequested += async id => await OpenReportCenterAsync(id);
+        GenerateView.RequestHostWindowClose += Close;
+        ReportCenterViewControl.ArchiveCountChanged += _ => UpdateNavTabLabels();
+
+        ApplyLocalization();
+        UpdateActiveTabStyles();
+
+        ThemeManager.ThemeChanged += OnThemeChanged;
+
+        Closing += (_, _) => GenerateView.CancelIfRunning();
+        Closed += (_, _) =>
+        {
+            ThemeManager.ThemeChanged -= OnThemeChanged;
+            Dispose();
+        };
+
+        Loaded += async (_, _) =>
+        {
+            if (_autoRunMode.HasValue)
+            {
+                await GenerateView.ExecuteReportAsync(_autoRunMode.Value, skipUacPrompt: true, _cliIncludeSoftware, _cliIncludeDocx, _cliMaskSensitive);
+            }
+        };
+    }
+
+    public void Dispose()
+    {
+        GenerateView.Dispose();
+        ReportCenterViewControl.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    private void OnRunningStateChanged(bool running)
+    {
+        BtnToggleLang.IsEnabled = !running;
+        BtnSettings.IsEnabled = !running;
+        BtnTabReportCenter.IsEnabled = !running;
+    }
+
+    private void OnThemeChanged(AppTheme _)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            UpdateThemeToggleButton();
+            UpdateActiveTabStyles();
+            GenerateView.UpdatePrivilegeBrush();
+            ReportCenterViewControl.RefreshThemeVisuals();
+        });
+    }
+
+    private void ApplyLocalization()
+    {
+        Title = _loc.Get("app.fullTitle");
+        TxtAppTitle.Text = _loc.Get("app.name");
+        TxtVersion.Text = "v0.9.0";
+        TxtDevBadge.Text = _loc.Get("devStatus.badge");
+        TxtSubtitle.Text = _loc.Get("app.subtitle");
+
+        UpdateThemeToggleButton();
+        BtnToggleLang.Content = _loc.LanguageCode == JsonLocalizer.TurkishCode ? "EN" : "TR";
+        TxtSettingsBtn.Text = _loc.Get("nav.settings");
+        TxtAboutBtn.Text = _loc.Get("nav.about");
+        UpdateNavTabLabels();
+
+        TxtFooterReadOnly.Text = _loc.Get("common.readOnlyNotice");
+        TxtFooterCreatedBy.Text = _loc.Get("about.createdBy");
+
+        GenerateView.ApplyLocalization();
+        ReportCenterViewControl.ApplyLocalization();
+    }
+
+    private void UpdateThemeToggleButton()
+    {
+        bool isDark = ThemeManager.CurrentTheme == AppTheme.Dark;
+        TxtToggleTheme.Text = isDark ? _loc.Get("theme.light") : _loc.Get("theme.dark");
+        IconThemePath.Data = isDark ? SunIcon : MoonIcon;
+        IconThemePath.Stroke = isDark ? Brushes.Gold : null;
+        IconThemePath.StrokeThickness = isDark ? 1.8 : 0;
+        IconThemePath.Fill = isDark ? Brushes.Gold : new SolidColorBrush(Color.FromRgb(226, 232, 240));
+        BtnToggleTheme.ToolTip = _loc.Get("theme.toggleTooltip");
+    }
+
+    private void UpdateNavTabLabels()
+    {
+        TxtTabGenerate.Text = _loc.Get("nav.tab.generate");
+        string centerBase = _loc.Get("nav.tab.reportCenter");
+        int count = ReportCenterViewControl.ArchiveCount;
+        TxtTabReportCenter.Text = count > 0 ? $"{centerBase} ({count})" : centerBase;
+    }
+
+    private void UpdateActiveTabStyles()
+    {
+        Brush activeBg = (TryFindResource("HeaderTabActiveBrush") as Brush) ?? Brushes.RoyalBlue;
+        Brush transparent = Brushes.Transparent;
+        Brush white = Brushes.White;
+        Brush muted = new SolidColorBrush(Color.FromRgb(203, 213, 225));
+
+        BtnTabGenerate.Background = _isReportCenterActive ? transparent : activeBg;
+        BtnTabGenerate.Foreground = _isReportCenterActive ? muted : white;
+
+        BtnTabReportCenter.Background = _isReportCenterActive ? activeBg : transparent;
+        BtnTabReportCenter.Foreground = _isReportCenterActive ? white : muted;
+    }
+
+    private void OnToggleTheme(object sender, RoutedEventArgs e)
+    {
+        AppTheme next = ThemeManager.Toggle();
+        _prefs.Theme = next.ToString();
+        _prefs.Save();
+    }
+
+    private void OnToggleLanguage(object sender, RoutedEventArgs e)
+    {
+        if (GenerateView.IsRunning) return;
+        string next = _loc.LanguageCode == JsonLocalizer.TurkishCode
+            ? JsonLocalizer.EnglishCode
+            : JsonLocalizer.TurkishCode;
+        _loc.SetLanguage(next);
+        _prefs.LanguageCode = next;
+        _prefs.Save();
+        ApplyLocalization();
+    }
+
+    private void OnOpenSettings(object sender, RoutedEventArgs e)
+    {
+        if (GenerateView.IsRunning) return;
+        var win = new SettingsWindow(_loc, _outputDirectory, ThemeManager.CurrentTheme, _prefs.IncludeDocx, _prefs.IncludeInstalledSoftware, _prefs.MaskSensitiveData)
+        {
+            Owner = this
+        };
+        if (win.ShowDialog() == true)
+        {
+            _outputDirectory = win.SelectedOutputDirectory;
+            _prefs.OutputDirectory = _outputDirectory;
+            _prefs.LanguageCode = _loc.LanguageCode;
+            _prefs.Theme = win.SelectedTheme.ToString();
+            _prefs.IncludeDocx = win.IncludeDocx;
+            _prefs.IncludeInstalledSoftware = win.IncludeInstalledSoftware;
+            _prefs.MaskSensitiveData = win.MaskSensitiveData;
+            _prefs.Save();
+
+            if (win.SelectedTheme != ThemeManager.CurrentTheme)
+            {
+                ThemeManager.Apply(win.SelectedTheme);
+            }
+
+            GenerateView.UpdateOutputDirectory(_outputDirectory);
+            GenerateView.RefreshActiveOptionBadges();
+            ReportCenterViewControl.UpdateOutputDirectory(_outputDirectory);
+            ApplyLocalization();
+        }
+    }
+
+    private void OnOpenAbout(object sender, RoutedEventArgs e)
+    {
+        var win = new AboutWindow(_loc) { Owner = this };
+        win.ShowDialog();
+    }
+
+    private void OnOpenGitHub(object sender, RoutedEventArgs e) =>
+        ExternalLinkGuard.TryOpenWhitelistedUrl(ExternalLinkGuard.GitHubProfileUrl);
+
+    private void OnOpenLinkedIn(object sender, RoutedEventArgs e) =>
+        ExternalLinkGuard.TryOpenWhitelistedUrl(ExternalLinkGuard.LinkedInProfileUrl);
+
+    private void OnSwitchTabGenerate(object sender, RoutedEventArgs e)
+    {
+        _isReportCenterActive = false;
+        GenerateView.Visibility = Visibility.Visible;
+        ReportCenterViewControl.Visibility = Visibility.Collapsed;
+        ReportCenterViewControl.SetActive(false);
+        UpdateActiveTabStyles();
+    }
+
+    private async void OnSwitchTabReportCenter(object sender, RoutedEventArgs e)
+    {
+        await OpenReportCenterAsync(selectReportId: null);
+    }
+
+    public async Task OpenReportCenterAsync(string? selectReportId)
+    {
+        _isReportCenterActive = true;
+        GenerateView.Visibility = Visibility.Collapsed;
+        ReportCenterViewControl.Visibility = Visibility.Visible;
+        UpdateActiveTabStyles();
+        await ReportCenterViewControl.ActivateAndLoadAsync(selectReportId);
+    }
+
+    private async void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
+        {
+            if (!_isReportCenterActive && !GenerateView.IsRunning)
+            {
+                await OpenReportCenterAsync(null);
+            }
+            ReportCenterViewControl.FocusSearchBox();
+            e.Handled = true;
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.T)
+        {
+            OnToggleTheme(sender, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F5 && _isReportCenterActive)
+        {
+            ReportCenterViewControl.RefreshArchiveList();
+            e.Handled = true;
+        }
+    }
+}

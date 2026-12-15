@@ -1,0 +1,77 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Surfaces & Backgrounds (True Dark Slate Palette) -->
+    <SolidColorBrush x:Key="AppBgBrush" Color="#0B1120"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#111C2E"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#162236"/>
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#1E2F4A"/>
+    <SolidColorBrush x:Key="RowSelectedBrush" Color="#1E3A5F"/>
+    <SolidColorBrush x:Key="FooterBgBrush" Color="#090F1C"/>
+
+    <!-- Top Header -->
+    <SolidColorBrush x:Key="HeaderBgBrush" Color="#071324"/>
+    <SolidColorBrush x:Key="HeaderLogoBgBrush" Color="#102542"/>
+    <SolidColorBrush x:Key="HeaderButtonBgBrush" Color="#162D4D"/>
+    <SolidColorBrush x:Key="HeaderButtonHoverBrush" Color="#21406B"/>
+    <SolidColorBrush x:Key="HeaderTabActiveBrush" Color="#2563EB"/>
+    <SolidColorBrush x:Key="HeaderTitleBrush" Color="#F8FAFC"/>
+    <SolidColorBrush x:Key="HeaderSubtitleBrush" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="DevBadgeBgBrush" Color="#133A4F"/>
+    <SolidColorBrush x:Key="DevBadgeFgBrush" Color="#7DD3FC"/>
+
+    <!-- Borders -->
+    <SolidColorBrush x:Key="BorderBrushMain" Color="#24344D"/>
+    <SolidColorBrush x:Key="BorderBrushStrong" Color="#334866"/>
+
+    <!-- Typography -->
+    <SolidColorBrush x:Key="TextHeadingBrush" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8"/>
+
+    <!-- Brand & Actions -->
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#2563EB"/>
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#3B82F6"/>
+    <SolidColorBrush x:Key="PrimaryAltBrush" Color="#1D4ED8"/>
+    <SolidColorBrush x:Key="PrimaryAltHoverBrush" Color="#2563EB"/>
+    <SolidColorBrush x:Key="AccentOnePageBrush" Color="#0284C7"/>
+    <SolidColorBrush x:Key="AccentOnePageHoverBrush" Color="#0EA5E9"/>
+
+    <!-- Secondary / Danger Controls -->
+    <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#1A2942"/>
+    <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#243859"/>
+    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="DangerBgBrush" Color="#3B141A"/>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#521B24"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#7F1D1D"/>
+    <SolidColorBrush x:Key="DangerFgBrush" Color="#FCA5A5"/>
+
+    <!-- Badges & Semantic -->
+    <SolidColorBrush x:Key="BadgeBlueBgBrush" Color="#0C2D48"/>
+    <SolidColorBrush x:Key="BadgeBlueFgBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="BadgeGreenBgBrush" Color="#0E3323"/>
+    <SolidColorBrush x:Key="BadgeGreenFgBrush" Color="#6EE7B7"/>
+    <SolidColorBrush x:Key="BadgePurpleBgBrush" Color="#2B1D4A"/>
+    <SolidColorBrush x:Key="BadgePurpleFgBrush" Color="#C4B5FD"/>
+    <SolidColorBrush x:Key="BadgeAmberBgBrush" Color="#3D2A0D"/>
+    <SolidColorBrush x:Key="BadgeAmberFgBrush" Color="#FCD34D"/>
+    <SolidColorBrush x:Key="BadgeRedBgBrush" Color="#3F151A"/>
+    <SolidColorBrush x:Key="BadgeRedFgBrush" Color="#FCA5A5"/>
+
+    <SolidColorBrush x:Key="SuccessBrush" Color="#4ADE80"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="InfoBoxBgBrush" Color="#0F253D"/>
+    <SolidColorBrush x:Key="InfoBoxBorderBrush" Color="#1E4B78"/>
+
+    <!-- Inputs & Icons -->
+    <SolidColorBrush x:Key="InputBgBrush" Color="#0F1A2C"/>
+    <SolidColorBrush x:Key="InputFgBrush" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="GitHubIconBrush" Color="#E2E8F0"/>
+
+    <!-- Theme-aware Logo Resource -->
+    <BitmapImage x:Key="BrandLogoLightBg" UriSource="pack://application:,,,/SysBrief;component/Resources/logo-ui-dark.png"/>
+    <BitmapImage x:Key="BrandLogoHeader" UriSource="pack://application:,,,/SysBrief;component/Resources/logo-ui-dark.png"/>
+    <sys:String x:Key="ThemeName">Dark</sys:String>
+</ResourceDictionary>

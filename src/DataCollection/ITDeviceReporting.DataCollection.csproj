@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>ITDeviceReporting.DataCollection</RootNamespace>
+    <AssemblyName>ITDeviceReporting.DataCollection</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\ITDeviceReporting.Core.csproj" />
+    <ProjectReference Include="..\Localization\ITDeviceReporting.Localization.csproj" />
+    <ProjectReference Include="..\Security\ITDeviceReporting.Security.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Diagnostics.EventLog" Version="11.0.1" />
+    <PackageReference Include="System.Management" Version="11.0.1" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
+  </ItemGroup>
+</Project>

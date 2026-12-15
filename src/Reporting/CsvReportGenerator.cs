@@ -1,0 +1,143 @@
+using System.Globalization;
+using System.Text;
+using ITDeviceReporting.Core.Interfaces;
+using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Localization;
+using ITDeviceReporting.Security;
+
+namespace ITDeviceReporting.Reporting;
+
+/// <summary>
+/// Generates Excel-compatible UTF-8 BOM CSV reports with formula-injection protection.
+/// Uses ';' delimiter for Turkish locale and ',' delimiter for English locale.
+/// </summary>
+public sealed class CsvReportGenerator : IReportGenerator
+{
+    public string Extension => ".csv";
+
+    public string Generate(FullDeviceReport report, ILocalizer loc, string outputFilePath)
+    {
+        string csv = BuildCsv(report, loc);
+        PathSecurity.AtomicWriteAllText(outputFilePath, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        return outputFilePath;
+    }
+
+    public string BuildCsv(FullDeviceReport report, ILocalizer loc)
+    {
+        string sep = loc.LanguageCode.Equals("tr-TR", StringComparison.OrdinalIgnoreCase) ? ";" : ",";
+        var sb = new StringBuilder(4096);
+
+        // Standard 27 columns preserved as the primary row for seamless Excel asset-table aggregation
+        var headers = new List<string>();
+        var values = new List<string>();
+
+        foreach (KeyValuePair<string, string> field in report.Core.StandardFields)
+        {
+            headers.Add(SafeTextEncoder.CsvEscape(field.Key));
+            values.Add(SafeTextEncoder.CsvEscape(field.Value));
+        }
+
+        if (!string.IsNullOrWhiteSpace(report.Core.SystemUuid))
+        {
+            headers.Add(SafeTextEncoder.CsvEscape(loc.Get("field.systemUuid")));
+            values.Add(SafeTextEncoder.CsvEscape(report.Core.SystemUuid));
+        }
+
+        if (report.Mode == ReportMode.Advanced && report.Health is not null)
+        {
+            headers.Add(SafeTextEncoder.CsvEscape(loc.Get("health.overallScore")));
+            values.Add(SafeTextEncoder.CsvEscape($"{report.Health.OverallScore} ({report.Health.ScoreBandLabel})"));
+
+            headers.Add(SafeTextEncoder.CsvEscape(loc.Get("overview.criticalFindings")));
+            values.Add(SafeTextEncoder.CsvEscape(report.Health.CriticalCount.ToString(CultureInfo.InvariantCulture)));
+
+            headers.Add(SafeTextEncoder.CsvEscape(loc.Get("overview.highFindings")));
+            values.Add(SafeTextEncoder.CsvEscape(report.Health.HighCount.ToString(CultureInfo.InvariantCulture)));
+
+            headers.Add(SafeTextEncoder.CsvEscape(loc.Get("nav.section.peripherals")));
+            values.Add(SafeTextEncoder.CsvEscape((report.Peripherals?.TotalActiveCount ?? 0).ToString(CultureInfo.InvariantCulture)));
+        }
+
+        sb.AppendLine(string.Join(sep, headers));
+        sb.AppendLine(string.Join(sep, values));
+
+        // In Advanced mode, append structured Peripherals rows with DataReliability
+        if (report.Mode == ReportMode.Advanced && report.Peripherals is not null && report.Peripherals.TotalActiveCount > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine(string.Join(sep, [
+                SafeTextEncoder.CsvEscape(loc.Get("periph.col.category")),
+                SafeTextEncoder.CsvEscape(loc.Get("periph.col.manufacturer")),
+                SafeTextEncoder.CsvEscape(loc.Get("periph.col.model")),
+                SafeTextEncoder.CsvEscape(loc.Get("periph.col.serial")),
+                SafeTextEncoder.CsvEscape(loc.Get("periph.col.connection")),
+                SafeTextEncoder.CsvEscape(loc.Get("periph.col.details")),
+                SafeTextEncoder.CsvEscape(loc.Get("reliability.label"))
+            ]));
+
+            foreach (MonitorDetail m in report.Peripherals.Monitors)
+            {
+                string typeLabel = m.IsInternal ? loc.Get("common.internal") : loc.Get("common.external");
+                sb.AppendLine(string.Join(sep, [
+                    SafeTextEncoder.CsvEscape($"{loc.Get("field.monitors")} ({typeLabel})"),
+                    SafeTextEncoder.CsvEscape(m.Manufacturer),
+                    SafeTextEncoder.CsvEscape(m.Model),
+                    SafeTextEncoder.CsvEscape(m.SerialNumber),
+                    SafeTextEncoder.CsvEscape(m.ConnectionType),
+                    SafeTextEncoder.CsvEscape($"{m.ScreenSizeInches} | {m.Resolution} @ {m.RefreshRateHz}"),
+                    SafeTextEncoder.CsvEscape(HtmlReportGenerator.LocalizeReliability(m.Reliability, loc))
+                ]));
+            }
+
+            List<PeripheralDevice> activePeriphs =
+            [
+                .. report.Peripherals.PowerAndDocks,
+                .. report.Peripherals.Keyboards,
+                .. report.Peripherals.Mice,
+                .. report.Peripherals.OtherPeripherals
+            ];
+
+            foreach (PeripheralDevice d in activePeriphs)
+            {
+                sb.AppendLine(string.Join(sep, [
+                    SafeTextEncoder.CsvEscape(d.Category),
+                    SafeTextEncoder.CsvEscape(d.Manufacturer),
+                    SafeTextEncoder.CsvEscape(d.Model),
+                    SafeTextEncoder.CsvEscape(d.SerialNumber),
+                    SafeTextEncoder.CsvEscape(d.ConnectionType),
+                    SafeTextEncoder.CsvEscape(d.Status),
+                    SafeTextEncoder.CsvEscape(HtmlReportGenerator.LocalizeReliability(d.Reliability, loc))
+                ]));
+            }
+        }
+
+        // In Advanced mode, append structured Findings rows with localized severity labels
+        if (report.Mode == ReportMode.Advanced && report.Health is not null && report.Health.Findings.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine(string.Join(sep, [
+                SafeTextEncoder.CsvEscape(loc.Get("finding.col.severity")),
+                SafeTextEncoder.CsvEscape(loc.Get("finding.col.component")),
+                SafeTextEncoder.CsvEscape(loc.Get("finding.col.title")),
+                SafeTextEncoder.CsvEscape(loc.Get("finding.col.current")),
+                SafeTextEncoder.CsvEscape(loc.Get("finding.col.expected")),
+                SafeTextEncoder.CsvEscape(loc.Get("finding.col.recommendation"))
+            ]));
+
+            foreach (HealthFinding f in report.Health.Findings)
+            {
+                (_, string sevLabel) = HtmlReportGenerator.MapSeverity(f.Severity, loc);
+                sb.AppendLine(string.Join(sep, [
+                    SafeTextEncoder.CsvEscape(sevLabel),
+                    SafeTextEncoder.CsvEscape(f.Component),
+                    SafeTextEncoder.CsvEscape(f.Title),
+                    SafeTextEncoder.CsvEscape(f.CurrentValue),
+                    SafeTextEncoder.CsvEscape(f.ExpectedValue),
+                    SafeTextEncoder.CsvEscape(f.Recommendation)
+                ]));
+            }
+        }
+
+        return sb.ToString();
+    }
+}

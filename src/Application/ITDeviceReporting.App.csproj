@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ITDeviceReporting.App</RootNamespace>
+    <AssemblyName>SysBrief</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\logo\logo-ui.png" Link="Resources\logo-ui.png" />
+    <Resource Include="..\..\assets\logo\logo-ui-dark.png" Link="Resources\logo-ui-dark.png" />
+    <Resource Include="..\..\assets\icons\app.ico" Link="Resources\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\ITDeviceReporting.Core.csproj" />
+    <ProjectReference Include="..\DataCollection\ITDeviceReporting.DataCollection.csproj" />
+    <ProjectReference Include="..\Localization\ITDeviceReporting.Localization.csproj" />
+    <ProjectReference Include="..\Reporting\ITDeviceReporting.Reporting.csproj" />
+    <ProjectReference Include="..\Security\ITDeviceReporting.Security.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+</Project>

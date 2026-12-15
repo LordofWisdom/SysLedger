@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ITDeviceReporting.Core</RootNamespace>
+    <AssemblyName>ITDeviceReporting.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Localization\ITDeviceReporting.Localization.csproj" />
+    <ProjectReference Include="..\Security\ITDeviceReporting.Security.csproj" />
+  </ItemGroup>
+</Project>
