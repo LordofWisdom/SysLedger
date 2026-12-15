@@ -1,0 +1,145 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One-Page IT Device Summary Report — CORP-LT-07</title>
+<style>
+@page { size: A4 portrait; margin: 9mm 10mm; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+html, body { margin: 0; padding: 0; background: #F1F5F9; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #0F172A; font-size: 8.4pt; line-height: 1.3; }
+.sheet { width: 190mm; min-height: 268mm; max-height: 277mm; margin: 10px auto; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; overflow: hidden; }
+.op-header { background: linear-gradient(135deg, #0B1F3A, #1D4ED8); color: #FFFFFF; border-radius: 7px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.op-brand { display: flex; align-items: center; gap: 10px; }
+.op-logo { width: 38px; height: 38px; border-radius: 8px; display: block; flex-shrink: 0; }
+.op-logo-fallback { width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,.15); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.op-header h1 { margin: 0; font-size: 12.6pt; font-weight: 700; letter-spacing: -.01em; }
+.op-sub { font-size: 7.4pt; color: #CBD5E1; margin-top: 2px; }
+.op-meta { text-align: right; flex-shrink: 0; }
+.op-host { font-size: 11pt; font-weight: 700; }
+.op-badge { display: inline-block; background: rgba(56,189,248,.22); border: 1px solid rgba(56,189,248,.5); color: #E0F2FE; font-size: 7.2pt; font-weight: 600; padding: 1px 6px; border-radius: 999px; vertical-align: middle; margin-left: 4px; }
+.op-date { font-size: 7.4pt; color: #CBD5E1; margin-top: 2px; }
+.op-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.op-kpi { min-width: 0; overflow: hidden; background: #F8FAFC; border: 1px solid #E2E8F0; border-top: 2.5px solid #1D4ED8; border-radius: 6px; padding: 6px 8px; }
+.op-kpi-l { font-size: 6.7pt; text-transform: uppercase; letter-spacing: .04em; color: #64748B; font-weight: 700; }
+.op-kpi-v { font-size: 7.8pt; font-weight: 700; color: #0F172A; margin-top: 2px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.op-kpi-s { font-size: 6.9pt; color: #475569; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; flex: 1; min-height: 0; }
+.op-card { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 6px 8px; break-inside: avoid; overflow: hidden; }
+.op-card h2 { margin: 0 0 4px; font-size: 8.5pt; font-weight: 700; color: #0F2942; border-bottom: 1.5px solid #E2E8F0; padding-bottom: 3px; text-transform: uppercase; letter-spacing: .03em; }
+.op-tbl { width: 100%; border-collapse: collapse; font-size: 7.7pt; }
+.op-tbl th, .op-tbl td { padding: 2.6px 4px; border-bottom: 1px solid #F1F5F9; text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+.op-tbl tr:last-child th, .op-tbl tr:last-child td { border-bottom: none; }
+.op-tbl th { width: 35%; color: #475569; font-weight: 600; }
+.op-tbl td { color: #0F172A; }
+code { background: #F1F5F9; padding: 1px 4px; border-radius: 3px; font-size: 7.2pt; font-family: Consolas, "Cascadia Mono", monospace; }
+.op-pill { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 7.2pt; font-weight: 600; }
+.op-pill-ok { background: #DCFCE7; color: #166534; }
+.op-pill-warn { background: #FEF3C7; color: #92400E; }
+.op-pill-muted { background: #E2E8F0; color: #475569; }
+.op-footer { border-top: 1.5px solid #CBD5E1; padding-top: 5px; margin-top: auto; }
+.op-sign { font-size: 7.7pt; color: #334155; margin-bottom: 3px; }
+.op-fmeta { display: flex; justify-content: space-between; font-size: 6.9pt; color: #64748B; }
+@media print {
+  html, body { background: #FFFFFF; }
+  .sheet { margin: 0; border: none; border-radius: 0; width: 100%; min-height: auto; max-height: 277mm; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="op-header">
+    <div class="op-brand">
+      <img src="data:image/png;base64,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" alt="" width="38" height="38" class="op-logo"/>
+      <div>
+        <h1>One-Page IT Device Summary Report</h1>
+        <div class="op-sub">SysLedger · v0.9.3 · Read-Only · Offline</div>
+      </div>
+    </div>
+    <div class="op-meta">
+      <div class="op-host">CORP-LT-07 <span class="op-badge">Laptop</span></div>
+      <div class="op-date">2026-12-14 14:30 · Administrator</div>
+    </div>
+  </header>
+  <section class="op-kpis">
+    <div class="op-kpi"><div class="op-kpi-l">Operating System</div><div class="op-kpi-v">Microsoft Windows 11 Enterprise</div><div class="op-kpi-s">25H2 · Build 26200.2150</div></div>
+    <div class="op-kpi"><div class="op-kpi-l">Processor (CPU)</div><div class="op-kpi-v">Intel Core Ultra 7 165U</div><div class="op-kpi-s">12 Cores / 14 Threads</div></div>
+    <div class="op-kpi"><div class="op-kpi-l">RAM (Total)</div><div class="op-kpi-v">32 GB</div><div class="op-kpi-s">Free: 19.2 GB</div></div>
+    <div class="op-kpi"><div class="op-kpi-l">C: Drive Space</div><div class="op-kpi-v">512.4 / 953 GB (53.8% free)</div><div class="op-kpi-s">1 physical disk(s)</div></div>
+  </section>
+  <main class="op-grid">
+    <section class="op-card">
+      <h2>Device</h2>
+      <table class="op-tbl">
+        <tr><th>Manufacturer / Model</th><td>Lenovo ThinkPad X1 Carbon Gen 12</td></tr>
+        <tr><th>Serial Number</th><td><code>PF4X9012-DEMO</code></td></tr>
+        <tr><th>System UUID</th><td><code>11223344-5566-7788-99AA-BBCCDDEEFF00</code></td></tr>
+        <tr><th>Motherboard</th><td>LENOVO 21KCCTO1WW</td></tr>
+        <tr><th>BIOS / UEFI</th><td>LENOVO N3YET68W (1.33) (2026-02-10)</td></tr>
+        <tr><th>Active User</th><td>CORP\it.engineer</td></tr>
+        <tr><th>Corporate / Handover</th><td>Contoso Enterprise IT (Demo) · Engineering · Asset Tag: AST-2026-0042 · Alex Rivera (Demo)</td></tr>
+      </table>
+    </section>
+    <section class="op-card">
+      <h2>Operating System</h2>
+      <table class="op-tbl">
+        <tr><th>Operating System</th><td>Microsoft Windows 11 Enterprise (64-bit)</td></tr>
+        <tr><th>License</th><td>Activated (Windows Enterprise)</td></tr>
+        <tr><th>Join Status</th><td>Microsoft Entra ID</td></tr>
+        <tr><th>OS Install Date</th><td>2025-11-20</td></tr>
+        <tr><th>Last Boot</th><td>2026-12-14 08:15</td></tr>
+        <tr><th>Uptime</th><td>0d 6h 15m</td></tr>
+        <tr><th>Installed Software</th><td>8</td></tr>
+      </table>
+    </section>
+    <section class="op-card">
+      <h2>Hardware</h2>
+      <table class="op-tbl">
+        <tr><th>Processor (CPU)</th><td>Intel Core Ultra 7 165U</td></tr>
+        <tr><th>RAM (Modules)</th><td>2x 16 GB LPDDR5X 6400 MHz</td></tr>
+        <tr><th>Graphics (GPU)</th><td>Intel Graphics (4 GB)</td></tr>
+        <tr><th>Driver</th><td><code>32.0.101.6078</code></td></tr>
+        <tr><th>Monitors</th><td>Lenovo 14&quot; IPS | Dell U2723QE</td></tr>
+        <tr><th>Display Resolution</th><td>1920 x 1200 @ 60 Hz | 3840 x 2160 @ 60 Hz</td></tr>
+      </table>
+    </section>
+    <section class="op-card">
+      <h2>Storage &amp; Battery</h2>
+      <table class="op-tbl">
+        <tr><th>Storage</th><td>SK hynix PC801 (1024 GB, SSD/NVMe)</td></tr>
+        <tr><th>Fixed Disk Volumes</th><td>C: 512/953 GB</td></tr>
+        <tr><th>Battery</th><td>92% | AC Power Connected | Health: 96.1%</td></tr>
+        <tr><th>Serial Number</th><td><code>NVME-DEMO-0001</code></td></tr>
+        <tr><th>Windows Storage Health</th><td>Healthy</td></tr>
+      </table>
+    </section>
+    <section class="op-card">
+      <h2>Network</h2>
+      <table class="op-tbl">
+        <tr><th>Adapter</th><td>Intel Wi-Fi 6E AX211 160MHz</td></tr>
+        <tr><th>IP Address</th><td><code>10.20.4.42</code></td></tr>
+        <tr><th>MAC Address</th><td><code>AA:BB:CC:DD:EE:11</code></td></tr>
+        <tr><th>Gateway</th><td><code>10.20.4.1</code></td></tr>
+        <tr><th>DNS</th><td><code>10.20.0.10</code></td></tr>
+        <tr><th>Link Speed</th><td>1.2 Gbps</td></tr>
+      </table>
+    </section>
+    <section class="op-card">
+      <h2>Security</h2>
+      <table class="op-tbl">
+        <tr><th>Secure Boot</th><td><span class="op-pill op-pill-ok">Enabled</span></td></tr>
+        <tr><th>TPM</th><td><span class="op-pill op-pill-ok">TPM 2.0 (Active)</span></td></tr>
+        <tr><th>BitLocker (C:)</th><td><span class="op-pill op-pill-ok">Enabled (Encrypted)</span></td></tr>
+        <tr><th>Antivirus</th><td><span class="op-pill op-pill-ok">Windows Defender (Active)</span></td></tr>
+        <tr><th>System Type / Platform</th><td>OEM System</td></tr>
+      </table>
+    </section>
+  </main>
+  <footer class="op-footer">
+    <div class="op-sign">Physical Condition / Technician Note: _______________________________________</div>
+    <div class="op-fmeta"><span>Created by: Mustafa Gültekin · SysLedger v0.9.3</span><span>Read-Only · Offline · 1 / 1</span></div>
+  </footer>
+</div>
+</body>
+</html>

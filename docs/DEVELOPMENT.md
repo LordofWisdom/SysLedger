@@ -9,13 +9,13 @@
 
 ```powershell
 # 1. Clean Release build (warnings treated as errors)
-dotnet build IT-Device-Reporting.sln -c Release -warnaserror
+dotnet build SysLedger.sln -c Release -warnaserror
 
 # 2. Run all xUnit tests (expected: 109 / 109 passing)
 dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build
 
 # 3. Check NuGet dependencies for vulnerabilities (expected: 0 vulnerable packages)
-dotnet list IT-Device-Reporting.sln package --vulnerable --include-transitive
+dotnet list SysLedger.sln package --vulnerable --include-transitive
 
 # 4. Run interactive WPF application
 dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release

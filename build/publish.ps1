@@ -48,7 +48,7 @@ Push-Location $repoRoot
 
 try {
     Write-Host '==> [1/6] Restoring and building solution (Release, -warnaserror)...' -ForegroundColor Cyan
-    dotnet build IT-Device-Reporting.sln -c Release -warnaserror -m:1 -nr:false -p:UseSharedCompilation=false
+    dotnet build SysLedger.sln -c Release -warnaserror -m:1 -nr:false -p:UseSharedCompilation=false
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
 
     if (-not $SkipTests) {
@@ -59,7 +59,7 @@ try {
 
     if (-not $SkipVulnerabilityCheck) {
         Write-Host '==> [3/6] Checking NuGet dependencies for known vulnerabilities...' -ForegroundColor Cyan
-        $vulnOut = dotnet list IT-Device-Reporting.sln package --vulnerable --include-transitive | Out-String
+        $vulnOut = dotnet list SysLedger.sln package --vulnerable --include-transitive | Out-String
         Write-Host $vulnOut
         if ($LASTEXITCODE -ne 0) { throw "Vulnerability scan command failed with exit code $LASTEXITCODE" }
         if ($vulnOut -match 'has the following vulnerable packages') {

@@ -38,6 +38,11 @@
 - **Sessiz CLI (`--silent`):** GPO, Intune ve SCCM otomasyonu için penceresiz ve modal diyalogsuz çalışma (`0`/`1` çıkış kodları).
 - **Açık/Koyu Tema (`Ctrl+T`) ve Çift Dil (`tr-TR`/`en-US`).**
 
+### Örnek Çıktılar (`%100` Sentetik Veri — `CORP-LT-07`)
+Kişisel veri içermeyen gerçek `SysLedger v0.9.3` çıktıları [examples/](examples/README.md) klasöründe incelenebilir:
+- **Tek Sayfa A4 PDF:** [Türkçe PDF](examples/CORP-LT-07_TekSayfa-Ozet_TR.pdf) · [İngilizce PDF](examples/CORP-LT-07_OnePage-Summary_EN.pdf) · [Çevrimdışı HTML](examples/CORP-LT-07_OnePage-Summary_EN.html)
+- **Gelişmiş Sağlık & Envanter Raporu:** [3 Sayfalık A4 PDF](examples/CORP-LT-07_Advanced-Health-Audit_EN.pdf) · [Etkileşimli HTML](examples/CORP-LT-07_Advanced-Health-Audit_EN.html) · [JSON](examples/CORP-LT-07_Advanced-Health-Audit_EN.json) · [CSV](examples/CORP-LT-07_Advanced-Health-Audit_EN.csv)
+
 ---
 
 ## 3. Kurulum ve Çalıştırma
@@ -49,7 +54,7 @@
 
 ### Kaynak Koddan Derleme ve Test
 ```powershell
-dotnet build IT-Device-Reporting.sln -c Release -warnaserror
+dotnet build SysLedger.sln -c Release -warnaserror
 dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release
 dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
 ```

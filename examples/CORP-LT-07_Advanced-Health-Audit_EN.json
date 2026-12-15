@@ -1,0 +1,711 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-15T23:56:12.8741475+02:00",
+  "report": {
+    "appVersion": "0.9.3",
+    "isMasked": false,
+    "softwareScanEnabled": true,
+    "mode": "Advanced",
+    "languageCode": "en-US",
+    "generatedAt": "2026-12-14T14:30:00+03:00",
+    "isAdministrator": true,
+    "computerName": "CORP-LT-07",
+    "targetUser": "CORP\\it.engineer",
+    "handover": {
+      "organizationName": "Contoso Enterprise IT (Demo)",
+      "department": "Engineering",
+      "assetTag": "AST-2026-0042",
+      "assignedTo": "Alex Rivera (Demo)",
+      "notes": "",
+      "hasAnyValue": true
+    },
+    "core": {
+      "deviceType": "Laptop",
+      "computerName": "CORP-LT-07",
+      "activeUser": "CORP\\it.engineer",
+      "manufacturer": "Lenovo",
+      "model": "ThinkPad X1 Carbon Gen 12",
+      "manufacturerModel": "Lenovo ThinkPad X1 Carbon Gen 12",
+      "serialNumber": "PF4X9012-DEMO",
+      "systemUuid": "11223344-5566-7788-99AA-BBCCDDEEFF00",
+      "systemSku": "LENOVO_MT_21KC_BU_Think_FM_ThinkPad X1 Carbon Gen 12",
+      "isVirtualMachine": false,
+      "virtualizationPlatform": "",
+      "hardwareBuildType": "OEM System",
+      "motherboard": "LENOVO 21KCCTO1WW",
+      "biosManufacturer": "LENOVO",
+      "biosVersion": "N3YET68W (1.33)",
+      "biosReleaseDate": "2026-02-10",
+      "biosSummary": "LENOVO N3YET68W (1.33) (2026-02-10)",
+      "cpuName": "Intel Core Ultra 7 165U",
+      "cpuCores": 12,
+      "cpuLogicalProcessors": 14,
+      "cpuMaxClockMhz": 4900,
+      "cpuCurrentLoadPercent": 14,
+      "cpuSummary": "Intel Core Ultra 7 165U (12 Cores / 14 Threads)",
+      "installedRamGb": 32,
+      "totalRamGb": 32,
+      "freeRamGb": 19.2,
+      "ramTotalSummary": "32 GB",
+      "ramModulesSummary": "2x 16 GB LPDDR5X 6400 MHz",
+      "ramModules": [
+        {
+          "slot": "ChannelA-DIMM0",
+          "manufacturer": "SK Hynix",
+          "partNumber": "",
+          "serialNumber": "",
+          "capacityGb": 16,
+          "speedMhz": 6400,
+          "configuredSpeedMhz": 6400,
+          "memoryType": "LPDDR5X",
+          "reliability": "Verified"
+        },
+        {
+          "slot": "ChannelB-DIMM0",
+          "manufacturer": "SK Hynix",
+          "partNumber": "",
+          "serialNumber": "",
+          "capacityGb": 16,
+          "speedMhz": 6400,
+          "configuredSpeedMhz": 6400,
+          "memoryType": "LPDDR5X",
+          "reliability": "Verified"
+        }
+      ],
+      "gpuSummary": "Intel Graphics (4 GB)",
+      "gpus": [
+        {
+          "name": "Intel Graphics",
+          "driverVersion": "32.0.101.6078",
+          "wddmDriverVersion": "",
+          "driverDate": "",
+          "pnpDeviceId": "",
+          "vramGb": 4,
+          "status": "OK",
+          "reliability": "Verified"
+        }
+      ],
+      "monitorsSummary": "Lenovo 14\u0022 IPS | Dell U2723QE",
+      "resolutionSummary": "1920 x 1200 @ 60 Hz | 3840 x 2160 @ 60 Hz",
+      "storageSummary": "SK hynix PC801 (1024 GB, SSD/NVMe)",
+      "systemDriveSummary": "C: 512.4 / 953 GB",
+      "physicalDisks": [
+        {
+          "model": "SK hynix PC801",
+          "manufacturer": "SK hynix",
+          "mediaType": "SSD",
+          "busType": "NVMe",
+          "sizeGb": 1024,
+          "serialNumber": "NVME-DEMO-0001",
+          "firmwareVersion": "",
+          "healthStatus": "Healthy",
+          "operationalStatus": "OK",
+          "deviceNumber": 0,
+          "isSystemDisk": true,
+          "reliability": "Verified"
+        }
+      ],
+      "logicalDisks": [
+        {
+          "driveLetter": "C:",
+          "volumeName": "Windows",
+          "fileSystem": "NTFS",
+          "totalGb": 953,
+          "freeGb": 512.4,
+          "freePercent": 53.8
+        }
+      ],
+      "battery": {
+        "name": "L23M3P73",
+        "status": "AC Power Connected",
+        "chargePercent": 92,
+        "designCapacityMwh": 57000,
+        "fullChargeCapacityMwh": 54777,
+        "cycleCount": 58,
+        "healthPercent": 96.1,
+        "wearPercent": 3.9
+      },
+      "batterySummary": "92% | AC Power Connected | Health: 96.1%",
+      "osCaption": "Microsoft Windows 11 Enterprise",
+      "osArchitecture": "64-bit",
+      "osDisplayVersion": "25H2",
+      "osVersion": "10.0.26200",
+      "osBuildNumber": "26200.2150",
+      "osSummary": "Microsoft Windows 11 Enterprise (64-bit) 25H2 \u00B7 Build 26200.2150",
+      "osInstallDate": "2025-11-20",
+      "lastBootTime": "2026-12-14T08:15:00+03:00",
+      "lastBootText": "2026-12-14 08:15",
+      "uptime": "06:15:00",
+      "uptimeText": "0d 6h 15m",
+      "networkSummary": "Intel Wi-Fi 6E AX211 160MHz (10.20.4.42)",
+      "networkAdapters": [
+        {
+          "description": "Intel Wi-Fi 6E AX211 160MHz",
+          "macAddress": "AA:BB:CC:DD:EE:11",
+          "ipAddresses": "10.20.4.42",
+          "defaultGateway": "10.20.4.1",
+          "dnsServers": "10.20.0.10",
+          "dhcpEnabled": true,
+          "isUp": true,
+          "driverVersion": "",
+          "linkSpeed": "1.2 Gbps"
+        }
+      ],
+      "security": {
+        "joinStatusText": "Microsoft Entra ID",
+        "isDomainJoined": false,
+        "isEntraIdJoined": true,
+        "isWorkplaceJoined": false,
+        "workplaceTenantName": "",
+        "joinStatusReliability": "Verified",
+        "secureBootText": "Enabled",
+        "secureBootEnabled": true,
+        "secureBootReliability": "Verified",
+        "tpmText": "TPM 2.0 (Active)",
+        "tpmPresent": true,
+        "tpmReady": true,
+        "tpmSpecVersion": "2.0",
+        "tpmReliability": "Verified",
+        "bitLockerText": "Enabled (Encrypted)",
+        "bitLockerProtected": true,
+        "bitLockerReliability": "Verified",
+        "antivirusText": "Windows Defender (Active)",
+        "antivirusActive": true,
+        "antivirusReliability": "Verified",
+        "licenseText": "Activated (Windows Enterprise)",
+        "licenseStatusCode": 1,
+        "licenseName": "",
+        "licenseReliability": "Verified"
+      },
+      "installedSoftware": [
+        {
+          "name": "7-Zip 24.09 (x64)",
+          "version": "24.09",
+          "publisher": "Igor Pavlov",
+          "installDate": "2026-11-12",
+          "scope": "Machine",
+          "architecture": "x64",
+          "installerType": "MSI"
+        },
+        {
+          "name": "Adobe Acrobat Reader (64-bit)",
+          "version": "25.001.20144",
+          "publisher": "Adobe Inc.",
+          "installDate": "2026-10-08",
+          "scope": "Machine",
+          "architecture": "x64",
+          "installerType": "MSI"
+        },
+        {
+          "name": "Git",
+          "version": "2.47.1",
+          "publisher": "The Git Development Community",
+          "installDate": "2026-09-21",
+          "scope": "Machine",
+          "architecture": "x64",
+          "installerType": "EXE"
+        },
+        {
+          "name": "Microsoft 365 Apps for Enterprise",
+          "version": "16.0.18324.20190",
+          "publisher": "Microsoft Corporation",
+          "installDate": "2026-11-30",
+          "scope": "Machine",
+          "architecture": "x64",
+          "installerType": "ClickToRun"
+        },
+        {
+          "name": "Microsoft PowerToys (Preview)",
+          "version": "0.87.1",
+          "publisher": "Microsoft Corporation",
+          "installDate": "2026-12-01",
+          "scope": "User",
+          "architecture": "x64",
+          "installerType": "EXE"
+        },
+        {
+          "name": "Python 3.13.1 (64-bit)",
+          "version": "3.13.1",
+          "publisher": "Python Software Foundation",
+          "installDate": "2026-10-19",
+          "scope": "User",
+          "architecture": "x64",
+          "installerType": "EXE"
+        },
+        {
+          "name": "Visual Studio Code",
+          "version": "1.98.0",
+          "publisher": "Microsoft Corporation",
+          "installDate": "2026-12-02",
+          "scope": "User",
+          "architecture": "x64",
+          "installerType": "EXE"
+        },
+        {
+          "name": "WireGuard",
+          "version": "0.5.3",
+          "publisher": "WireGuard LLC",
+          "installDate": "2026-08-14",
+          "scope": "Machine",
+          "architecture": "x64",
+          "installerType": "MSI"
+        }
+      ],
+      "standardFields": [
+        {
+          "key": "Device Type",
+          "value": "Laptop"
+        },
+        {
+          "key": "Computer Name",
+          "value": "CORP-LT-07"
+        },
+        {
+          "key": "Active User",
+          "value": "CORP\\it.engineer"
+        },
+        {
+          "key": "Manufacturer / Model",
+          "value": "Lenovo ThinkPad X1 Carbon Gen 12"
+        },
+        {
+          "key": "Serial Number",
+          "value": "PF4X9012-DEMO"
+        },
+        {
+          "key": "Motherboard",
+          "value": "LENOVO 21KCCTO1WW"
+        },
+        {
+          "key": "BIOS / UEFI",
+          "value": "LENOVO N3YET68W (1.33) (2026-02-10)"
+        },
+        {
+          "key": "Processor (CPU)",
+          "value": "Intel Core Ultra 7 165U (12 Cores / 14 Threads)"
+        },
+        {
+          "key": "RAM (Total)",
+          "value": "32 GB"
+        },
+        {
+          "key": "RAM (Modules)",
+          "value": "2x 16 GB LPDDR5X 6400 MHz"
+        },
+        {
+          "key": "Graphics (GPU)",
+          "value": "Intel Graphics (4 GB)"
+        },
+        {
+          "key": "Monitors",
+          "value": "Lenovo 14\u0022 IPS | Dell U2723QE"
+        },
+        {
+          "key": "Display Resolution",
+          "value": "1920 x 1200 @ 60 Hz | 3840 x 2160 @ 60 Hz"
+        },
+        {
+          "key": "Storage",
+          "value": "SK hynix PC801 (1024 GB, SSD/NVMe)"
+        },
+        {
+          "key": "C: Drive Space",
+          "value": "C: 512.4 / 953 GB"
+        },
+        {
+          "key": "Battery",
+          "value": "92% | AC Power Connected | Health: 96.1%"
+        },
+        {
+          "key": "Operating System",
+          "value": "Microsoft Windows 11 Enterprise (64-bit) 25H2 \u00B7 Build 26200.2150"
+        },
+        {
+          "key": "License",
+          "value": "Activated (Windows Enterprise)"
+        },
+        {
+          "key": "OS Install Date",
+          "value": "2025-11-20"
+        },
+        {
+          "key": "Last Boot",
+          "value": "2026-12-14 08:15"
+        },
+        {
+          "key": "Uptime",
+          "value": "0d 6h 15m"
+        },
+        {
+          "key": "Network Adapters",
+          "value": "Intel Wi-Fi 6E AX211 160MHz (10.20.4.42)"
+        },
+        {
+          "key": "Join Status",
+          "value": "Microsoft Entra ID"
+        },
+        {
+          "key": "Secure Boot",
+          "value": "Enabled"
+        },
+        {
+          "key": "TPM",
+          "value": "TPM 2.0 (Active)"
+        },
+        {
+          "key": "BitLocker (C:)",
+          "value": "Enabled (Encrypted)"
+        },
+        {
+          "key": "Antivirus",
+          "value": "Windows Defender (Active)"
+        }
+      ],
+      "fieldGroups": [
+        {
+          "key": "DEVICE INFORMATION",
+          "value": [
+            "Device Type",
+            "Computer Name",
+            "Active User",
+            "Manufacturer / Model",
+            "Serial Number",
+            "Motherboard",
+            "BIOS / UEFI"
+          ]
+        },
+        {
+          "key": "HARDWARE",
+          "value": [
+            "Processor (CPU)",
+            "RAM (Total)",
+            "RAM (Modules)",
+            "Graphics (GPU)",
+            "Monitors",
+            "Display Resolution",
+            "Storage",
+            "C: Drive Space",
+            "Battery"
+          ]
+        },
+        {
+          "key": "OPERATING SYSTEM \u0026 SECURITY",
+          "value": [
+            "Operating System",
+            "License",
+            "OS Install Date",
+            "Last Boot",
+            "Uptime",
+            "Join Status",
+            "Secure Boot",
+            "TPM",
+            "BitLocker (C:)",
+            "Antivirus"
+          ]
+        },
+        {
+          "key": "NETWORK",
+          "value": [
+            "Network Adapters"
+          ]
+        }
+      ],
+      "fieldReliabilities": {}
+    },
+    "peripherals": {
+      "totalActiveCount": 6,
+      "powerAndDocks": [
+        {
+          "category": "Dock / Power",
+          "manufacturer": "Lenovo",
+          "model": "ThinkPad Universal Thunderbolt 4 Dock",
+          "serialNumber": "DOCK-DEMO-8812",
+          "connectionType": "Thunderbolt 4 / USB4",
+          "isConnected": true,
+          "status": "OK",
+          "deviceId": "",
+          "containerId": "",
+          "details": "135W AC Pass-Through \u00B7 GbE Active",
+          "reliability": "Verified"
+        }
+      ],
+      "monitors": [
+        {
+          "manufacturer": "Lenovo",
+          "model": "LEN403A 14\u0022 IPS Built-in Display",
+          "serialNumber": "INT-PANEL-DEMO",
+          "productCode": "",
+          "isInternal": true,
+          "screenSizeInches": "14.0\u0022",
+          "resolution": "1920 x 1200",
+          "refreshRateHz": "60 Hz",
+          "connectionType": "eDP (Internal)",
+          "deviceId": "",
+          "reliability": "Verified"
+        },
+        {
+          "manufacturer": "Dell",
+          "model": "Dell U2723QE",
+          "serialNumber": "CN0DEMO27U23",
+          "productCode": "DELA1E9",
+          "isInternal": false,
+          "screenSizeInches": "27.0\u0022",
+          "resolution": "3840 x 2160",
+          "refreshRateHz": "60 Hz",
+          "connectionType": "DisplayPort (USB-C Dock)",
+          "deviceId": "",
+          "reliability": "Verified"
+        }
+      ],
+      "keyboards": [
+        {
+          "category": "Keyboard",
+          "manufacturer": "Lenovo",
+          "model": "ThinkPad Integrated PS/2 Keyboard",
+          "serialNumber": "",
+          "connectionType": "Internal",
+          "isConnected": true,
+          "status": "OK",
+          "deviceId": "",
+          "containerId": "",
+          "details": "",
+          "reliability": "Verified"
+        }
+      ],
+      "mice": [
+        {
+          "category": "Mouse",
+          "manufacturer": "Logitech",
+          "model": "MX Master 3S",
+          "serialNumber": "",
+          "connectionType": "Bluetooth LE",
+          "isConnected": true,
+          "status": "OK",
+          "deviceId": "",
+          "containerId": "",
+          "details": "",
+          "reliability": "Verified"
+        }
+      ],
+      "otherPeripherals": [
+        {
+          "category": "Audio / Camera",
+          "manufacturer": "Realtek / Intel",
+          "model": "Integrated FHD IR Webcam \u002B Array Mic",
+          "serialNumber": "",
+          "connectionType": "Internal USB",
+          "isConnected": true,
+          "status": "OK",
+          "deviceId": "",
+          "containerId": "",
+          "details": "",
+          "reliability": "Verified"
+        }
+      ],
+      "disconnectedRegistered": []
+    },
+    "telemetry": {
+      "cpuTemperatureC": 47,
+      "diskHealth": [
+        {
+          "model": "SK hynix PC801",
+          "healthStatus": "Healthy",
+          "smartFailurePredicted": false,
+          "smartReliability": "Verified",
+          "smartStatusText": "Healthy (0% media errors)",
+          "temperatureC": 36,
+          "wearPercent": 3,
+          "readErrorsTotal": 0,
+          "writeErrorsTotal": 0,
+          "powerOnHours": 640
+        }
+      ],
+      "pendingReboot": false,
+      "pendingRebootReasons": [],
+      "pendingRebootInfo": {
+        "isRebootPending": false,
+        "componentBasedServicing": false,
+        "windowsUpdate": false,
+        "updateExeVolatile": false,
+        "pendingFileRenameCount": 0,
+        "reasons": []
+      },
+      "lastHotFixId": "KB5048667",
+      "lastHotFixDate": "2026-12-10T00:00:00+00:00",
+      "windowsUpdateStatus": {
+        "lastSuccessfulUpdateDate": "2026-12-10T18:12:00+03:00",
+        "lastSuccessfulUpdateTitle": "2026-12 Cumulative Update for Windows 11 Version 25H2 (KB5048667)",
+        "totalInstalledKbCount": 14,
+        "recentInstalledUpdates": [
+          {
+            "hotFixId": "KB5048667",
+            "description": "Security Update",
+            "installedOn": "2026-12-10"
+          },
+          {
+            "hotFixId": "KB5046740",
+            "description": "Update",
+            "installedOn": "2026-11-14"
+          }
+        ],
+        "pendingUpdateCount": 0,
+        "pendingUpdateTitles": [],
+        "pendingUpdatesReliability": "Verified",
+        "reliability": "Verified",
+        "summaryText": "Up to date (Last cumulative update: 2026-12-10, KB5048667)"
+      },
+      "criticalServices": [
+        {
+          "serviceName": "WinDefend",
+          "displayName": "Microsoft Defender Antivirus Service",
+          "status": "Running",
+          "startMode": "Auto",
+          "isRunning": true,
+          "isCritical": true,
+          "isTriggerOrManual": false
+        },
+        {
+          "serviceName": "mpssvc",
+          "displayName": "Windows Defender Firewall",
+          "status": "Running",
+          "startMode": "Auto",
+          "isRunning": true,
+          "isCritical": true,
+          "isTriggerOrManual": false
+        },
+        {
+          "serviceName": "EventLog",
+          "displayName": "Windows Event Log",
+          "status": "Running",
+          "startMode": "Auto",
+          "isRunning": true,
+          "isCritical": true,
+          "isTriggerOrManual": false
+        },
+        {
+          "serviceName": "wuauserv",
+          "displayName": "Windows Update",
+          "status": "Running",
+          "startMode": "Manual",
+          "isRunning": true,
+          "isCritical": false,
+          "isTriggerOrManual": true
+        }
+      ],
+      "eventLogWindowDays": 30,
+      "criticalEventCount30d": 0,
+      "importantErrorEventCount30d": 1,
+      "kernelPowerOrBugCheckCount": 0,
+      "bsodEventCount": 0,
+      "diskErrorEventCount": 0,
+      "wheaErrorEventCount": 0,
+      "serviceCrashEventCount": 0,
+      "displayDriverResetCount": 0,
+      "applicationCrashCount": 1,
+      "recentImportantEvents": [],
+      "crashDumps": {
+        "minidumpFolderExists": false,
+        "minidumpFolderAccessible": true,
+        "totalDumpCount": 0,
+        "last30DaysDumpCount": 0,
+        "hasMemoryDmp": false,
+        "dumpFiles": [],
+        "reliability": "Verified",
+        "note": "No BSOD crash dumps detected."
+      },
+      "defenderRealTimeEnabled": true,
+      "defenderStatusText": "Real-Time Protection Enabled",
+      "defenderReliability": "Verified",
+      "firewallDomainEnabled": true,
+      "firewallPrivateEnabled": true,
+      "firewallPublicEnabled": true,
+      "firewallSummaryText": "Domain: On \u00B7 Private: On \u00B7 Public: On",
+      "firewallReliability": "Verified",
+      "uacEnabled": true,
+      "uacReliability": "Verified",
+      "windowsUpdateSummaryText": "Up to date (KB5048667)",
+      "windowsUpdateReliability": "Verified",
+      "networkProbeExecuted": false,
+      "testedGateway": "",
+      "testedDnsServer": ""
+    },
+    "health": {
+      "overallScore": 96,
+      "hasMeasuredScore": true,
+      "scoreBandKey": "excellent",
+      "scoreBandLabel": "Excellent",
+      "statusCategoryKey": "good",
+      "statusCategoryLabel": "Good",
+      "dataCoveragePercent": 100,
+      "measuredProbesCount": 15,
+      "totalProbesCount": 15,
+      "dataCoverageSummary": "15 / 15 diagnostic probes verified (100%)",
+      "categories": [
+        {
+          "key": "storage",
+          "displayName": "Storage \u0026 SMART",
+          "weight": 25,
+          "score": 98,
+          "isMeasured": true,
+          "summary": "98 / 100"
+        },
+        {
+          "key": "security",
+          "displayName": "Security Posture",
+          "weight": 25,
+          "score": 100,
+          "isMeasured": true,
+          "summary": "100 / 100"
+        },
+        {
+          "key": "stability",
+          "displayName": "OS \u0026 Stability (30d)",
+          "weight": 25,
+          "score": 96,
+          "isMeasured": true,
+          "summary": "96 / 100"
+        },
+        {
+          "key": "hardware",
+          "displayName": "Hardware \u0026 Battery",
+          "weight": 25,
+          "score": 92,
+          "isMeasured": true,
+          "summary": "92 / 100"
+        }
+      ],
+      "findings": [
+        {
+          "id": "INF-01",
+          "title": "Optional LAN Network Probe Disabled (Strict Offline Mode)",
+          "component": "Network Diagnostics",
+          "currentValue": "Offline default (0 outbound packets)",
+          "expectedValue": "Offline by default; opt-in via --net-probe",
+          "severity": "Informational",
+          "causeAndRisk": "SysLedger runs strictly offline unless local LAN probing is explicitly opted in.",
+          "recommendation": "Enable local Gateway Ping / DNS TCP 53 probe in Settings or via --net-probe if LAN latency telemetry is desired.",
+          "advancedInvestigation": "",
+          "standardReference": "ISO/IEC 27001 / 27002 (Information Security Controls)"
+        }
+      ],
+      "impactFactors": [],
+      "criticalCount": 0,
+      "highCount": 0,
+      "mediumCount": 0,
+      "lowCount": 0,
+      "infoCount": 1
+    },
+    "warnings": [],
+    "files": {
+      "reportId": "demo09300001",
+      "outputDirectory": "C:\\Users\\Demo\\Documents\\SysLedger\\Reports",
+      "baseFileName": "CORP-LT-07_Advanced-Health-Audit_EN",
+      "htmlPath": "C:\\Users\\Demo\\Documents\\SysLedger\\Reports\\HTML\\CORP-LT-07_Advanced-Health-Audit_EN.html",
+      "pdfPath": "C:\\Users\\Demo\\Documents\\SysLedger\\Reports\\PDF\\CORP-LT-07_Advanced-Health-Audit_EN.pdf",
+      "pdfSkippedReason": "",
+      "docxPath": "",
+      "csvPath": "C:\\Users\\Demo\\Documents\\SysLedger\\Reports\\Archive\\CORP-LT-07_Advanced-Health-Audit_EN.csv",
+      "jsonPath": "C:\\Users\\Demo\\Documents\\SysLedger\\Reports\\Archive\\CORP-LT-07_Advanced-Health-Audit_EN.json"
+    }
+  }
+}

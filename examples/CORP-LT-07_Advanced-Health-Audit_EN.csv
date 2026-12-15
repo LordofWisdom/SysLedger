@@ -1,0 +1,23 @@
+﻿"Device Type","Computer Name","Active User","Manufacturer / Model","Serial Number","Motherboard","BIOS / UEFI","Processor (CPU)","RAM (Total)","RAM (Modules)","Graphics (GPU)","Monitors","Display Resolution","Storage","C: Drive Space","Battery","Operating System","License","OS Install Date","Last Boot","Uptime","Network Adapters","Join Status","Secure Boot","TPM","BitLocker (C:)","Antivirus","System UUID","Overall Device Health Score","Critical Findings","High Findings","Connected Peripherals"
+"Laptop","CORP-LT-07","CORP\it.engineer","Lenovo ThinkPad X1 Carbon Gen 12","PF4X9012-DEMO","LENOVO 21KCCTO1WW","LENOVO N3YET68W (1.33) (2026-02-10)","Intel Core Ultra 7 165U (12 Cores / 14 Threads)","32 GB","2x 16 GB LPDDR5X 6400 MHz","Intel Graphics (4 GB)","Lenovo 14"" IPS | Dell U2723QE","1920 x 1200 @ 60 Hz | 3840 x 2160 @ 60 Hz","SK hynix PC801 (1024 GB, SSD/NVMe)","C: 512.4 / 953 GB","92% | AC Power Connected | Health: 96.1%","Microsoft Windows 11 Enterprise (64-bit) 25H2 · Build 26200.2150","Activated (Windows Enterprise)","2025-11-20","2026-12-14 08:15","0d 6h 15m","Intel Wi-Fi 6E AX211 160MHz (10.20.4.42)","Microsoft Entra ID","Enabled","TPM 2.0 (Active)","Enabled (Encrypted)","Windows Defender (Active)","11223344-5566-7788-99AA-BBCCDDEEFF00","96 (Excellent)","0","0","6"
+
+"Category","Manufacturer","Model / Name","Serial Number","Connection","Details","Data Reliability"
+"Monitors (Internal)","Lenovo","LEN403A 14"" IPS Built-in Display","INT-PANEL-DEMO","eDP (Internal)","14.0"" | 1920 x 1200 @ 60 Hz","Verified"
+"Monitors (External)","Dell","Dell U2723QE","CN0DEMO27U23","DisplayPort (USB-C Dock)","27.0"" | 3840 x 2160 @ 60 Hz","Verified"
+"Dock / Power","Lenovo","ThinkPad Universal Thunderbolt 4 Dock","DOCK-DEMO-8812","Thunderbolt 4 / USB4","135W AC Pass-Through · GbE Active","Verified"
+"Keyboard","Lenovo","ThinkPad Integrated PS/2 Keyboard","","Internal","OK","Verified"
+"Mouse","Logitech","MX Master 3S","","Bluetooth LE","OK","Verified"
+"Audio / Camera","Realtek / Intel","Integrated FHD IR Webcam + Array Mic","","Internal USB","OK","Verified"
+
+"Severity","Component","Issue","Detected Value","Expected / Baseline","Recommended Action"
+"Informational","Network Diagnostics","Optional LAN Network Probe Disabled (Strict Offline Mode)","Offline default (0 outbound packets)","Offline by default; opt-in via --net-probe","Enable local Gateway Ping / DNS TCP 53 probe in Settings or via --net-probe if LAN latency telemetry is desired."
+
+"Application Name","Version","Publisher","Install Date","Architecture"
+"7-Zip 24.09 (x64)","24.09","Igor Pavlov","2026-11-12","x64"
+"Adobe Acrobat Reader (64-bit)","25.001.20144","Adobe Inc.","2026-10-08","x64"
+"Git","2.47.1","The Git Development Community","2026-09-21","x64"
+"Microsoft 365 Apps for Enterprise","16.0.18324.20190","Microsoft Corporation","2026-11-30","x64"
+"Microsoft PowerToys (Preview)","0.87.1","Microsoft Corporation","2026-12-01","x64"
+"Python 3.13.1 (64-bit)","3.13.1","Python Software Foundation","2026-10-19","x64"
+"Visual Studio Code","1.98.0","Microsoft Corporation","2026-12-02","x64"
+"WireGuard","0.5.3","WireGuard LLC","2026-08-14","x64"

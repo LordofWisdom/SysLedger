@@ -16,7 +16,7 @@ Thank you for your interest in contributing to **SysLedger**!
 
 ```powershell
 git checkout -b feature/your-change
-dotnet build IT-Device-Reporting.sln -c Release -warnaserror
+dotnet build SysLedger.sln -c Release -warnaserror
 dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release
 ```
 

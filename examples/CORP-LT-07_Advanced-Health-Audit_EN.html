@@ -1,0 +1,887 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-U+s2u6i6LoDZ2g8uPV0ZmOMTVq5MPSAahFjqrK9Lu1I=';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IT Device Inventory &amp; Health Assessment Report — CORP-LT-07</title>
+<style>
+:root {
+  --bg: #F1F5F9;
+  --surface: #FFFFFF;
+  --navy: #0F2942;
+  --accent: #1D4ED8;
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --muted: #475569;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+.topbar { position: sticky; top: 0; z-index: 100; background: var(--navy); color: #fff; box-shadow: 0 2px 10px rgba(15,41,66,.2); }
+.topbar-inner { max-width: 1320px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 42px; height: 42px; border-radius: 10px; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; padding: 2px; flex-shrink: 0; }
+.brand-logo img { display: block; width: 38px; height: 38px; object-fit: contain; }
+.brand-mark { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg,#38BDF8,#1D4ED8); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+.topbar h1 { margin: 0; font-size: 18px; font-weight: 700; }
+.subtitle { margin: 2px 0 0; font-size: 12px; color: #CBD5E1; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+.search-input { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1E3A5F; color: #fff; font-size: 13px; min-width: 200px; }
+.search-input::placeholder { color: #94A3B8; }
+.btn-print { padding: 7px 14px; border-radius: 8px; border: 1px solid #38BDF8; background: #0284C7; color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; }
+.btn-print:hover { background: #0369A1; }
+.sticky-nav { background: #163654; border-top: 1px solid rgba(255,255,255,.1); overflow-x: auto; }
+.nav-inner { max-width: 1320px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; white-space: nowrap; }
+.nav-link { color: #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 500; padding: 10px 12px; border-bottom: 3px solid transparent; transition: all .15s; }
+.nav-link:hover { color: #fff; }
+.nav-link.active { color: #fff; border-bottom-color: #38BDF8; font-weight: 600; }
+.container { max-width: 1320px; margin: 20px auto 48px; padding: 0 20px; }
+.readonly-banner { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 18px; }
+.section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; scroll-margin-top: 120px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+.section-title { margin: 0 0 14px; font-size: 17px; color: var(--navy); border-bottom: 2px solid #E2E8F0; padding-bottom: 8px; }
+.sub-title { margin: 18px 0 8px; font-size: 14px; color: #1E293B; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.kpi-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.kpi-highlight { background: #F0F9FF; border-color: #BAE6FD; }
+.kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.kpi-value { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 4px; word-break: break-word; }
+.kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+.data-table thead th { background: #F8FAFC; color: var(--navy); font-weight: 600; cursor: pointer; user-select: none; }
+.kv-table th { width: 240px; background: #F8FAFC; color: var(--navy); font-weight: 600; }
+.data-table tbody tr:hover { background: #F8FAFC; }
+code { background: #F1F5F9; padding: 2px 5px; border-radius: 4px; font-size: 12px; font-family: Consolas, "Cascadia Mono", monospace; }
+.code-nowrap { white-space: nowrap; }
+.code-wrap { overflow-wrap: anywhere; word-break: break-word; }
+.nowrap { white-space: nowrap; }
+.val-chip { display: inline-block; background: #F1F5F9; border: 1px solid #E2E8F0; color: #0F172A; padding: 2px 7px; border-radius: 5px; font-size: 12px; font-weight: 600; overflow-wrap: break-word; word-break: normal; }
+.section-compact { padding: 12px 18px; }
+.warn-ok-line { font-size: 13px; color: var(--navy); }
+.sw-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.sw-stat { background: #F8FAFC; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sw-stat-l { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.sw-stat-v { font-size: 15px; font-weight: 700; color: var(--navy); }
+.sw-pubs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 12px; }
+.sw-pubs-label { color: var(--muted); font-weight: 600; }
+.sw-pub-chip { background: #F1F5F9; border: 1px solid #CBD5E1; color: #1E293B; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; }
+.sw-pub-chip em { font-style: normal; color: var(--muted); font-weight: 600; }
+.sw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.sw-search { padding: 7px 11px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: var(--text); font-size: 13px; min-width: 240px; flex: 1; max-width: 420px; }
+.sw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.sw-table { table-layout: fixed; }
+.sw-table tbody tr:nth-child(even) { background: #FAFBFD; }
+.sw-col-idx { width: 40px; text-align: right; }
+.sw-col-name { width: 35%; }
+.sw-col-ver { width: 15%; }
+.sw-col-pub { width: 24%; }
+.sw-col-date { width: 12%; }
+.sw-col-arch { width: 10%; }
+.sw-idx { text-align: right; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.pill-ok { background: #DCFCE7; color: #166534; }
+.pill-info { background: #E0F2FE; color: #075985; }
+.pill-warn { background: #FEF3C7; color: #92400E; }
+.pill-err { background: #FEE2E2; color: #991B1B; }
+.pill-muted { background: #E2E8F0; color: #475569; }
+.sev { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.sev-critical { background: #FEE2E2; color: #991B1B; }
+.sev-high { background: #FFEDD5; color: #9A3412; }
+.sev-medium { background: #FEF3C7; color: #92400E; }
+.sev-low { background: #DBEAFE; color: #1E40AF; }
+.sev-info { background: #E2E8F0; color: #334155; }
+.health-grid { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: stretch; }
+.card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card h3 { margin: 0 0 12px; font-size: 14px; color: var(--navy); }
+.gauge-card { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gauge-svg { width: 150px; height: 150px; }
+.bar-row { margin-bottom: 10px; }
+.bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+.bar-track { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; }
+.factor-list { margin: 0; padding-left: 20px; font-size: 13px; }
+.factor-list li { margin-bottom: 5px; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.filter-btn { padding: 5px 11px; border-radius: 999px; border: 1px solid #CBD5E1; background: #fff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer; }
+.filter-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.rec-list { display: grid; gap: 10px; }
+.rec-card { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; background: #F8FAFC; }
+.rec-head { margin-bottom: 6px; font-size: 14px; }
+.rec-card p { margin: 4px 0; font-size: 13px; }
+.report-footer { text-align: center; font-size: 12px; color: var(--muted); padding: 14px; }
+@media (max-width: 820px) {
+  .health-grid { grid-template-columns: 1fr; }
+  .kv-table th { width: 150px; }
+  .search-input { min-width: 140px; }
+}
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background: #fff; font-size: 9.2pt; line-height: 1.4; }
+  .no-print { display: none !important; }
+  .topbar { position: static; box-shadow: none; border-radius: 8px; margin-bottom: 10px; }
+  .topbar-inner { padding: 10px 14px; }
+  .container { margin: 0; padding: 0; max-width: 100%; }
+  .section { box-shadow: none; border-color: #CBD5E1; padding: 10px 12px; margin-bottom: 8px; break-inside: auto; page-break-inside: auto; }
+  .section-compact { padding: 7px 12px; margin-bottom: 6px; }
+  .section-title, .sub-title { break-after: avoid; page-break-after: avoid; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi-card, .card, .rec-card, .health-grid, .sw-summary, .closing-block { break-inside: avoid; page-break-inside: avoid; }
+  .data-table { font-size: 8.4pt; width: 100%; }
+  .data-table thead { display: table-header-group; }
+  .data-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .data-table th { padding: 4.5px 6.5px; overflow-wrap: normal; word-break: normal; }
+  .data-table td { padding: 4.5px 6.5px; overflow-wrap: break-word; word-break: normal; }
+  .data-table td code { font-size: 7.6pt; }
+  .data-table td code.code-nowrap { white-space: nowrap; }
+  .data-table td code.code-wrap { overflow-wrap: anywhere; }
+  .val-chip { font-size: 8pt; padding: 1.5px 5px; }
+  .pill, .sev { white-space: nowrap; }
+  .sw-summary { gap: 6px; margin-bottom: 8px; }
+  .sw-stat { padding: 5px 8px; }
+  .sw-stat-l { font-size: 7pt; }
+  .sw-stat-v { font-size: 10pt; }
+  .sw-pubs { margin-bottom: 7px; font-size: 7.5pt; }
+  .sw-pub-chip { font-size: 7.2pt; padding: 1px 6px; }
+  #software .data-table { font-size: 7.4pt; line-height: 1.25; }
+  #software .data-table th, #software .data-table td { padding: 2.5px 5px; }
+  .kv-table th { width: 180px; }
+  .report-footer { break-inside: avoid; page-break-inside: avoid; padding: 6px 0 0; font-size: 8pt; }
+  .report-footer p { margin: 2px 0; }
+}
+@page { size: A4 portrait; margin: 14mm 12mm 16mm 12mm; @bottom-left { content: "SysLedger · CORP-LT-07"; font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #64748B; } @bottom-right { content: "Page " counter(page) " / " counter(pages); font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #475569; font-weight: 600; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo"><img src="data:image/png;base64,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" alt="" width="40" height="40"></div>
+      <div>
+        <h1>IT Device Inventory &amp; Health Assessment Report</h1>
+        <p class="subtitle">SysLedger · v0.9.3 · CORP-LT-07</p>
+      </div>
+    </div>
+    <div class="topbar-actions no-print">
+      <input id="globalSearch" type="search" class="search-input" placeholder="Search tables..." aria-label="Search tables...">
+      <button type="button" id="btnPrintReport" class="btn-print">Print / PDF</button>
+    </div>
+  </div>
+  <nav class="sticky-nav no-print" aria-label="Report Sections">
+    <div class="nav-inner">
+      <a href="#overview" class="nav-link active" data-section="overview">Overview</a>
+      <a href="#device" class="nav-link" data-section="device">Device</a>
+      <a href="#os" class="nav-link" data-section="os">Operating System</a>
+      <a href="#hardware" class="nav-link" data-section="hardware">Hardware</a>
+      <a href="#peripherals" class="nav-link" data-section="peripherals">Connected Peripherals</a>
+      <a href="#health" class="nav-link" data-section="health">Health Status</a>
+      <a href="#diagnostics" class="nav-link" data-section="diagnostics">Diagnostics (30d)</a>
+      <a href="#security" class="nav-link" data-section="security">Security</a>
+      <a href="#network" class="nav-link" data-section="network">Network</a>
+      <a href="#findings" class="nav-link" data-section="findings">Findings</a>
+      <a href="#recommendations" class="nav-link" data-section="recommendations">Recommendations</a>
+      <a href="#software" class="nav-link" data-section="software">Installed Software</a>
+    </div>
+  </nav>
+</header>
+<main class="container">
+  <div class="readonly-banner">Read-Only Analysis — No automatic changes were made to this system.</div>
+<section id="overview" class="section">
+  <h2 class="section-title">Overview</h2>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Computer Name</div>
+      <div class="kpi-value">CORP-LT-07</div>
+      <div class="kpi-sub">Laptop</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Manufacturer / Model</div>
+      <div class="kpi-value">Lenovo ThinkPad X1 Carbon Gen 12</div>
+      <div class="kpi-sub">Serial Number: PF4X9012-DEMO</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active User</div>
+      <div class="kpi-value">CORP\it.engineer</div>
+      <div class="kpi-sub">Administrator Privileges: Active (Full Access)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Report Date</div>
+      <div class="kpi-value">2026-12-14 14:30</div>
+      <div class="kpi-sub">Advanced Reporting</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Operating System</div>
+      <div class="kpi-value">Microsoft Windows 11 Enterprise</div>
+      <div class="kpi-sub">25H2 (Build 26200.2150)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Processor (CPU)</div>
+      <div class="kpi-value">Intel Core Ultra 7 165U</div>
+      <div class="kpi-sub">12 Cores / 14 Threads</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">RAM (Total)</div>
+      <div class="kpi-value">32 GB</div>
+      <div class="kpi-sub">Available Memory: 19.2 GB</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">C: Drive Space</div>
+      <div class="kpi-value">C: 512.4 / 953 GB</div>
+      <div class="kpi-sub">1 physical disk(s)</div>
+    </div>
+    <div class="kpi-card kpi-highlight">
+      <div class="kpi-label">Health Score</div>
+      <div class="kpi-value" style="color:#15803D">96 / 100</div>
+      <div class="kpi-sub">Excellent · Data Coverage: 100%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Critical Findings</div>
+      <div class="kpi-value" style="color:#16A34A">0</div>
+      <div class="kpi-sub">High Findings: 0 · 15 / 15 diagnostic probes verified (100%)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Security Posture</div>
+      <div class="kpi-value" style="color:#15803D">Good</div>
+      <div class="kpi-sub">BitLocker: Enabled (Encrypted) · TPM: TPM 2.0 (Active)</div>
+    </div>
+  </div>
+</section>
+<section id="device" class="section">
+  <h2 class="section-title">Device</h2>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>Device Type</th><td>Laptop <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  <tr><th>System Type / Platform</th><td>OEM System <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  <tr><th>Computer Name</th><td>CORP-LT-07 <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  <tr><th>Active User</th><td>CORP\it.engineer <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  <tr><th>Manufacturer / Model</th><td>Lenovo ThinkPad X1 Carbon Gen 12</td></tr>
+  <tr><th>Serial Number</th><td>PF4X9012-DEMO</td></tr>
+  <tr><th>System UUID</th><td>11223344-5566-7788-99AA-BBCCDDEEFF00</td></tr>
+  <tr><th>Motherboard</th><td>LENOVO 21KCCTO1WW</td></tr>
+  <tr><th>BIOS / UEFI</th><td>LENOVO N3YET68W (1.33) (2026-02-10)</td></tr>
+  <tr><th>Organization</th><td>Contoso Enterprise IT (Demo) <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  <tr><th>Department</th><td>Engineering <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  <tr><th>Asset Tag</th><td>AST-2026-0042 <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  <tr><th>Assigned To</th><td>Alex Rivera (Demo) <span style="float:right"><span class="pill pill-ok">Verified</span></span></td></tr>
+  </tbody></table></div>
+</section>
+<section id="os" class="section">
+  <h2 class="section-title">Operating System</h2>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>Operating System</th><td>Microsoft Windows 11 Enterprise (64-bit) 25H2 · Build 26200.2150</td></tr>
+  <tr><th>License</th><td>Activated (Windows Enterprise)</td></tr>
+  <tr><th>Join Status</th><td>Microsoft Entra ID</td></tr>
+  <tr><th>OS Install Date</th><td>2025-11-20</td></tr>
+  <tr><th>Last Boot</th><td>2026-12-14 08:15</td></tr>
+  <tr><th>Uptime</th><td>0d 6h 15m</td></tr>
+  <tr><th>Windows Update Status</th><td>Up to date (KB5048667)</td></tr>
+  <tr><th>Pending System Reboot</th><td>No</td></tr>
+  </tbody></table></div>
+</section>
+<section id="hardware" class="section">
+  <h2 class="section-title">Hardware</h2>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>Processor (CPU)</th><td>Intel Core Ultra 7 165U (12 Cores / 14 Threads)</td></tr>
+  <tr><th>RAM (Total)</th><td>32 GB</td></tr>
+  <tr><th>RAM (Modules)</th><td>2x 16 GB LPDDR5X 6400 MHz</td></tr>
+  <tr><th>Monitors</th><td>Lenovo 14&quot; IPS | Dell U2723QE</td></tr>
+  <tr><th>Display Resolution</th><td>1920 x 1200 @ 60 Hz | 3840 x 2160 @ 60 Hz</td></tr>
+  <tr><th>Battery</th><td>92% | AC Power Connected | Health: 96.1%</td></tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Graphics (GPU) &amp; Telemetry (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Model</th>
+    <th>VRAM</th>
+    <th>Driver</th>
+    <th>Temperature</th>
+    <th>Utilization</th>
+    <th>Data Reliability</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>Intel Graphics</strong></td>
+    <td>4 GB</td>
+    <td><code>32.0.101.6078</code></td>
+    <td>Unavailable</td>
+    <td>Unavailable</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Physical Disks &amp; Storage Health (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Model</th>
+    <th>Manufacturer</th>
+    <th>Type / Bus</th>
+    <th>Capacity</th>
+    <th>Serial Number</th>
+    <th>Windows Storage Health</th>
+    <th>SMART Telemetry</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>SK hynix PC801</strong> <span class="pill pill-info">C:</span></td>
+    <td>SK hynix</td>
+    <td>SSD / NVMe</td>
+    <td class="nowrap">1024 GB</td>
+    <td><code class="code-nowrap">NVME-DEMO-0001</code></td>
+    <td>Healthy</td>
+    <td>Healthy (0% media errors) · 36 °C · 3% <span class="pill pill-ok">Verified</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Fixed Disk Volumes (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Drive</th>
+    <th>Label</th>
+    <th>File System</th>
+    <th>Capacity</th>
+    <th>Free Space</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong><code>C:</code></strong></td>
+    <td>Windows</td>
+    <td>NTFS</td>
+    <td>953 GB</td>
+    <td>512.4 GB (53.8%)</td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="peripherals" class="section">
+  <h2 class="section-title">Connected Peripherals</h2>
+  <h3 class="sub-title">Monitors (Internal &amp; External) (2)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Display Type</th>
+    <th>Manufacturer</th>
+    <th>Model / Name</th>
+    <th>Serial Number</th>
+    <th>Size</th>
+    <th>Resolution</th>
+    <th>Refresh Rate</th>
+    <th>Connection</th>
+    <th>Data Reliability</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><span class="pill pill-info">Internal</span></td>
+    <td>Lenovo</td>
+    <td>LEN403A 14&quot; IPS Built-in Display</td>
+    <td><code class="code-nowrap">INT-PANEL-DEMO</code></td>
+    <td class="nowrap">14.0&quot;</td>
+    <td class="nowrap">1920 x 1200</td>
+    <td class="nowrap">60 Hz</td>
+    <td>eDP (Internal)</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+  </tr>
+  <tr>
+    <td><span class="pill pill-ok">External</span></td>
+    <td>Dell</td>
+    <td>Dell U2723QE</td>
+    <td><code class="code-nowrap">CN0DEMO27U23</code></td>
+    <td class="nowrap">27.0&quot;</td>
+    <td class="nowrap">3840 x 2160</td>
+    <td class="nowrap">60 Hz</td>
+    <td>DisplayPort (USB-C Dock)</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Power Adapter &amp; Docking Stations (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Category</th>
+    <th>Manufacturer</th>
+    <th>Model / Name</th>
+    <th>Serial Number</th>
+    <th>Connection</th>
+    <th>Status</th>
+    <th>Data Reliability</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Dock / Power</td>
+    <td>Lenovo</td>
+    <td>ThinkPad Universal Thunderbolt 4 Dock</td>
+    <td><code>DOCK-DEMO-8812</code></td>
+    <td>Thunderbolt 4 / USB4</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Verified</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Keyboards (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Category</th>
+    <th>Manufacturer</th>
+    <th>Model / Name</th>
+    <th>Serial Number</th>
+    <th>Connection</th>
+    <th>Status</th>
+    <th>Data Reliability</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Keyboard</td>
+    <td>Lenovo</td>
+    <td>ThinkPad Integrated PS/2 Keyboard</td>
+    <td><code></code></td>
+    <td>Internal</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Verified</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Mouse Devices (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Category</th>
+    <th>Manufacturer</th>
+    <th>Model / Name</th>
+    <th>Serial Number</th>
+    <th>Connection</th>
+    <th>Status</th>
+    <th>Data Reliability</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Mouse</td>
+    <td>Logitech</td>
+    <td>MX Master 3S</td>
+    <td><code></code></td>
+    <td>Bluetooth LE</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Verified</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Other Peripherals (Webcam, Audio, USB Storage, Printers, etc.) (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Category</th>
+    <th>Manufacturer</th>
+    <th>Model / Name</th>
+    <th>Serial Number</th>
+    <th>Connection</th>
+    <th>Status</th>
+    <th>Data Reliability</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Audio / Camera</td>
+    <td>Realtek / Intel</td>
+    <td>Integrated FHD IR Webcam + Array Mic</td>
+    <td><code></code></td>
+    <td>Internal USB</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Verified</span></td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="health" class="section">
+  <h2 class="section-title">Health Status</h2>
+  <div class="health-grid">
+    <div class="card gauge-card">
+      <h3>Overall Device Health Score</h3>
+      <svg viewBox="0 0 120 120" class="gauge-svg" role="img" aria-label="96/100">
+        <circle cx="60" cy="60" r="45" fill="none" stroke="#E2E8F0" stroke-width="10"/>
+        <circle cx="60" cy="60" r="45" fill="none" stroke="#15803D" stroke-width="10" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="11.3" transform="rotate(-90 60 60)"/>
+        <text x="60" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#15803D">96</text>
+        <text x="60" y="76" text-anchor="middle" font-size="10" fill="#475569">Excellent</text>
+      </svg>
+      <div style="margin-top:8px"><span class="pill pill-ok">Good</span></div>
+      <div class="muted" style="font-size:11px;margin-top:6px">Data Coverage: 15 / 15 diagnostic probes verified (100%)</div>
+    </div>
+    <div class="card">
+      <h3>Category Score Breakdown</h3>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Storage &amp; SMART (Weight: 25)</span><strong>98 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:98%;background:#15803D"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Security Posture (Weight: 25)</span><strong>100 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#15803D"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>OS &amp; Stability (30d) (Weight: 25)</span><strong>96 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:96%;background:#15803D"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Hardware &amp; Battery (Weight: 25)</span><strong>92 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:92%;background:#15803D"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Score Impact Factors</h3>
+    <p class="muted">No significant score deductions were identified.</p>
+  </div>
+</section>
+<section id="diagnostics" class="section">
+  <h2 class="section-title">30-Day System Diagnostics, BSOD &amp; Patch Status</h2>
+  <div class="kpi-grid" style="margin-bottom:14px">
+    <div class="kpi-card"><div class="kpi-label">Critical Events</div><div class="kpi-value">0</div><div class="kpi-sub">Last 30 days</div></div>
+    <div class="kpi-card"><div class="kpi-label">Unexpected Shutdowns</div><div class="kpi-value">0</div><div class="kpi-sub">BugCheck / BSOD: 0</div></div>
+    <div class="kpi-card"><div class="kpi-label">Disk / NTFS Errors</div><div class="kpi-value">0</div><div class="kpi-sub">WHEA Hardware: 0</div></div>
+    <div class="kpi-card"><div class="kpi-label">Service Crashes</div><div class="kpi-value">0</div><div class="kpi-sub">Display TDR: 0</div></div>
+  </div>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>BSOD &amp; Minidump Files</th><td>No minidump or MEMORY.DMP files detected</td></tr>
+  <tr><th>Last Successful Windows Update</th><td>2026-12-10 (2026-12 Cumulative Update for Windows 11 Version 25H2 (KB5048667))</td></tr>
+  <tr><th>Current OS Build</th><td>26200.2150</td></tr>
+  <tr><th>Installed KB Updates</th><td>14</td></tr>
+  <tr><th>Pending Updates (Offline Cache)</th><td>None cached locally</td></tr>
+  <tr><th>Check vs. Install Gap</th><td>Undetected</td></tr>
+  <tr><th>Pending Reboot Indicators</th><td>No</td></tr>
+  </tbody></table></div>
+  <p class="muted" style="font-size:12px;margin-top:8px">No BSOD crash dumps detected.</p>
+  <h3 class="sub-title">Recently Installed KB Updates</h3>
+  <div class="table-wrap"><table class="data-table"><thead><tr>
+    <th>KB ID</th>
+    <th>Category / Description</th>
+    <th>Installed On</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><code class="code-nowrap">KB5048667</code></td>
+    <td>Security Update</td>
+    <td class="nowrap">2026-12-10</td>
+  </tr>
+  <tr>
+    <td><code class="code-nowrap">KB5046740</code></td>
+    <td>Update</td>
+    <td class="nowrap">2026-11-14</td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Important System Events (Last 30 Days) (0)</h3>
+  <p class="muted">No critical or high-impact system errors were recorded in the last 30 days.</p>
+</section>
+<section id="security" class="section">
+  <h2 class="section-title">Security</h2>
+  <div class="table-wrap"><table class="data-table"><thead><tr>
+    <th>Security Control</th>
+    <th>Current State</th>
+    <th>Data Reliability</th>
+    <th>Related Standard / Baseline</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>Secure Boot</strong></td>
+    <td>Enabled</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">Microsoft Windows Security Baselines</td>
+  </tr>
+  <tr>
+    <td><strong>TPM</strong></td>
+    <td>TPM 2.0 (Active)</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">CIS Controls v8 (Controls 1, 4, 7, 10)</td>
+  </tr>
+  <tr>
+    <td><strong>BitLocker (C:)</strong></td>
+    <td>Enabled (Encrypted)</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">ISO/IEC 27001 / 27002 (Information Security Controls)</td>
+  </tr>
+  <tr>
+    <td><strong>Antivirus</strong></td>
+    <td>Windows Defender (Active)</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">CIS Controls v8 (Controls 1, 4, 7, 10)</td>
+  </tr>
+  <tr>
+    <td><strong>Join Status</strong></td>
+    <td>Microsoft Entra ID</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">ISO/IEC 27001 / 27002 (Information Security Controls)</td>
+  </tr>
+  <tr>
+    <td><strong>License</strong></td>
+    <td>Activated (Windows Enterprise)</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">ISO/IEC 19770-1 (IT Asset Management)</td>
+  </tr>
+  <tr>
+    <td><strong>Windows Defender</strong></td>
+    <td>Real-Time Protection Enabled</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">Microsoft Windows Security Baselines</td>
+  </tr>
+  <tr>
+    <td><strong>Windows Firewall</strong></td>
+    <td>Domain: On · Private: On · Public: On</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">NIST CSF 2.0 (PR.DS / PR.PS / DE.CM)</td>
+  </tr>
+  <tr>
+    <td><strong>User Account Control (UAC)</strong></td>
+    <td>Enabled</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">Microsoft Windows Security Baselines</td>
+  </tr>
+  <tr>
+    <td><strong>Windows Update Status</strong></td>
+    <td>Up to date (KB5048667)</td>
+    <td><span class="pill pill-ok">Verified</span></td>
+    <td class="muted">CIS Controls v8 (Controls 1, 4, 7, 10)</td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="network" class="section">
+  <h2 class="section-title">Network</h2>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Adapter</th>
+    <th>IP Address</th>
+    <th>MAC Address</th>
+    <th>Gateway</th>
+    <th>DNS</th>
+    <th>Link Speed</th>
+    <th>DHCP</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Intel Wi-Fi 6E AX211 160MHz</td>
+    <td><code class="code-wrap">10.20.4.42</code></td>
+    <td><code class="code-nowrap">AA:BB:CC:DD:EE:11</code></td>
+    <td><code class="code-nowrap">10.20.4.1</code></td>
+    <td><code class="code-nowrap">10.20.0.10</code></td>
+    <td class="nowrap">1.2 Gbps</td>
+    <td>Yes</td>
+  </tr>
+  </tbody></table></div>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>Network Connectivity Probe</th><td>Skipped (Offline default — enable via --net-probe or Settings)</td></tr>
+  </tbody></table></div>
+</section>
+<section id="findings" class="section">
+  <h2 class="section-title">Findings (1)</h2>
+  <div class="filter-bar no-print">
+    <button type="button" class="filter-btn active" data-sev="all">All (1)</button>
+    <button type="button" class="filter-btn" data-sev="critical">Critical (0)</button>
+    <button type="button" class="filter-btn" data-sev="high">High (0)</button>
+    <button type="button" class="filter-btn" data-sev="medium">Medium (0)</button>
+    <button type="button" class="filter-btn" data-sev="low">Low (0)</button>
+    <button type="button" class="filter-btn" data-sev="info">Informational (1)</button>
+  </div>
+  <div class="table-wrap"><table id="findingsTable" class="data-table"><thead><tr>
+    <th>Severity</th>
+    <th>Issue</th>
+    <th>Component</th>
+    <th>Detected Value</th>
+    <th>Likely Cause / Risk</th>
+    <th>Recommended Action</th>
+  </tr></thead><tbody>
+  <tr data-severity="info">
+    <td><span class="sev sev-info">Informational</span></td>
+    <td><strong>Optional LAN Network Probe Disabled (Strict Offline Mode)</strong><div class="muted" style="font-size:12px">ISO/IEC 27001 / 27002 (Information Security Controls)</div></td>
+    <td>Network Diagnostics</td>
+    <td><span class="val-chip">Offline default (0 outbound packets)</span></td>
+    <td>SysLedger runs strictly offline unless local LAN probing is explicitly opted in.</td>
+    <td>Enable local Gateway Ping / DNS TCP 53 probe in Settings or via --net-probe if LAN latency telemetry is desired.</td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="recommendations" class="section">
+  <h2 class="section-title">Recommendations</h2>
+  <p class="muted">No urgent remediation actions are required. Continue routine patching and backups.</p>
+</section>
+<section id="software" class="section">
+  <h2 class="section-title">Installed Software (8)</h2>
+  <div class="sw-summary">
+    <div class="sw-stat"><span class="sw-stat-l">Total Applications</span><strong class="sw-stat-v">8</strong></div>
+    <div class="sw-stat"><span class="sw-stat-l">Unique Publishers</span><strong class="sw-stat-v">6</strong></div>
+    <div class="sw-stat"><span class="sw-stat-l">With Version</span><strong class="sw-stat-v">8 / 8</strong></div>
+  </div>
+  <div class="sw-pubs">
+    <span class="sw-pubs-label">Top Publishers:</span>
+    <span class="sw-pub-chip">Microsoft Corporation <em>(3)</em></span>
+    <span class="sw-pub-chip">Adobe Inc. <em>(1)</em></span>
+    <span class="sw-pub-chip">Igor Pavlov <em>(1)</em></span>
+    <span class="sw-pub-chip">Python Software Foundation <em>(1)</em></span>
+    <span class="sw-pub-chip">The Git Development Community <em>(1)</em></span>
+  </div>
+  <div class="sw-toolbar no-print">
+    <input id="softwareSearch" type="search" class="sw-search" placeholder="Filter by application name, publisher, or version..." aria-label="Filter by application name, publisher, or version...">
+    <div class="sw-filters">
+      <button type="button" class="filter-btn sw-filter-btn active" data-scope="all">All (8)</button>
+      <button type="button" class="filter-btn sw-filter-btn" data-scope="system">System (64/32-bit) (5)</button>
+      <button type="button" class="filter-btn sw-filter-btn" data-scope="user">User (3)</button>
+    </div>
+  </div>
+  <div class="table-wrap"><table id="softwareTable" class="data-table sw-table sortable"><thead><tr>
+    <th class="sw-col-idx">#</th>
+    <th class="sw-col-name">Application Name</th>
+    <th class="sw-col-ver">Version</th>
+    <th class="sw-col-pub">Publisher</th>
+    <th class="sw-col-date">Install Date</th>
+    <th class="sw-col-arch">Architecture</th>
+  </tr></thead><tbody>
+  <tr data-scope="system">
+    <td class="sw-idx muted">1</td>
+    <td><strong>7-Zip 24.09 (x64)</strong></td>
+    <td><code class="code-nowrap">24.09</code></td>
+    <td>Igor Pavlov</td>
+    <td><span class="nowrap">2026-11-12</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  <tr data-scope="system">
+    <td class="sw-idx muted">2</td>
+    <td><strong>Adobe Acrobat Reader (64-bit)</strong></td>
+    <td><code class="code-nowrap">25.001.20144</code></td>
+    <td>Adobe Inc.</td>
+    <td><span class="nowrap">2026-10-08</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  <tr data-scope="system">
+    <td class="sw-idx muted">3</td>
+    <td><strong>Git</strong></td>
+    <td><code class="code-nowrap">2.47.1</code></td>
+    <td>The Git Development Community</td>
+    <td><span class="nowrap">2026-09-21</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  <tr data-scope="system">
+    <td class="sw-idx muted">4</td>
+    <td><strong>Microsoft 365 Apps for Enterprise</strong></td>
+    <td><code class="code-nowrap">16.0.18324.20190</code></td>
+    <td>Microsoft Corporation</td>
+    <td><span class="nowrap">2026-11-30</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  <tr data-scope="user">
+    <td class="sw-idx muted">5</td>
+    <td><strong>Microsoft PowerToys (Preview)</strong></td>
+    <td><code class="code-nowrap">0.87.1</code></td>
+    <td>Microsoft Corporation</td>
+    <td><span class="nowrap">2026-12-01</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  <tr data-scope="user">
+    <td class="sw-idx muted">6</td>
+    <td><strong>Python 3.13.1 (64-bit)</strong></td>
+    <td><code class="code-nowrap">3.13.1</code></td>
+    <td>Python Software Foundation</td>
+    <td><span class="nowrap">2026-10-19</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  <tr data-scope="user">
+    <td class="sw-idx muted">7</td>
+    <td><strong>Visual Studio Code</strong></td>
+    <td><code class="code-nowrap">1.98.0</code></td>
+    <td>Microsoft Corporation</td>
+    <td><span class="nowrap">2026-12-02</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  <tr data-scope="system">
+    <td class="sw-idx muted">8</td>
+    <td><strong>WireGuard</strong></td>
+    <td><code class="code-nowrap">0.5.3</code></td>
+    <td>WireGuard LLC</td>
+    <td><span class="nowrap">2026-08-14</span></td>
+    <td><span class="pill pill-muted">x64</span></td>
+  </tr>
+  </tbody></table></div>
+</section>
+<div class="closing-block">
+<section class="section section-compact">
+  <div class="warn-ok-line"><strong>Data Collection Warnings &amp; Missing Information:</strong> <span class="muted">No warnings occurred during data collection.</span></div>
+</section>
+<footer class="report-footer">
+  <p>Note: Controls in this report reference international IT standards (ISO/IEC 19770-1, ISO/IEC 27001/27002, NIST CSF 2.0, CIS Controls v8, Microsoft Windows Security Baselines); passing checks does not constitute formal compliance or certification.</p>
+  <p class="muted">SysLedger v0.9.3 · Created by: Mustafa Gültekin · 2026-12-14 14:30</p>
+</footer>
+</div>
+</main>
+<script>(function () {
+  // Scrollspy via IntersectionObserver
+  const links = Array.from(document.querySelectorAll('.nav-link'));
+  const sections = links.map(l => document.getElementById(l.dataset.section)).filter(Boolean);
+  if ('IntersectionObserver' in window && sections.length) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          links.forEach(l => l.classList.toggle('active', l.dataset.section === entry.target.id));
+        }
+      });
+    }, { rootMargin: '-120px 0px -65% 0px', threshold: 0.05 });
+    sections.forEach(s => obs.observe(s));
+  }
+
+  // Print button wired cleanly via event listener (CSP hash-compatible, zero inline onclick)
+  const btnPrint = document.getElementById('btnPrintReport');
+  if (btnPrint) btnPrint.addEventListener('click', () => window.print());
+
+  // Unified table visibility state so global search, findings severity filter, and software filters compose cleanly
+  let globalQuery = '';
+  let activeFindingSev = 'all';
+  let activeSwScope = 'all';
+  let swQuery = '';
+
+  const syncRowVisibility = (tr) => {
+    const text = tr.textContent.toLowerCase();
+    if (globalQuery && !text.includes(globalQuery)) {
+      tr.style.display = 'none';
+      return;
+    }
+    const table = tr.closest('table');
+    if (table && table.id === 'findingsTable') {
+      const sevOk = activeFindingSev === 'all' || tr.dataset.severity === activeFindingSev;
+      tr.style.display = sevOk ? '' : 'none';
+      return;
+    }
+    if (table && table.id === 'softwareTable') {
+      const scopeOk = activeSwScope === 'all' || tr.dataset.scope === activeSwScope;
+      const swTextOk = !swQuery || text.includes(swQuery);
+      tr.style.display = (scopeOk && swTextOk) ? '' : 'none';
+      return;
+    }
+    tr.style.display = '';
+  };
+
+  const applyAllFilters = () => {
+    document.querySelectorAll('.data-table tbody tr').forEach(syncRowVisibility);
+  };
+
+  // Severity filter for findings table
+  const filterBtns = document.querySelectorAll('#findings .filter-btn');
+  const findingRows = document.querySelectorAll('#findingsTable tbody tr');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFindingSev = btn.dataset.sev || 'all';
+      findingRows.forEach(syncRowVisibility);
+    });
+  });
+
+  // Global table search
+  const search = document.getElementById('globalSearch');
+  if (search) {
+    search.addEventListener('input', () => {
+      globalQuery = search.value.trim().toLowerCase();
+      applyAllFilters();
+    });
+  }
+
+  // Installed software inline search & scope filter
+  const swSearch = document.getElementById('softwareSearch');
+  const swFilterBtns = document.querySelectorAll('.sw-filter-btn');
+  const swRows = document.querySelectorAll('#softwareTable tbody tr');
+  if (swRows.length) {
+    const applySwFilter = () => {
+      swQuery = swSearch ? swSearch.value.trim().toLowerCase() : '';
+      swRows.forEach(syncRowVisibility);
+    };
+    if (swSearch) swSearch.addEventListener('input', applySwFilter);
+    swFilterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        swFilterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeSwScope = btn.dataset.scope || 'all';
+        applySwFilter();
+      });
+    });
+  }
+
+  // Simple column sort on .sortable tables (scoped per-table via th.cellIndex)
+  document.querySelectorAll('table.sortable thead th').forEach((th) => {
+    let asc = true;
+    th.addEventListener('click', () => {
+      const colIdx = th.cellIndex;
+      const tbody = th.closest('table').querySelector('tbody');
+      if (!tbody || colIdx < 0) return;
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      rows.sort((a, b) => {
+        const ta = (a.children[colIdx]?.textContent || '').trim();
+        const tb = (b.children[colIdx]?.textContent || '').trim();
+        return asc ? ta.localeCompare(tb, undefined, { numeric: true }) : tb.localeCompare(ta, undefined, { numeric: true });
+      });
+      asc = !asc;
+      rows.forEach(r => tbody.appendChild(r));
+    });
+  });
+})();</script>
+</body>
+</html>
