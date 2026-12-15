@@ -12,7 +12,7 @@ public partial class AboutWindow : Window
         ThemeManager.AttachTitleBarTheme(this);
         Title = loc.Get("about.title");
         TxtAppTitle.Text = loc.Get("app.fullTitle");
-        TxtVersion.Text = loc.Format("app.versionLabel", "0.9.2");
+        TxtVersion.Text = loc.Format("app.versionLabel", "0.9.3");
         TxtDevBadge.Text = loc.Get("devStatus.badge");
         TxtDevStatus.Text = loc.Get("devStatus.label");
         TxtCreatedBy.Text = loc.Get("about.createdBy");

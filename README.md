@@ -41,7 +41,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 
 ## 2. Screenshots
 
-> **Screenshot Brand Note:** The synthetic UI captures below (`CORP-LT-07`) were captured during `v0.9.2` (under the previous `SysBrief` title bar) and reflect the current responsive layout and A4 PDF geometry. Recaptured `SysLedger v0.9.3` visual assets are tracked as pending visual refreshes.
+> All screenshots below use 100% synthetic demo data (`CORP-LT-07`, `C:\Users\Demo\Documents\SysLedger\Reports`) captured directly from **SysLedger v0.9.3** — zero real hostnames, serial numbers, or personal data.
 
 | Language Selection | Main Window — Light Mode |
 | :---: | :---: |
