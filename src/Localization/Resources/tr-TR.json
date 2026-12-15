@@ -1,7 +1,7 @@
 {
-  "app.name": "SysBrief",
-  "app.edition": "SysBrief",
-  "app.fullTitle": "SysBrief",
+  "app.name": "SysLedger",
+  "app.edition": "SysLedger",
+  "app.fullTitle": "SysLedger",
   "app.versionLabel": "Sürüm {0}",
   "app.subtitle": "Çevrimdışı Windows IT Cihaz Envanteri, Çevre Birimleri ve Sağlık Analizi",
   "devStatus.badge": "Aktif Geliştirme",
@@ -783,5 +783,10 @@
   "diag.cat.hardware": "Donanım / WHEA",
   "diag.cat.serviceCrash": "Servis Çökmesi",
   "diag.cat.displayDriver": "Ekran Sürücüsü",
-  "diag.cat.criticalSystem": "Kritik Sistem"
+  "diag.cat.criticalSystem": "Kritik Sistem",
+  "settings.netProbeTitle": "Yerel Ağ Bağlantı Sondası (Gelişmiş Mod)",
+  "settings.netProbeDesc": "Varsayılan kapalı (tamamen çevrimdışı). Açıldığında Gelişmiş modda yalnızca yerel ağ geçidine ICMP Ping ve ilk DNS sunucusuna TCP 53 testi yapılır.",
+  "net.probeStatus": "Ağ Bağlantı Sondası",
+  "net.probePerformed": "Yapıldı (İsteğe bağlı yerel ağ testi)",
+  "net.probeSkipped": "Atlandı (Çevrimdışı varsayılan — --net-probe / Ayarlar ile açılabilir)"
 }

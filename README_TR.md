@@ -1,0 +1,79 @@
+<p align="center">
+  <img src="assets/logo/logo-readme.png" alt="SysLedger Logo" width="136" height="136" />
+</p>
+
+<h1 align="center">SysLedger (Türkçe Dokümantasyon)</h1>
+
+<p align="center">
+  <strong>Windows 10/11 için çevrimdışı, salt okunur IT cihaz envanteri, donanım ve yazılım denetimi, 30 günlük sistem sağlığı teşhisi ve tarayıcıdan bağımsız A4 PDF/HTML/JSON/CSV raporlama uygulaması.</strong>
+</p>
+
+<p align="center">
+  <a href="README.md"><strong>🇬🇧 English README (Main)</strong></a> &nbsp;·&nbsp;
+  <a href="AI_DISCLOSURE.md"><strong>Yapay Zekâ Şeffaflık Raporu</strong></a> &nbsp;·&nbsp;
+  <a href="SECURITY.md"><strong>Güvenlik Politikası</strong></a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><strong>Değişiklik Günlüğü</strong></a>
+</p>
+
+---
+
+## 1. Proje Özeti
+
+**SysLedger** *(önceki önizleme adı: SysBrief / IT Cihaz Raporlama)*, Windows 10 ve Windows 11 (x64) sistemlerde hiçbir ayar, kayıt defteri veya servis değişikliği yapmadan (**salt okunur**) çalışan bir `.NET 10` / WPF masaüstü ve sessiz CLI raporlama aracıdır.
+
+- **Tarayıcıdan Bağımsız Yerel A4 PDF Motoru:** `PDFsharp 6.2.4` (MIT) ve yerel TrueType Türkçe font gömme ile Edge, Chrome, WebView2 veya internet olmadan doğrudan A4 PDF üretir.
+- **Varsayılan Olarak Tamamen Çevrimdışı:** Rapor üretimi sırasında giden ağ çağrısı yapmaz. Gelişmiş moddaki yerel ağ geçidi Ping / DNS TCP 53 testi **varsayılan olarak kapalıdır**; yalnızca kullanıcı Ayarlar'dan veya `--net-probe` ile açtığında çalışır.
+- **Veri Dürüstlüğü:** Okunamayan veya yönetici yetkisi gerektiren alanlar tahmin edilmez; açıkça `Doğrulanamadı`, `Tespit Edilemedi` veya `Yönetici yetkisi gerekli` olarak işaretlenir.
+
+---
+
+## 2. Temel Özellikler (`v0.9.3`)
+
+- **Üç Raporlama Modu:**
+  1. **Tek Sayfalık Özet Rapor:** Kesin 1 A4 sayfasına sığan yönetici/zimmet özeti (PDF, HTML, JSON, CSV) ve teknisyen fiziksel kontrol imza satırı.
+  2. **Standart Raporlama:** Anakart/BIOS, CPU, RAM modülleri, GPU, diskler, işletim sistemi, lisans, Domain/Entra ID, ağ, güvenlik (Secure Boot, TPM, BitLocker, Antivirüs) ve yüklü uygulamalar envanteri.
+  3. **Gelişmiş Raporlama:** Standart kapsam + aktif çevre birimleri (`CfgMgr32`, EDID monitörler, dock/güç, HID, USB), 30 günlük Windows Olay Günlüğü teşhisi (`Level=1` Kritik + `Level=2`/`Level=3` Disk/WHEA/Ekran/Servis çökmesi), yerel `Minidump`/`MEMORY.DMP` üstveri kontrolü, çevrimdışı Windows Update/KB analizi, detaylı Pending Reboot göstergeleri, 0–100 sağlık skoru + 4 kademeli durum (`İyi`, `Dikkat Gerekiyor`, `Kritik`, `Veri Yetersiz`) ve bağımsız **Veri Kapsama Oranı (%)**.
+- **Raporlarım (Rapor Merkezi) ve İki Rapor Karşılaştırma (Diff):** Kalıcı yerel arşiv (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`), sıkılaştırılmış WebView2 uygulama içi önizleme, güvenli yeniden adlandırma (geri alma/rollback destekli), kök dizin doğrulamalı dışa aktarma, görünür öğelerle sınırlı toplu silme ve iki JSON raporunu yan yana karşılaştırma.
+- **Sıfır Sızıntılı Maskeli Paylaşım (`--mask`):** Sistem/disk/RAM/çevre birimi/monitör seri numaraları, UUID, MAC, IPv4/IPv6, USB/PnP örnek kimlikleri, kullanıcı adları, bulgu/uyarı metinleri ve JSON içindeki yerel kullanıcı yolları maskelenir.
+- **Sessiz CLI (`--silent`):** GPO, Intune ve SCCM otomasyonu için penceresiz ve modal diyalogsuz çalışma (`0`/`1` çıkış kodları).
+- **Açık/Koyu Tema (`Ctrl+T`) ve Çift Dil (`tr-TR`/`en-US`).**
+
+---
+
+## 3. Kurulum ve Çalıştırma
+
+### Hazır Dağıtım Paketleri
+- **Kurulum Sihirbazı (Önerilen):** `SysLedger-v0.9.3-Setup-win-x64.exe` (Türkçe/İngilizce, standart kullanıcı dostu kurulum, ayar ve rapor arşivini korur).
+- **Taşınabilir Tek Dosya EXE:** `SysLedger-v0.9.3-Portable-win-x64.exe` (kurulum ve harici `.NET` gerektirmez).
+- **Slim ZIP:** `SysLedger-v0.9.3-Slim-win-x64.zip` (`.NET 10 Desktop Runtime x64` gerektirir).
+
+### Kaynak Koddan Derleme ve Test
+```powershell
+dotnet build IT-Device-Reporting.sln -c Release -warnaserror
+dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release
+dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
+```
+
+### Sessiz CLI Örnekleri
+```powershell
+# Maskeli Tek Sayfalık Özet (sıfır pencere, çevrimdışı)
+.\SysLedger.exe --lang tr-TR --mode OnePageSummary --out "C:\ITRaporlar" --silent --mask
+
+# Gelişmiş Rapor (isteğe bağlı yerel LAN ping/DNS sondası açık)
+.\SysLedger.exe --lang tr-TR --mode Advanced --out "C:\ITRaporlar" --silent --software --no-docx --net-probe
+```
+
+---
+
+## 4. Güvenlik ve Şeffaflık
+
+- **Güvenlik Sertleştirmeleri (`v0.9.3`):** Kurcalanmış `Reports_Index.json` engellemesi, sıkılaştırılmış WebView2 önizleme sandbox'ı (`WebResourceRequested` + frame/indirme/izin bloklama), deterministik `script-src 'sha256-...'` HTML CSP, OneDrive `ReparsePoint` uyumu, `SafeProcessRunner` asenkron timeout/kill ve OWASP CSV formül koruması. Ayrıntılar: [SECURITY.md](SECURITY.md) ve [docs/CODE_REVIEW_FINDINGS.md](docs/CODE_REVIEW_FINDINGS.md).
+- **Test Durumu (Dürüst Özet):** Windows 11 (x64) üzerinde `-warnaserror` Release derleme (0 uyarı), **109 / 109** xUnit testi (5 format PII sızıntı testi dahil), 0 NuGet zafiyeti ve sıfır-ağ sandbox içinde canlı `--silent --mask` CLI testleri **BAŞARILI** oldu. Fiziksel Windows 10 22H2 / LTSC, fiziksel `%125`/`%150` OS DPI, GPO kısıtlı AD domain, ARM64 ve Authenticode imzalı çalıştırma henüz **TEST EDİLMEDİ**. Ayrıntılar: [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+- **Yapay Zekâ ve Araç Şeffaflığı:** Projenin sahibi ve karar vericisi **Mustafa Gültekin**'dir. Geliştirme ve inceleme sürecinde kullanılan araç ve modeller (`ChatGPT Free`, `Claude Code` + `DeepSeek-V4.1-Flash`, `Claude` statik inceleme ve `Antigravity` / `Gemini 4 Neon`) rolleriyle birlikte [AI_DISCLOSURE.md](AI_DISCLOSURE.md) dosyasında açıkça belgelenmiştir.
+
+---
+
+## 5. Lisans ve İletişim
+
+- **Lisans:** [MIT License](LICENSE)
+- **Proje Sahibi:** Mustafa Gültekin ([GitHub](https://github.com/LordofWisdom) · [LinkedIn](https://www.linkedin.com/in/mustafa1gultekin/))

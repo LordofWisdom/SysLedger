@@ -122,6 +122,13 @@ public static class EdidHelper
     public static string ExtractHardwareSerial(string deviceId)
     {
         if (string.IsNullOrWhiteSpace(deviceId)) return string.Empty;
+        // Reject Windows Software Device (SWD\MMDEVAPI\...) and virtual/software audio/print endpoints — their instance IDs are OS GUIDs, not hardware serials.
+        if (deviceId.StartsWith("SWD\\", StringComparison.OrdinalIgnoreCase) ||
+            deviceId.StartsWith("ROOT\\", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Empty;
+        }
+
         string[] parts = deviceId.Split('\\', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 3) return string.Empty;
 
@@ -132,8 +139,8 @@ public static class EdidHelper
             last = last[..^2];
         }
 
-        // Port-based Windows-generated instance IDs contain '&' -> NOT a real hardware serial
-        if (last.Contains('&') || last.Length < 5)
+        // Port-based Windows-generated instance IDs contain '&', and GUID endpoints contain '{' / '}' -> NOT a real hardware serial
+        if (last.Contains('&') || last.Contains('{') || last.Contains('}') || last.Length < 5)
         {
             return string.Empty;
         }
@@ -177,12 +184,26 @@ public static class EdidHelper
 
     public static string MapVideoOutputTechnology(long techCode, out bool isInternal)
     {
+        // D3DKMDT_VOT_OTHER (-1 / 0xFFFFFFFF) and D3DKMDT_VOT_UNINITIALIZED (-2 / 0xFFFFFFFE) are unknown/uninitialized, NEVER internal panels.
+        if (techCode < 0 || techCode == 0xFFFFFFFFL || techCode == 0xFFFFFFFEL)
+        {
+            isInternal = false;
+            return "Digital";
+        }
+
+        // D3DKMDT_VOT_INTERNAL (0x80000000 exact) represents an internal laptop panel (baseCode == 0 must NOT map to VGA!)
+        if (techCode == 0x80000000L)
+        {
+            isInternal = true;
+            return "Internal Panel";
+        }
+
         long baseCode = techCode & 0x7FFFFFFFL;
-        // D3DKMDT_VOT_INTERNAL (0x80000000), LVDS (6), DisplayPort Embedded / eDP (11), UDI Embedded (13) are internal panels.
+        // D3DKMDT_VOT_INTERNAL flag (0x80000000), LVDS (6), DisplayPort Embedded / eDP (11), UDI Embedded (13) are internal panels.
         isInternal = (techCode & 0x80000000L) != 0 || baseCode is 6 or 11 or 13;
         return baseCode switch
         {
-            0 => "VGA",
+            0 => isInternal ? "Internal Panel" : "VGA",
             4 => "DVI",
             5 => "HDMI",
             6 => "LVDS (Internal)",

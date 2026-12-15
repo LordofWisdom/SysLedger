@@ -8,8 +8,11 @@ public sealed class LaunchArguments
     public bool AutoRun { get; init; }
     public bool Silent { get; init; }
     public bool IncludeInstalledSoftware { get; init; }
+    public bool? IncludeInstalledSoftwareOverride { get; init; }
     public bool? IncludeDocx { get; init; }
     public bool MaskSensitiveData { get; init; }
+    public bool? MaskSensitiveDataOverride { get; init; }
+    public bool? EnableNetworkProbe { get; init; }
     public bool ChooseLanguage { get; init; }
 }
 
@@ -33,9 +36,10 @@ public static class CommandLineGuard
         string? outputDir = null;
         bool autoRun = false;
         bool silent = false;
-        bool includeSoftware = false;
+        bool? includeSoftware = null;
         bool? includeDocx = null;
-        bool maskSensitive = false;
+        bool? maskSensitive = null;
+        bool? enableNetworkProbe = null;
         bool chooseLang = false;
 
         for (int i = 0; i < args.Length; i++)
@@ -82,6 +86,10 @@ public static class CommandLineGuard
             {
                 includeSoftware = true;
             }
+            else if (string.Equals(arg, "--no-software", StringComparison.OrdinalIgnoreCase))
+            {
+                includeSoftware = false;
+            }
             else if (string.Equals(arg, "--docx", StringComparison.OrdinalIgnoreCase))
             {
                 includeDocx = true;
@@ -93,6 +101,18 @@ public static class CommandLineGuard
             else if (string.Equals(arg, "--mask", StringComparison.OrdinalIgnoreCase))
             {
                 maskSensitive = true;
+            }
+            else if (string.Equals(arg, "--no-mask", StringComparison.OrdinalIgnoreCase))
+            {
+                maskSensitive = false;
+            }
+            else if (string.Equals(arg, "--net-probe", StringComparison.OrdinalIgnoreCase))
+            {
+                enableNetworkProbe = true;
+            }
+            else if (string.Equals(arg, "--no-net-probe", StringComparison.OrdinalIgnoreCase))
+            {
+                enableNetworkProbe = false;
             }
             else if (string.Equals(arg, "--choose-lang", StringComparison.OrdinalIgnoreCase))
             {
@@ -107,9 +127,12 @@ public static class CommandLineGuard
             OutputDirectory = outputDir,
             AutoRun = autoRun,
             Silent = silent,
-            IncludeInstalledSoftware = includeSoftware,
+            IncludeInstalledSoftware = includeSoftware == true,
+            IncludeInstalledSoftwareOverride = includeSoftware,
             IncludeDocx = includeDocx,
-            MaskSensitiveData = maskSensitive,
+            MaskSensitiveData = maskSensitive == true,
+            MaskSensitiveDataOverride = maskSensitive,
+            EnableNetworkProbe = enableNetworkProbe,
             ChooseLanguage = chooseLang
         };
     }
@@ -121,7 +144,8 @@ public static class CommandLineGuard
         bool autoRun,
         bool includeInstalledSoftware = false,
         bool? includeDocx = null,
-        bool maskSensitiveData = false)
+        bool maskSensitiveData = false,
+        bool? enableNetworkProbe = null)
     {
         var list = new List<string>
         {
@@ -131,15 +155,23 @@ public static class CommandLineGuard
 
         if (!string.IsNullOrWhiteSpace(outputDirectory) && outputDirectory.IndexOf('\0') < 0)
         {
+            string fullOut = Path.GetFullPath(outputDirectory);
+            // Strip redundant trailing backslash on non-root paths to avoid Win32 quoting pitfalls
+            if (fullOut.Length > 3)
+            {
+                fullOut = fullOut.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            }
             list.Add("--out");
-            list.Add(Path.GetFullPath(outputDirectory));
+            list.Add(fullOut);
         }
 
         if (autoRun) list.Add("--autorun");
-        if (includeInstalledSoftware) list.Add("--software");
+        list.Add(includeInstalledSoftware ? "--software" : "--no-software");
         if (includeDocx == true) list.Add("--docx");
         else if (includeDocx == false) list.Add("--no-docx");
-        if (maskSensitiveData) list.Add("--mask");
+        list.Add(maskSensitiveData ? "--mask" : "--no-mask");
+        if (enableNetworkProbe == true) list.Add("--net-probe");
+        else if (enableNetworkProbe == false) list.Add("--no-net-probe");
 
         return list;
     }

@@ -359,7 +359,7 @@ public sealed class HardeningAndSnapshotTests
         Assert.Contains("Enterprise Tool 001", csv, StringComparison.Ordinal);
         Assert.Contains("Enterprise Tool 150", csv, StringComparison.Ordinal);
 
-        string tempDocx = Path.Combine(Path.GetTempPath(), $"sysbrief_sw_{Guid.NewGuid():N}.docx");
+        string tempDocx = Path.Combine(Path.GetTempPath(), $"sysledger_sw_{Guid.NewGuid():N}.docx");
         try
         {
             new DocxReportGenerator().Generate(rpt, loc, tempDocx);
@@ -561,7 +561,7 @@ public sealed class HardeningAndSnapshotTests
         Assert.True(res.IsUpdateAvailable);
         Assert.Equal("0.9.5", res.LatestVersion);
         // Must NEVER use untrusted html_url from JSON; always pins official repo
-        Assert.Equal("https://github.com/LordofWisdom/SysBrief/releases/tag/v0.9.5", res.ReleasePageUrl);
+        Assert.Equal("https://github.com/LordofWisdom/SysLedger/releases/tag/v0.9.5", res.ReleasePageUrl);
         Assert.True(ExternalLinkGuard.IsAllowedExternalUrl(res.ReleasePageUrl));
         Assert.False(ExternalLinkGuard.IsAllowedExternalUrl("https://evil.example.invalid/phishing"));
 

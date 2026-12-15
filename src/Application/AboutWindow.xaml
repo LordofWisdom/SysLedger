@@ -1,7 +1,7 @@
 <Window x:Class="ITDeviceReporting.App.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Icon="pack://application:,,,/SysBrief;component/Resources/app.ico"
+        Icon="pack://application:,,,/SysLedger;component/Resources/app.ico"
         Width="540" SizeToContent="Height" MinHeight="380"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"

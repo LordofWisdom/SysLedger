@@ -12,8 +12,8 @@ public static partial class ExternalLinkGuard
     public const string AuthorName = "Mustafa Gültekin";
     public const string GitHubProfileUrl = "https://github.com/LordofWisdom";
     public const string LinkedInProfileUrl = "https://www.linkedin.com/in/mustafa1gultekin/";
-    public const string GitHubReleasesUrl = "https://github.com/LordofWisdom/SysBrief/releases";
-    private const string GitHubReleaseTagPrefix = "https://github.com/LordofWisdom/SysBrief/releases/tag/";
+    public const string GitHubReleasesUrl = "https://github.com/LordofWisdom/SysLedger/releases";
+    private const string GitHubReleaseTagPrefix = "https://github.com/LordofWisdom/SysLedger/releases/tag/";
 
     private static readonly HashSet<string> AllowedUrls = new(StringComparer.OrdinalIgnoreCase)
     {

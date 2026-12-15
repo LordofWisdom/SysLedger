@@ -79,7 +79,8 @@ public sealed class HealthTelemetryData
     public string WindowsUpdateSummaryText { get; set; } = string.Empty;
     public DataReliability WindowsUpdateReliability { get; set; } = DataReliability.Unavailable;
 
-    // Network diagnostics
+    // Network diagnostics (opt-in local LAN probe)
+    public bool NetworkProbeExecuted { get; set; }
     public bool? GatewayPingSuccess { get; set; }
     public long? GatewayPingMs { get; set; }
     public string TestedGateway { get; set; } = string.Empty;
@@ -181,6 +182,7 @@ public sealed class PendingRebootDetail
 public sealed class HealthAnalysisResult
 {
     public int OverallScore { get; set; }
+    public bool HasMeasuredScore { get; set; } = true;
     public string ScoreBandKey { get; set; } = string.Empty;
     public string ScoreBandLabel { get; set; } = string.Empty;
 

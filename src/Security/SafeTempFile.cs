@@ -48,6 +48,27 @@ public sealed class SafeTempFile : IDisposable
                 }
                 catch { /* ignore locked active profiles */ }
             }
+
+            // Clean up stale fallback WebView2 session profiles older than 24 hours to prevent unbounded disk growth
+            string webViewSessionRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ITDeviceReporting",
+                "WebView2-Session");
+            if (Directory.Exists(webViewSessionRoot))
+            {
+                DateTime sessionCutoffUtc = DateTime.UtcNow - TimeSpan.FromHours(24);
+                foreach (string sessionDir in Directory.EnumerateDirectories(webViewSessionRoot, "p-*"))
+                {
+                    try
+                    {
+                        if (Directory.GetLastWriteTimeUtc(sessionDir) < sessionCutoffUtc)
+                        {
+                            Directory.Delete(sessionDir, recursive: true);
+                        }
+                    }
+                    catch { /* ignore active session profile */ }
+                }
+            }
         }
         catch
         {

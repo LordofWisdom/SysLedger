@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace ITDeviceReporting.Security;
@@ -37,7 +38,7 @@ public static class SafeTextEncoder
     }
 
     /// <summary>
-    /// Escapes XML special characters and strips invalid XML 1.0 control characters.
+    /// Escapes XML special characters and strips invalid XML 1.0 control characters (including U+FFFE / U+FFFF).
     /// </summary>
     public static string XmlEscape(string? input)
     {
@@ -49,7 +50,7 @@ public static class SafeTextEncoder
         var sb = new StringBuilder(input.Length + 16);
         foreach (char c in input)
         {
-            if (c < 0x20 && c != '\t' && c != '\n' && c != '\r')
+            if ((c < 0x20 && c != '\t' && c != '\n' && c != '\r') || c == 0xFFFE || c == 0xFFFF)
             {
                 continue;
             }
@@ -69,14 +70,66 @@ public static class SafeTextEncoder
     }
 
     /// <summary>
-    /// Formats a CSV cell safely with RFC 4180 quoting and spreadsheet formula injection neutralization.
+    /// Escapes dynamic text safely for use inside a double-quoted CSS string literal (e.g., @page content: "...").
+    /// Strips control/line-break characters and escapes backslashes, quotes, and '&lt;' so CSS/style context cannot be broken.
+    /// </summary>
+    public static string CssStringEscape(string? input)
+    {
+        if (string.IsNullOrEmpty(input))
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder(input.Length + 8);
+        foreach (char c in input)
+        {
+            if (char.IsControl(c))
+            {
+                if (c is '\r' or '\n' or '\t') sb.Append(' ');
+                continue;
+            }
+
+            switch (c)
+            {
+                case '\\': sb.Append("\\\\"); break;
+                case '"': sb.Append("\\\""); break;
+                case '<': sb.Append("\\3c "); break;
+                default: sb.Append(c); break;
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Formats a CSV cell safely with RFC 4180 quoting and OWASP spreadsheet formula injection neutralization
+    /// (=, +, -, @, \t, \r, including after leading whitespace), while preserving pure negative numeric literals (e.g. -5, -12.5).
     /// </summary>
     public static string CsvEscape(string? input)
     {
         string value = (input ?? string.Empty).Replace("\r\n", " | ").Replace("\n", " | ").Replace("\r", " ");
-        if (value.Length > 0 && (value[0] == '=' || value[0] == '+' || value[0] == '-' || value[0] == '@'))
+        if (value.Length > 0)
         {
-            value = "'" + value;
+            bool startsWithTab = value[0] == '\t';
+            string trimmedStart = value.TrimStart(' ', '\u00A0', '\t');
+            bool hasFormulaPrefix = startsWithTab || (trimmedStart.Length > 0 && trimmedStart[0] is '=' or '+' or '-' or '@');
+            if (hasFormulaPrefix)
+            {
+                bool isPureNegativeNumber =
+                    !startsWithTab &&
+                    trimmedStart.Length > 1 &&
+                    trimmedStart[0] == '-' &&
+                    double.TryParse(
+                        trimmedStart.Trim(),
+                        NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                        CultureInfo.InvariantCulture,
+                        out _);
+
+                if (!isPureNegativeNumber)
+                {
+                    value = "'" + value;
+                }
+            }
         }
 
         return "\"" + value.Replace("\"", "\"\"") + "\"";

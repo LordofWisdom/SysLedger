@@ -39,7 +39,7 @@ This application uses the following open-source and proprietary redistributable 
 7. **Inno Setup 6** (`6.7.x`)
    - Copyright © Jordan Russell & Martijn Laan
    - License: Inno Setup License (permissive BSD-style free license; `https://jrsoftware.org/files/is/license.txt`)
-   - Usage: Compiles `build/installer.iss` into `SysBrief-v<version>-Setup-win-x64.exe`.
+   - Usage: Compiles `build/installer.iss` into `SysLedger-v<version>-Setup-win-x64.exe`.
 
 ## Test-Only Dependencies (Not Shipped in Distributed Binaries)
 

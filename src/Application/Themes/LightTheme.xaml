@@ -81,7 +81,7 @@
     <SolidColorBrush x:Key="GitHubIconBrush" Color="#0F172A"/>
 
     <!-- Theme-aware Logo Resource -->
-    <BitmapImage x:Key="BrandLogoLightBg" UriSource="pack://application:,,,/SysBrief;component/Resources/logo-ui.png"/>
-    <BitmapImage x:Key="BrandLogoHeader" UriSource="pack://application:,,,/SysBrief;component/Resources/logo-ui-dark.png"/>
+    <BitmapImage x:Key="BrandLogoLightBg" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui.png"/>
+    <BitmapImage x:Key="BrandLogoHeader" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui-dark.png"/>
     <sys:String x:Key="ThemeName">Light</sys:String>
 </ResourceDictionary>

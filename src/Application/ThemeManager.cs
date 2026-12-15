@@ -17,8 +17,8 @@ public enum AppTheme
 /// </summary>
 public static partial class ThemeManager
 {
-    private const string LightUri = "pack://application:,,,/SysBrief;component/Themes/LightTheme.xaml";
-    private const string DarkUri = "pack://application:,,,/SysBrief;component/Themes/DarkTheme.xaml";
+    private const string LightUri = "pack://application:,,,/SysLedger;component/Themes/LightTheme.xaml";
+    private const string DarkUri = "pack://application:,,,/SysLedger;component/Themes/DarkTheme.xaml";
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaUseImmersiveDarkModeLegacy = 19;
 

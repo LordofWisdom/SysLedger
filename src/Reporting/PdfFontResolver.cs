@@ -10,11 +10,11 @@ namespace ITDeviceReporting.Reporting;
 /// </summary>
 internal sealed class PdfFontResolver : IFontResolver
 {
-    public const string SansFamily = "SysBriefSans";
-    public const string MonoFamily = "SysBriefMono";
+    public const string SansFamily = "SysLedgerSans";
+    public const string MonoFamily = "SysLedgerMono";
 
     private static readonly object InitLock = new();
-    private static bool _registered;
+    private static volatile bool _registered;
 
     private readonly ConcurrentDictionary<string, byte[]> _cache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -89,29 +89,68 @@ internal sealed class PdfFontResolver : IFontResolver
             }
         }
 
+        string? localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(localAppData))
+        {
+            string userFonts = Path.Combine(localAppData, "Microsoft", "Windows", "Fonts");
+            if (Directory.Exists(userFonts) && !searchDirs.Contains(userFonts, StringComparer.OrdinalIgnoreCase))
+            {
+                searchDirs.Add(userFonts);
+            }
+        }
+
         foreach (string dir in searchDirs)
         {
             foreach (string fileName in candidates)
             {
                 string full = Path.Combine(dir, fileName);
-                if (File.Exists(full))
+                if (!File.Exists(full)) continue;
+                try
                 {
                     return File.ReadAllBytes(full);
+                }
+                catch
+                {
+                    // Locked or inaccessible font file; continue to next fallback candidate
                 }
             }
         }
 
         // Last-resort recursive scan under Linux/non-standard font roots
+        var enumOpts = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
         foreach (string linuxRoot in new[] { "/usr/share/fonts", "/usr/local/share/fonts" })
         {
             if (!Directory.Exists(linuxRoot)) continue;
             foreach (string fileName in candidates)
             {
-                string? found = Directory.EnumerateFiles(linuxRoot, fileName, SearchOption.AllDirectories).FirstOrDefault();
-                if (!string.IsNullOrWhiteSpace(found))
+                try
                 {
-                    return File.ReadAllBytes(found);
+                    string? found = Directory.EnumerateFiles(linuxRoot, fileName, enumOpts).FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(found))
+                    {
+                        return File.ReadAllBytes(found);
+                    }
                 }
+                catch
+                {
+                    // Continue searching
+                }
+            }
+        }
+
+        // Final fallback: any readable .ttf file in discovered system font directories (minimal Server Core / stripped LTSC)
+        foreach (string dir in searchDirs)
+        {
+            try
+            {
+                foreach (string anyTtf in Directory.EnumerateFiles(dir, "*.ttf", SearchOption.TopDirectoryOnly))
+                {
+                    try { return File.ReadAllBytes(anyTtf); } catch { /* skip locked */ }
+                }
+            }
+            catch
+            {
+                // Ignore inaccessible dir
             }
         }
 

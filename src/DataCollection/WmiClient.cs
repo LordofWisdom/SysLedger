@@ -93,9 +93,11 @@ public sealed class WmiClient
         }
 
         var rows = new List<WmiRow>();
+        bool succeeded = false;
         try
         {
             var scope = new ManagementScope(wmiNamespace);
+            scope.Options.Timeout = TimeSpan.FromSeconds(10);
             var query = new ObjectQuery(wqlQuery);
             var options = new System.Management.EnumerationOptions { ReturnImmediately = true, Rewindable = false, Timeout = TimeSpan.FromSeconds(10) };
             using var searcher = new ManagementObjectSearcher(scope, query, options);
@@ -107,6 +109,7 @@ public sealed class WmiClient
                     rows.Add(new WmiRow(obj));
                 }
             }
+            succeeded = true;
         }
         catch (Exception ex)
         {
@@ -121,7 +124,11 @@ public sealed class WmiClient
             }
         }
 
-        _cache[cacheKey] = rows;
+        if (succeeded)
+        {
+            _cache[cacheKey] = rows;
+        }
+
         return rows;
     }
 
@@ -229,7 +236,8 @@ public static class ElevationHelper
         bool autoRun,
         bool includeInstalledSoftware = false,
         bool? includeDocx = null,
-        bool maskSensitiveData = false)
+        bool maskSensitiveData = false,
+        bool? enableNetworkProbe = null)
     {
         string? exePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
@@ -244,7 +252,8 @@ public static class ElevationHelper
             autoRun,
             includeInstalledSoftware,
             includeDocx,
-            maskSensitiveData);
+            maskSensitiveData,
+            enableNetworkProbe);
 
         var psi = new ProcessStartInfo
         {
@@ -254,13 +263,13 @@ public static class ElevationHelper
             WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppContext.BaseDirectory
         };
 
-        // UseShellExecute=true requires Arguments string; values are strictly whitelisted/quoted.
-        psi.Arguments = string.Join(" ", args.Select(a => a.Contains(' ') ? $"\"{a.Replace("\"", "\\\"")}\"" : a));
+        // UseShellExecute=true requires Arguments string; quote with Win32 CommandLineToArgvW rules (safe for trailing '\').
+        psi.Arguments = string.Join(" ", args.Select(SafeProcessRunner.EscapeWindowsArgument));
 
         try
         {
-            Process.Start(psi);
-            return true;
+            using Process? started = Process.Start(psi);
+            return started is not null;
         }
         catch
         {

@@ -7,6 +7,7 @@ using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.DataCollection;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Reporting;
+using ITDeviceReporting.Security;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
 
@@ -27,6 +28,9 @@ public partial class ReportCenterView : UserControl, IDisposable
     private Task? _webViewInitTask;
     private double _zoomFactor = 1.0;
     private bool _isActive;
+    private bool _disposed;
+    private int _previewLoadSeq;
+    private bool _isBulkDeleting;
 
     public int ArchiveCount => _vm.Count;
     public event Action<int>? ArchiveCountChanged;
@@ -207,7 +211,6 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         int visibleTotal = _currentItems.Count;
         int visibleChecked = _currentItems.Count(i => i.IsChecked);
-        int totalChecked = _checkedReportIds.Count;
 
         if (visibleTotal == 0 || visibleChecked == 0)
         {
@@ -225,22 +228,23 @@ public partial class ReportCenterView : UserControl, IDisposable
             ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
         }
 
-        BadgeSelectedCount.Visibility = totalChecked > 0 ? Visibility.Visible : Visibility.Collapsed;
-        TxtSelectedCount.Text = _loc.Format("center.bulk.selectedCount", totalChecked);
-        BtnBulkDelete.IsEnabled = totalChecked > 0;
+        BadgeSelectedCount.Visibility = visibleChecked > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TxtSelectedCount.Text = _loc.Format("center.bulk.selectedCount", visibleChecked);
+        BtnBulkDelete.IsEnabled = visibleChecked > 0 && !_isBulkDeleting;
     }
 
     private async void OnBulkDelete(object sender, RoutedEventArgs e)
     {
-        if (_loc is null || _checkedReportIds.Count == 0) return;
+        if (_loc is null || _isBulkDeleting) return;
 
-        List<ReportArchiveEntry> targets = _vm.AllEntries
-            .Where(r => _checkedReportIds.Contains(r.Id))
+        // Restrict bulk deletion strictly to currently visible checked items so filtered-out reports are never deleted unexpectedly
+        List<ReportArchiveEntry> targets = _currentItems
+            .Where(i => i.IsChecked)
+            .Select(i => i.Entry)
             .ToList();
 
         if (targets.Count == 0)
         {
-            _checkedReportIds.Clear();
             UpdateBulkSelectionState();
             return;
         }
@@ -256,23 +260,24 @@ public partial class ReportCenterView : UserControl, IDisposable
             ? _loc.Format("center.bulk.deleteAllConfirmMsg", targets.Count, sampleList)
             : _loc.Format("center.bulk.deleteConfirmMsg", targets.Count, sampleList);
 
-        // Default to 'No' so accidental Enter key never deletes reports
-        MessageBoxResult confirm = MessageBox.Show(
-            msg,
-            _loc.Get("center.bulk.deleteConfirmTitle"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No);
+        // Default to 'No' so accidental Enter key never deletes reports; attach owner window to prevent re-entrancy
+        Window? owner = Window.GetWindow(this);
+        MessageBoxResult confirm = owner is not null
+            ? MessageBox.Show(owner, msg, _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+            : MessageBox.Show(msg, _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
 
         if (confirm != MessageBoxResult.Yes) return;
 
+        _isBulkDeleting = true;
+        BtnBulkDelete.IsEnabled = false;
+        ListArchiveReports.IsEnabled = false;
         ReleasePreviewFileLock();
         await Task.Delay(120);
 
         try
         {
             (int deletedCount, int notFoundCount) = _vm.DeleteBatch(_outputDirectory, targets.Select(t => t.Id));
-            _checkedReportIds.Clear();
+            foreach (ReportArchiveEntry t in targets) _checkedReportIds.Remove(t.Id);
             _selectedArchiveEntry = null;
             RefreshArchiveList();
             await LoadSelectedPreviewAsync();
@@ -291,10 +296,18 @@ public partial class ReportCenterView : UserControl, IDisposable
             App.Logger.Error("ReportCenter", "Failed to bulk delete archived reports.", ex);
             MessageBox.Show(_loc.Get("center.bulk.deleteFailed"), _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+        finally
+        {
+            _isBulkDeleting = false;
+            ListArchiveReports.IsEnabled = true;
+            UpdateBulkSelectionState();
+        }
     }
 
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         try { PreviewWebView.Dispose(); } catch { /* ignore */ }
         GC.SuppressFinalize(this);
     }
@@ -472,33 +485,65 @@ public partial class ReportCenterView : UserControl, IDisposable
                 env = await CoreWebView2Environment.CreateAsync(null, fallbackDir);
                 await PreviewWebView.EnsureCoreWebView2Async(env);
             }
-            if (PreviewWebView.CoreWebView2 is not null)
+            if (!_disposed && PreviewWebView.CoreWebView2 is not null)
             {
                 CoreWebView2 core = PreviewWebView.CoreWebView2;
-                core.Settings.AreDefaultContextMenusEnabled = true;
+                core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
+                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+                core.Settings.IsWebMessageEnabled = false;
+                core.Settings.AreHostObjectsAllowed = false;
+                core.Settings.IsGeneralAutofillEnabled = false;
+                core.Settings.IsPasswordAutosaveEnabled = false;
 
-                // Hardened preview guard: allow ONLY about:blank and the exact validated local report file URI
+                // Hardened preview guard: allow ONLY about:blank and exact validated local report file URI (or #fragment on it)
+                bool IsAllowedPreviewUri(string uri)
+                {
+                    if (string.IsNullOrWhiteSpace(uri)) return false;
+                    if (uri.Equals("about:blank", StringComparison.OrdinalIgnoreCase)) return true;
+                    if (string.IsNullOrWhiteSpace(_allowedPreviewUri)) return false;
+                    if (uri.Equals(_allowedPreviewUri, StringComparison.OrdinalIgnoreCase)) return true;
+                    return uri.StartsWith(_allowedPreviewUri + "#", StringComparison.OrdinalIgnoreCase);
+                }
+
                 core.NavigationStarting += (_, navArgs) =>
                 {
-                    string uri = navArgs.Uri ?? string.Empty;
-                    bool allowed = uri.Equals("about:blank", StringComparison.OrdinalIgnoreCase) ||
-                                   (!string.IsNullOrWhiteSpace(_allowedPreviewUri) &&
-                                    uri.StartsWith(_allowedPreviewUri, StringComparison.OrdinalIgnoreCase));
-                    if (!allowed)
+                    if (!IsAllowedPreviewUri(navArgs.Uri ?? string.Empty))
                     {
                         navArgs.Cancel = true;
                     }
                 };
+                core.FrameNavigationStarting += (_, frameArgs) => frameArgs.Cancel = true;
                 core.NewWindowRequested += (_, winArgs) => winArgs.Handled = true;
+                core.DownloadStarting += (_, dlArgs) => dlArgs.Cancel = true;
+                core.PermissionRequested += (_, permArgs) => permArgs.State = CoreWebView2PermissionState.Deny;
+
+                // Block all outbound network / external subresource requests (fetch, img, iframe, UNC file://) inside local preview
+                core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+                core.WebResourceRequested += (_, reqArgs) =>
+                {
+                    string reqUri = reqArgs.Request.Uri ?? string.Empty;
+                    bool safeInlineData = reqUri.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase);
+                    bool safeBrowserInternal = reqUri.StartsWith("edge://", StringComparison.OrdinalIgnoreCase) ||
+                                               reqUri.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase);
+                    if (!IsAllowedPreviewUri(reqUri) && !safeInlineData && !safeBrowserInternal)
+                    {
+                        reqArgs.Response = core.Environment.CreateWebResourceResponse(null, 403, "Blocked", string.Empty);
+                    }
+                };
+
                 core.NavigationCompleted += (_, _) =>
                 {
-                    Dispatcher.Invoke(() => TxtPreviewLoading.Visibility = Visibility.Collapsed);
+                    if (_disposed) return;
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (!_disposed) TxtPreviewLoading.Visibility = Visibility.Collapsed;
+                    });
                 };
             }
 
-            _webViewInitialized = true;
+            _webViewInitialized = !_disposed;
         }
         catch (Exception ex)
         {
@@ -511,7 +556,9 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     private async Task LoadSelectedPreviewAsync()
     {
-        if (_loc is null) return;
+        if (_disposed || _loc is null) return;
+        int seq = ++_previewLoadSeq;
+
         if (_selectedArchiveEntry is null)
         {
             ShowPreviewFallback(_loc.Get("center.preview.placeholder"));
@@ -521,8 +568,9 @@ public partial class ReportCenterView : UserControl, IDisposable
         string? pdfPath = _selectedArchiveEntry.PdfPath;
         string? htmlPath = _selectedArchiveEntry.HtmlPath;
 
-        bool pdfExists = !string.IsNullOrWhiteSpace(pdfPath) && PdfReportGenerator.IsValidPdfFile(pdfPath);
-        bool htmlExists = !string.IsNullOrWhiteSpace(htmlPath) && File.Exists(htmlPath);
+        bool pdfExists = PathSecurity.IsAllowedReportFilePath(_outputDirectory, pdfPath, ".pdf") &&
+                         PdfReportGenerator.IsValidPdfFile(pdfPath!);
+        bool htmlExists = PathSecurity.IsAllowedReportFilePath(_outputDirectory, htmlPath, ".html");
 
         string? targetPath = _previewPreferPdf
             ? (pdfExists ? pdfPath : (htmlExists ? htmlPath : null))
@@ -536,6 +584,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         TxtPreviewLoading.Visibility = Visibility.Visible;
         await EnsureWebViewInitializedAsync();
+        if (_disposed || !_isActive || seq != _previewLoadSeq) return;
         if (_webViewFailed || !_webViewInitialized || PreviewWebView.CoreWebView2 is null)
         {
             TxtPreviewLoading.Visibility = Visibility.Collapsed;
@@ -625,62 +674,78 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     private void OnCenterOpenPdf(object sender, RoutedEventArgs e)
     {
-        if (!TryOpenFileWithWarn(_selectedArchiveEntry?.PdfPath)) RefreshArchiveList();
+        if (!TryOpenFileWithWarn(_selectedArchiveEntry?.PdfPath, ".pdf")) RefreshArchiveList();
     }
 
     private void OnCenterOpenHtml(object sender, RoutedEventArgs e)
     {
-        if (!TryOpenFileWithWarn(_selectedArchiveEntry?.HtmlPath)) RefreshArchiveList();
+        if (!TryOpenFileWithWarn(_selectedArchiveEntry?.HtmlPath, ".html")) RefreshArchiveList();
     }
 
     private void OnCenterOpenFolder(object sender, RoutedEventArgs e)
     {
         if (_selectedArchiveEntry is null) return;
-        string? fileToSelect = File.Exists(_selectedArchiveEntry.PdfPath) ? _selectedArchiveEntry.PdfPath
-            : File.Exists(_selectedArchiveEntry.HtmlPath) ? _selectedArchiveEntry.HtmlPath
-            : null;
+        string? fileToSelect = PathSecurity.IsAllowedReportFilePath(_outputDirectory, _selectedArchiveEntry.PdfPath, ".pdf")
+            ? _selectedArchiveEntry.PdfPath
+            : PathSecurity.IsAllowedReportFilePath(_outputDirectory, _selectedArchiveEntry.HtmlPath, ".html")
+                ? _selectedArchiveEntry.HtmlPath
+                : null;
 
         if (!string.IsNullOrWhiteSpace(fileToSelect))
         {
             try
             {
-                Process.Start(new ProcessStartInfo
+                string explorerExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                var psi = new ProcessStartInfo
                 {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{fileToSelect}\"",
-                    UseShellExecute = true
-                });
+                    FileName = File.Exists(explorerExe) ? explorerExe : "explorer.exe",
+                    UseShellExecute = false
+                };
+                psi.ArgumentList.Add("/select," + Path.GetFullPath(fileToSelect));
+                using Process? p = Process.Start(psi);
                 return;
             }
             catch
             {
-                // Fall back to directory open
+                // Fall back to opening validated archive root below
             }
         }
 
-        string dir = Directory.Exists(_selectedArchiveEntry.OutputDirectory) ? _selectedArchiveEntry.OutputDirectory : _outputDirectory;
-        if (Directory.Exists(dir))
+        if (Directory.Exists(_outputDirectory) && !PathSecurity.HasReparsePointInChain(_outputDirectory))
         {
-            try { Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true }); } catch { /* ignore */ }
+            try
+            {
+                using Process? p = Process.Start(new ProcessStartInfo { FileName = _outputDirectory, UseShellExecute = true });
+            }
+            catch { /* ignore */ }
         }
     }
 
     private async void OnCenterRename(object sender, RoutedEventArgs e)
     {
         if (_selectedArchiveEntry is null || _loc is null) return;
+        string idToRename = _selectedArchiveEntry.Id;
         var dlg = new RenameReportDialog(_loc, _selectedArchiveEntry.DisplayName)
         {
             Owner = Window.GetWindow(this)
         };
         if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.NewDisplayName)) return;
 
+        string newName = dlg.NewDisplayName;
         ReleasePreviewFileLock();
         await Task.Delay(120);
 
         try
         {
-            ReportArchiveEntry? updated = _vm.Rename(_outputDirectory, _selectedArchiveEntry.Id, dlg.NewDisplayName);
-            RefreshArchiveList(updated?.Id);
+            ReportArchiveEntry? updated = _vm.Rename(_outputDirectory, idToRename, newName);
+            if (updated is null)
+            {
+                MessageBox.Show(_loc.Get("settings.invalidPath"), _loc.Get("center.renameTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                await LoadSelectedPreviewAsync();
+                return;
+            }
+
+            RefreshArchiveList(updated.Id);
             await LoadSelectedPreviewAsync();
         }
         catch (Exception ex)
@@ -750,9 +815,10 @@ public partial class ReportCenterView : UserControl, IDisposable
         }
     }
 
-    private bool TryOpenFileWithWarn(string? path)
+    private bool TryOpenFileWithWarn(string? path, string expectedExtension)
     {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        // Enforce strict archive root containment + allowed extension before ShellExecute (prevents tampered index RCE when elevated)
+        if (!PathSecurity.IsAllowedReportFilePath(_outputDirectory, path, expectedExtension))
         {
             if (_loc is not null)
             {
@@ -763,7 +829,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+            using Process? p = Process.Start(new ProcessStartInfo { FileName = Path.GetFullPath(path!), UseShellExecute = true });
         }
         catch (Exception ex)
         {

@@ -19,6 +19,7 @@ public partial class SettingsWindow : Window
     public bool IncludeInstalledSoftware { get; private set; }
     public bool MaskSensitiveData { get; private set; }
     public bool CheckUpdatesOnStartup { get; private set; }
+    public bool EnableNetworkProbe { get; private set; }
 
     public SettingsWindow(
         ILocalizer localizer,
@@ -27,7 +28,8 @@ public partial class SettingsWindow : Window
         bool includeDocx,
         bool includeInstalledSoftware,
         bool maskSensitiveData = false,
-        bool checkUpdatesOnStartup = true)
+        bool checkUpdatesOnStartup = true,
+        bool enableNetworkProbe = false)
     {
         _loc = localizer;
         SelectedOutputDirectory = currentOutputDirectory;
@@ -36,8 +38,11 @@ public partial class SettingsWindow : Window
         IncludeInstalledSoftware = includeInstalledSoftware;
         MaskSensitiveData = maskSensitiveData;
         CheckUpdatesOnStartup = checkUpdatesOnStartup;
+        EnableNetworkProbe = enableNetworkProbe;
 
         InitializeComponent();
+        Rect workArea = SystemParameters.WorkArea;
+        if (workArea.Height > 0 && Height > workArea.Height - 24) Height = Math.Max(MinHeight, workArea.Height - 24);
         ThemeManager.AttachTitleBarTheme(this);
 
         Title = _loc.Get("settings.title");
@@ -68,6 +73,8 @@ public partial class SettingsWindow : Window
         TxtUpdateSection.Text = _loc.Get("settings.updateSection");
         TxtUpdateTitle.Text = _loc.Get("settings.checkUpdatesTitle");
         TxtUpdateDesc.Text = _loc.Get("settings.checkUpdatesDesc");
+        TxtNetProbeTitle.Text = _loc.Get("settings.netProbeTitle");
+        TxtNetProbeDesc.Text = _loc.Get("settings.netProbeDesc");
 
         BtnSave.Content = _loc.Get("settings.save");
         BtnClose.Content = _loc.Get("settings.close");
@@ -80,6 +87,7 @@ public partial class SettingsWindow : Window
         ChkIncludeSoftware.IsChecked = includeInstalledSoftware;
         ChkMaskSensitive.IsChecked = maskSensitiveData;
         ChkCheckUpdates.IsChecked = checkUpdatesOnStartup;
+        ChkEnableNetworkProbe.IsChecked = enableNetworkProbe;
 
         RefreshFolderStatusBadge();
     }
@@ -94,9 +102,22 @@ public partial class SettingsWindow : Window
     private void RefreshFolderStatusBadge()
     {
         string raw = (TxtFolder.Text ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(raw) || raw.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || raw.Contains("..", StringComparison.Ordinal))
+        bool hasUnsafePathChars = raw.IndexOfAny(Path.GetInvalidPathChars()) >= 0 ||
+                                  raw.IndexOfAny(['*', '?', '<', '>', '|', '"']) >= 0;
+        bool hasTraversalSegment = raw.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries)
+            .Any(seg => seg.Equals("..", StringComparison.Ordinal));
+
+        if (string.IsNullOrWhiteSpace(raw) || hasUnsafePathChars || hasTraversalSegment)
         {
             SetFolderBadge("BadgeRedBgBrush", "BadgeRedFgBrush", _loc.Get("settings.folderStatus.invalid"));
+            BtnOpenCurrentFolder.IsEnabled = false;
+            return;
+        }
+
+        // Avoid blocking UI thread with synchronous SMB timeouts while typing incomplete UNC paths (\\server\share)
+        if (raw.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            SetFolderBadge("BadgeAmberBgBrush", "BadgeAmberFgBrush", _loc.Get("settings.folderStatus.willCreate"));
             BtnOpenCurrentFolder.IsEnabled = false;
             return;
         }
@@ -211,6 +232,7 @@ public partial class SettingsWindow : Window
             IncludeInstalledSoftware = ChkIncludeSoftware.IsChecked == true;
             MaskSensitiveData = ChkMaskSensitive.IsChecked == true;
             CheckUpdatesOnStartup = ChkCheckUpdates.IsChecked == true;
+            EnableNetworkProbe = ChkEnableNetworkProbe.IsChecked == true;
 
             DialogResult = true;
             Close();

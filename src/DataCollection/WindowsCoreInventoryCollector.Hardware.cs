@@ -103,25 +103,22 @@ public sealed partial class WindowsCoreInventoryCollector
             return result;
         }
 
+        ProcessRunResult run = SafeProcessRunner.TryRunProtectedExecutable(
+            exe,
+            [
+                "--query-gpu=name,memory.total,memory.used,temperature.gpu,utilization.gpu,driver_version",
+                "--format=csv,noheader,nounits"
+            ],
+            timeoutMs: 3000);
+
+        if (!run.Succeeded || string.IsNullOrWhiteSpace(run.StdOut))
+        {
+            return result;
+        }
+
         try
         {
-            var psi = new ProcessStartInfo
-            {
-                FileName = exe,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            psi.ArgumentList.Add("--query-gpu=name,memory.total,memory.used,temperature.gpu,utilization.gpu,driver_version");
-            psi.ArgumentList.Add("--format=csv,noheader,nounits");
-
-            using Process? p = Process.Start(psi);
-            if (p is null) return result;
-            string output = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(3000);
-
-            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string line in run.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
                 string[] parts = line.Split(',').Select(s => s.Trim()).ToArray();
                 if (parts.Length >= 6 && !string.IsNullOrWhiteSpace(parts[0]))
@@ -213,7 +210,7 @@ public sealed partial class WindowsCoreInventoryCollector
         }
 
         object? mem = sk.GetValue("HardwareInformation.MemorySize");
-        if (mem is int mi && mi > 0) return mi;
+        if (mem is int mi && mi != 0) return unchecked((uint)mi);
         if (mem is byte[] bytes)
         {
             if (bytes.Length >= 8) return (long)BitConverter.ToUInt64(bytes, 0);

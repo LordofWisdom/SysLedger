@@ -61,7 +61,11 @@ public sealed class DocxReportGenerator : IReportGenerator
         body.AppendLine(MakeParagraph(loc.Get("common.readOnlyNotice"), "1D4ED8", 18));
 
         // 1. Standard Inventory Groups (plus System UUID & Platform in Device group)
-        var fieldLookup = report.Core.StandardFields.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        var fieldLookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, string> kv in report.Core.StandardFields)
+        {
+            fieldLookup[kv.Key] = kv.Value;
+        }
         foreach (KeyValuePair<string, List<string>> group in report.Core.FieldGroups)
         {
             body.AppendLine(MakeHeading(group.Key, "22", "1E3A5F"));
@@ -96,8 +100,8 @@ public sealed class DocxReportGenerator : IReportGenerator
             for (int i = 0; i < report.Core.PhysicalDisks.Count; i++)
             {
                 PhysicalDiskInfo d = report.Core.PhysicalDisks[i];
-                DiskHealthTelemetry? dt = report.Telemetry?.DiskHealth.FirstOrDefault(x => x.Model.Equals(d.Model, StringComparison.OrdinalIgnoreCase))
-                    ?? (report.Telemetry is not null && i < report.Telemetry.DiskHealth.Count ? report.Telemetry.DiskHealth[i] : null);
+                DiskHealthTelemetry? dt = (report.Telemetry is not null && i < report.Telemetry.DiskHealth.Count ? report.Telemetry.DiskHealth[i] : null)
+                    ?? report.Telemetry?.DiskHealth.FirstOrDefault(x => x.Model.Equals(d.Model, StringComparison.OrdinalIgnoreCase));
                 string smart = dt is not null && !string.IsNullOrWhiteSpace(dt.SmartStatusText)
                     ? dt.SmartStatusText
                     : loc.Get("common.smartUnavailable");
@@ -168,7 +172,12 @@ public sealed class DocxReportGenerator : IReportGenerator
             // 4. Health Score
             if (report.Health is not null)
             {
-                body.AppendLine(MakeHeading($"{loc.Get("health.overallScore")}: {report.Health.OverallScore} / 100 ({report.Health.ScoreBandLabel})", "22", "1E3A5F"));
+                bool insufficient = !report.Health.HasMeasuredScore ||
+                    report.Health.StatusCategoryKey.Equals("insufficient", StringComparison.OrdinalIgnoreCase);
+                string scoreHeading = insufficient
+                    ? $"{loc.Get("health.overallScore")}: — ({report.Health.StatusCategoryLabel})"
+                    : $"{loc.Get("health.overallScore")}: {report.Health.OverallScore} / 100 ({report.Health.ScoreBandLabel})";
+                body.AppendLine(MakeHeading(scoreHeading, "22", "1E3A5F"));
                 var catRows = report.Health.Categories.Select(c => new[] { c.DisplayName, c.Weight.ToString(CultureInfo.InvariantCulture), c.Summary }).ToList();
                 body.AppendLine(MakeTable([loc.Get("health.categoryScores"), loc.Get("health.weight"), loc.Get("health.score")], catRows));
 
@@ -261,7 +270,13 @@ public sealed class DocxReportGenerator : IReportGenerator
     private static string MakeTable(string[] headers, List<string[]> rows)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("<w:tbl><w:tblPr><w:tblW w:w=\"9746\" w:type=\"dxa\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:left w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:right w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:color=\"E2E8F0\"/><w:insideV w:val=\"single\" w:sz=\"4\" w:color=\"E2E8F0\"/></w:tblBorders></w:tblPr>");
+        sb.Append("<w:tbl><w:tblPr><w:tblW w:w=\"9746\" w:type=\"dxa\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:left w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:right w:val=\"single\" w:sz=\"4\" w:color=\"CBD5E1\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:color=\"E2E8F0\"/><w:insideV w:val=\"single\" w:sz=\"4\" w:color=\"E2E8F0\"/></w:tblBorders></w:tblPr><w:tblGrid>");
+        int colW = headers.Length > 0 ? Math.Max(800, 9746 / headers.Length) : 9746;
+        for (int c = 0; c < headers.Length; c++)
+        {
+            sb.Append($"<w:gridCol w:w=\"{colW}\"/>");
+        }
+        sb.AppendLine("</w:tblGrid>");
 
         // Header row
         sb.Append("<w:tr>");

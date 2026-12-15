@@ -395,7 +395,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                             InstallerType = isMsi ? "MSI" : "EXE"
                         };
 
-                        // Deduplicate by exact Name+Version, and merge incomplete duplicates sharing the exact same Name
+                        // Deduplicate by exact Name+Version, and merge incomplete duplicates sharing the exact same Name in either order
                         string key = string.IsNullOrEmpty(version) ? name : $"{name}|{version}";
                         if (!byName.TryGetValue(key, out InstalledSoftwareInfo? existing))
                         {
@@ -403,9 +403,25 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                             {
                                 byName.Remove(name);
                                 MergeSoftwareMetadata(candidate, versionless);
+                                byName[key] = candidate;
                             }
-
-                            byName[key] = candidate;
+                            else if (string.IsNullOrEmpty(version))
+                            {
+                                InstalledSoftwareInfo? versionedMatch = byName.Values.FirstOrDefault(v =>
+                                    v.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(v.Version));
+                                if (versionedMatch is not null)
+                                {
+                                    MergeSoftwareMetadata(versionedMatch, candidate);
+                                }
+                                else
+                                {
+                                    byName[key] = candidate;
+                                }
+                            }
+                            else
+                            {
+                                byName[key] = candidate;
+                            }
                         }
                         else
                         {
@@ -427,8 +443,8 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
         const string uninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
         ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry64, uninstallPath, "System", "64-bit");
         ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry32, uninstallPath, "System", "32-bit");
+        // HKCU\SOFTWARE\...\Uninstall is shared between 64-bit and 32-bit views on Windows; scan once to avoid mislabeling 64-bit user apps as 32-bit.
         ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry64, uninstallPath, "User", string.Empty);
-        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry32, uninstallPath, "User", "32-bit");
 
         data.InstalledSoftware = byName.Values
             .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)

@@ -106,6 +106,14 @@ public static class Win32HardwareNative
         public int dmPelsHeight;
         public int dmDisplayFlags;
         public int dmDisplayFrequency;
+        public int dmICMMethod;
+        public int dmICMIntent;
+        public int dmMediaType;
+        public int dmDitherType;
+        public int dmReserved1;
+        public int dmReserved2;
+        public int dmPanningWidth;
+        public int dmPanningHeight;
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -192,14 +200,31 @@ public static class Win32HardwareNative
             string ancestorBus = string.Empty;
             string ancestorFriendly = string.Empty;
 
-            // Walk up to 3 levels to find the physical USB/Bluetooth/HID parent device (stopping at hubs/controllers)
-            string currentAncestorId = parentId;
+            // Only walk up to parent hardware device when the current node is a child interface (HID\, USB\...&MI_..., etc.).
+            // Never climb out of a physical Bluetooth device (BTHENUM\DEV_, BTHLE\DEV_) into the host USB Bluetooth radio,
+            // nor out of a non-composite physical USB device into an external USB hub.
+            bool alreadyPhysicalEndpoint =
+                deviceId.StartsWith("BTHENUM\\DEV_", StringComparison.OrdinalIgnoreCase) ||
+                deviceId.StartsWith("BTHLE\\DEV_", StringComparison.OrdinalIgnoreCase) ||
+                (deviceId.StartsWith("USB\\VID_", StringComparison.OrdinalIgnoreCase) &&
+                 !deviceId.Contains("&MI_", StringComparison.OrdinalIgnoreCase));
+
+            string currentAncestorId = alreadyPhysicalEndpoint ? string.Empty : parentId;
             for (int depth = 0; depth < 3 && !string.IsNullOrWhiteSpace(currentAncestorId); depth++)
             {
                 if (IsStopAncestor(currentAncestorId)) break;
                 if (CM_Locate_DevNodeW(out uint pInst, currentAncestorId, CmLocateDevNodeNormal) != CrSuccess) break;
 
                 string pDesc = ReadDevNodeString(pInst, DevpkeyDeviceDesc);
+                // Stop if we reached an external/generic USB hub or Bluetooth radio enumerator
+                if (pDesc.Contains("USB Hub", StringComparison.OrdinalIgnoreCase) ||
+                    pDesc.Contains("Generic SuperSpeed", StringComparison.OrdinalIgnoreCase) ||
+                    pDesc.Contains("Bluetooth Enumerator", StringComparison.OrdinalIgnoreCase) ||
+                    pDesc.Contains("Bluetooth Adapter", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+
                 string pBus = ReadDevNodeString(pInst, DevpkeyBusReportedDeviceDesc);
                 string pFriendly = ReadDevNodeString(pInst, DevpkeyFriendlyName);
 
@@ -271,6 +296,7 @@ public static class Win32HardwareNative
         return instanceId.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase) ||
                instanceId.StartsWith("HTREE\\", StringComparison.OrdinalIgnoreCase) ||
                instanceId.StartsWith("ROOT\\", StringComparison.OrdinalIgnoreCase) ||
+               instanceId.StartsWith("BTH\\MS_BTHBRB", StringComparison.OrdinalIgnoreCase) ||
                instanceId.Contains("ROOT_HUB", StringComparison.OrdinalIgnoreCase) ||
                instanceId.StartsWith("USB\\VID_0000", StringComparison.OrdinalIgnoreCase);
     }

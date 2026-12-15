@@ -125,25 +125,37 @@ public sealed class HealthEvaluator
             }
         }
 
-        int overall = totalWeight > 0 ? (int)Math.Round(weightedSum / totalWeight) : 100;
+        result.HasMeasuredScore = totalWeight > 0;
+        int overall = totalWeight > 0 ? (int)Math.Round(weightedSum / totalWeight) : 0;
 
         // Critical finding caps
         int critCount = result.CriticalCount;
-        if (critCount >= 2 && overall > 39)
+        if (totalWeight > 0)
         {
-            overall = 39;
-            factors.Add(loc.Format("factor.critCapTwo", critCount));
-        }
-        else if (critCount == 1 && overall > 59)
-        {
-            overall = 59;
-            factors.Add(loc.Get("factor.critCapOne"));
+            if (critCount >= 2 && overall > 39)
+            {
+                overall = 39;
+                factors.Add(loc.Format("factor.critCapTwo", critCount));
+            }
+            else if (critCount == 1 && overall > 59)
+            {
+                overall = 59;
+                factors.Add(loc.Get("factor.critCapOne"));
+            }
         }
 
         result.OverallScore = Math.Clamp(overall, 0, 100);
-        (result.ScoreBandKey, result.ScoreBandLabel) = ResolveScoreBand(result.OverallScore, loc);
         PopulateDataCoverage(core, telemetry, isAdministrator, loc, result);
         (result.StatusCategoryKey, result.StatusCategoryLabel) = ResolveStatusCategory(result, totalWeight, loc);
+        if (!result.HasMeasuredScore || result.StatusCategoryKey.Equals("insufficient", StringComparison.OrdinalIgnoreCase))
+        {
+            result.ScoreBandKey = "insufficient";
+            result.ScoreBandLabel = result.StatusCategoryLabel;
+        }
+        else
+        {
+            (result.ScoreBandKey, result.ScoreBandLabel) = ResolveScoreBand(result.OverallScore, loc);
+        }
         return result;
     }
 
@@ -397,6 +409,23 @@ public sealed class HealthEvaluator
         List<HealthFinding> findings,
         List<string> factors)
     {
+        bool measuredAny =
+            tel.PendingReboot ||
+            core.Uptime.HasValue ||
+            tel.KernelPowerOrBugCheckCount.HasValue ||
+            tel.WheaErrorEventCount.HasValue ||
+            tel.ServiceCrashEventCount.HasValue ||
+            tel.CriticalServices.Count > 0 ||
+            core.Security.LicenseStatusCode.HasValue ||
+            tel.CrashDumps.Last30DaysDumpCount > 0 ||
+            tel.LastHotFixDate.HasValue ||
+            tel.WindowsUpdateStatus.LastSuccessfulUpdateDate.HasValue;
+
+        if (!measuredAny)
+        {
+            return null;
+        }
+
         int score = 100;
 
         if (tel.PendingReboot)

@@ -2,43 +2,43 @@
 
 ## Design Security Model
 
-**SysBrief** is engineered as a local, read-only Windows diagnostics and reporting tool.
+**SysLedger** *(formerly previewed as SysBrief)* is engineered as a local, strictly **read-only**, offline-first Windows diagnostics and IT inventory reporting tool.
 
-### Implemented Controls
+### Implemented Controls (`v0.9.3`)
 
-1. **Read-Only Local Data Collection & Offline Default**
-   - Uses read-only WMI/CIM, Win32 (`CfgMgr32`, `User32`, `Shell32`, `Propsys`), Registry, Event Log (`EventLogReader`), and strictly offline Windows Update Agent (`Online = false`) APIs.
-   - Makes zero system modifications. Normal report collection and PDF generation perform **zero** outbound network requests.
+1. **Read-Only Local Data Collection & Strictly Offline Default**
+   - Uses read-only WMI/CIM, Win32 (`CfgMgr32`, `User32`, `Shell32`, `Propsys`), Registry, Event Log (`EventLogReader`), and strictly offline Windows Update Agent (`Online = false`, timeout-guarded, COM-released) APIs.
+   - Makes zero system, registry, or service modifications.
+   - **Zero outbound network calls by default during reporting:** Local LAN connectivity probing (Gateway ICMP ping + DNS TCP 53) in Advanced mode is **disabled by default** (`EnableNetworkProbe = false`) and runs **only** when explicitly enabled via Settings or `--net-probe` CLI (with strict `CancellationTokenSource` cancellation and transparent status reporting in HTML/PDF).
    - Crash dump inspection (`C:\Windows\Minidump`, `C:\Windows\MEMORY.DMP`) reads file metadata locally only and **never** transmits dump files externally.
 2. **Privacy-Preserving Single-Shot Startup Version Check**
-   - When enabled in Settings (disabled automatically in `--silent` CLI mode), `UpdateCheckService` performs at most **one** HTTPS `GET` request per launch to the hardcoded endpoint `https://api.github.com/repos/LordofWisdom/SysBrief/releases/latest`.
-   - Enforces full TLS certificate validation, disables auto-redirects, caps response size to 256 KB, enforces a 5-second timeout, and sends only a minimal static `User-Agent` with zero device, OS, hardware, or user telemetry.
-   - **No automatic execution of unsigned binaries:** Without an independent Authenticode code-signing certificate chain, the update dialog intentionally directs the user to the official pinned GitHub Release page (`ExternalLinkGuard`) to review release notes and verify `SHA256SUMS.txt` manually.
+   - When enabled in Settings (automatically disabled in `--silent` CLI mode), `UpdateCheckService` performs at most **one** HTTPS `GET` request per session to the hardcoded endpoint `https://api.github.com/repos/LordofWisdom/SysLedger/releases/latest`.
+   - Enforces full TLS certificate validation, disables auto-redirects and cookies, caps response size to 256 KB, enforces a 5-second timeout, and sends only a static `User-Agent` with zero device, OS, hardware, or user telemetry.
+   - **No automatic execution of unsigned binaries:** Without an independent Authenticode signing chain, the update dialog directs users to the pinned GitHub Release page (`ExternalLinkGuard`) to inspect release notes and verify `SHA256SUMS.txt` manually.
 3. **Browser-Independent Native PDF Generation**
    - `PdfReportGenerator` renders A4 PDFs directly in-process via MIT-licensed `PDFsharp 6.2.4` and local TrueType system fonts — zero external browser execution, zero temporary browser profiles, and zero `--no-sandbox` exposure.
-4. **Least-Privilege Startup & Installer**
-   - Application manifest requests `asInvoker` (no UAC elevation at startup).
-   - `SysBrief-v0.9.2-Setup-win-x64.exe` uses `PrivilegesRequired=lowest` with `PrivilegesRequiredOverridesAllowed=dialog`, preserving `%LocalAppData%\ITDeviceReporting` and user report archives across upgrades and uninstallation.
-   - Optional UAC relaunch uses strictly whitelisted arguments via `CommandLineGuard`.
-5. **Path Traversal, Symlink/Junction, Protected Binary & Archive Concurrency Protection**
-   - `PathSecurity` validates output directories, blocks path traversal (`..`), rejects reserved Windows device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`), verifies write access, and performs atomic temporary-file moves.
-   - `PathSecurity.HasReparsePointInChain` and `IsPathSafelyInsideRoot` block NTFS symlinks and junctions during single and batch archive rename/delete/export operations.
-   - `PathSecurity.IsTrustedProtectedExecutable` ensures helper binaries (`nvidia-smi.exe`, `dsregcmd.exe`) are executed exclusively from protected `System32` / `Program Files` paths without reparse points.
-   - `ReportArchiveService` synchronizes `Reports_Index.json` modifications across processes using a named `Mutex`.
-6. **Output Encoding, Strict CSP & WebView2 Preview Isolation**
-   - `SafeTextEncoder.HtmlEncode` escapes all dynamic values before HTML rendering; generated HTML includes strict `Content-Security-Policy` (`default-src 'none'; img-src data:; ...`, zero scripts in One-Page Summary).
-   - `SafeTextEncoder.CsvEscape` neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`).
-   - Optional `--mask` mode (`SensitiveDataMasker`) redacts serial numbers, UUID, MAC, IP addresses, and usernames for shareable reports.
-   - Embedded WebView2 preview restricts `NavigationStarting` strictly to `about:blank` and the exact validated local report `file:///` URI, blocks `NewWindowRequested`, disables DevTools, and isolates user-data profiles by elevation context (`WebView2-User` vs `WebView2-Admin`).
+4. **Least-Privilege Startup, Safe Process Runner & Hardened UAC Relaunch**
+   - Application manifest requests `asInvoker` (no UAC elevation on startup); `SysLedger-v0.9.3-Setup-win-x64.exe` defaults to per-user least-privilege (`PrivilegesRequired=lowest`).
+   - Helper executables (`nvidia-smi.exe`, `dsregcmd.exe`) are executed exclusively through `SafeProcessRunner`, which enforces protected `System32` / `Program Files` path validation (`PathSecurity.IsTrustedProtectedExecutable`), asynchronous stdout/stderr draining prior to `WaitForExit`, and process-tree termination on timeout.
+   - Optional UAC elevation arguments are whitelisted by `CommandLineGuard` (including `--no-software`, `--no-mask`, `--no-net-probe`) and escaped with Win32 `CommandLineToArgvW` backslash rules (`SafeProcessRunner.EscapeWindowsArgument`).
+5. **Path Containment, Symlink/Junction Protection & Archive Integrity**
+   - `PathSecurity` blocks path traversal (`..`), rejects Windows reserved device names (`CON`, `NUL`, `COM1–9`, `LPT1–9`), verifies writability, and performs atomic temporary-file moves.
+   - `PathSecurity.IsSymlinkOrJunction` distinguishes genuine NTFS symlinks/junctions (`LinkTarget != null`) from benign Windows cloud-filter reparse points (such as OneDrive Known Folder Move / Files On-Demand).
+   - `ReportArchiveService` synchronizes `Reports_Index.json` via a named cross-process `Mutex` (throwing on lock timeout rather than running unsynchronized), sanitizes all loaded index paths against archive root containment and allowed extensions (`.pdf`, `.html`, `.json`, `.csv`, `.docx`), performs rollback on partial rename failure, and validates every export/open operation to prevent tampered-index code execution under elevated sessions.
+6. **Output Encoding, Strict SHA-256 CSP & Hardened WebView2 Preview Isolation**
+   - `SafeTextEncoder` provides context-appropriate escaping: `HtmlEncode`, XML 1.0 `XmlEscape` (stripping control chars and `U+FFFE`/`U+FFFF`), `CssStringEscape` for `@page` print rules, and OWASP `CsvEscape` (`=`, `+`, `-`, `@`, `\t`, `\r` including after leading whitespace, while preserving pure negative numeric literals).
+   - Generated multi-page HTML uses a deterministic **`script-src 'sha256-...'`** Content-Security-Policy (no `script-src 'unsafe-inline'` and zero inline `onclick` handlers); One-Page Summary HTML contains zero scripts.
+   - Optional `--mask` mode (`SensitiveDataMasker`) runs prior to health evaluation (and defense-in-depth post-evaluation), redacting serial numbers (system, disks, RAM, peripherals, monitors), UUIDs, MACs, IPv4 & IPv6 addresses, PnP/USB instance IDs, usernames, free-text warnings/findings, and local user-profile paths in exported JSON.
+   - Embedded WebView2 preview restricts `NavigationStarting` strictly to `about:blank` or the exact validated local report `file:///` URI (and `#fragment` anchors), cancels `FrameNavigationStarting`, `NewWindowRequested`, and `DownloadStarting`, denies `PermissionRequested`, blocks external/outbound subresources via `WebResourceRequested`, disables DevTools/host objects/web messaging/autofill, isolates elevation profiles (`WebView2-User` vs `WebView2-Admin`), and cleans stale fallback session folders on startup.
 7. **External Link Allowlist & Privacy-Safe Logging**
-   - `ExternalLinkGuard` permits launching only the author's HTTPS GitHub/LinkedIn URLs and official `https://github.com/LordofWisdom/SysBrief/releases[/tag/<semver>]` URLs.
-   - `SafeDiagnosticLogger` writes rotating logs (`%LocalAppData%\ITDeviceReporting\Logs`, 512 KB cap, max 5 files) containing event categories and exception types only — no serial numbers, MAC addresses, Event Log payloads, or report contents.
+   - `ExternalLinkGuard` permits opening only the author's HTTPS GitHub/LinkedIn URLs and official `https://github.com/LordofWisdom/SysLedger/releases[/tag/<semver>]` URLs.
+   - `SafeDiagnosticLogger` writes rotating local logs under `%LocalAppData%\ITDeviceReporting\logs` (512 KB cap, 3 rotating files: `app.log`, `app.1.log`, `app.2.log`), redacting user profile paths and neutralizing log-forging line breaks.
 
 ### Known Remaining Risks
 
-- Distributed binaries (`SysBrief-v0.9.2-Setup-win-x64.exe` and `SysBrief-v0.9.2-Portable-win-x64.exe`) are not currently Authenticode code-signed; verify binary integrity against `SHA256SUMS.txt` published with each GitHub Release.
-- Crash dump files are reported by metadata only; deep kernel stack trace analysis requires local WinDbg symbols.
+- Distributed binaries (`SysLedger-v0.9.3-Setup-win-x64.exe` and `SysLedger-v0.9.3-Portable-win-x64.exe`) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
+- Crash dump files are inspected for metadata only; deep faulting-driver symbol analysis requires local WinDbg.
 
 ### Reporting a Vulnerability
 
-Please report security issues privately via the repository's GitHub Security Advisories or by contacting the maintainer directly via [GitHub (@LordofWisdom)](https://github.com/LordofWisdom).
+Please report security issues privately via GitHub Security Advisories or by contacting the maintainer directly via [GitHub (@LordofWisdom)](https://github.com/LordofWisdom).

@@ -14,92 +14,110 @@ public partial class App : System.Windows.Application
     public static SafeDiagnosticLogger Logger { get; } = new();
 
     private JsonLocalizer? _activeLocalizer;
+    private volatile bool _isSilentMode;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         RegisterGlobalExceptionHandlers();
         base.OnStartup(e);
 
-        Logger.Info("AppLifecycle", "Application starting.");
-        SafeTempFile.CleanupStaleTempFiles();
-
-        LaunchArguments launch = CommandLineGuard.Parse(e.Args);
-        UserPreferences prefs = UserPreferences.Load();
-
-        string outputDir = ResolveInitialOutputDirectory(launch.OutputDirectory, prefs.OutputDirectory);
-
-        // Headless silent CLI mode (ideal for GPO, Intune, SCCM fleet automation — opens zero windows)
-        if (launch.Silent)
+        try
         {
-            await RunSilentAsync(launch, prefs, outputDir);
-            return;
-        }
+            Logger.Info("AppLifecycle", "Application starting.");
+            SafeTempFile.CleanupStaleTempFiles();
 
-        // Apply persisted Light/Dark theme before displaying any window
-        ThemeManager.Apply(ThemeManager.Parse(prefs.Theme));
+            LaunchArguments launch = CommandLineGuard.Parse(e.Args);
+            _isSilentMode = launch.Silent;
+            UserPreferences prefs = UserPreferences.Load();
 
-        var localizer = new JsonLocalizer(launch.LanguageCode ?? prefs.LanguageCode ?? JsonLocalizer.TurkishCode);
-        _activeLocalizer = localizer;
+            string outputDir = ResolveInitialOutputDirectory(launch.OutputDirectory, prefs.OutputDirectory);
 
-        string selectedLang;
-        if (!string.IsNullOrWhiteSpace(launch.LanguageCode))
-        {
-            selectedLang = launch.LanguageCode;
-        }
-        else if (!launch.ChooseLanguage && !string.IsNullOrWhiteSpace(prefs.LanguageCode))
-        {
-            // Skip language picker on subsequent launches; top bar provides instant TR/EN switching
-            selectedLang = prefs.LanguageCode;
-        }
-        else
-        {
-            var langWin = new LanguageWindow(localizer);
-            bool? ok = langWin.ShowDialog();
-            if (ok != true || string.IsNullOrWhiteSpace(langWin.SelectedLanguageCode))
+            // Headless silent CLI mode (ideal for GPO, Intune, SCCM fleet automation — opens zero windows)
+            if (launch.Silent)
             {
-                Logger.Info("AppLifecycle", "User closed language selection window.");
-                Shutdown(0);
+                await RunSilentAsync(launch, prefs, outputDir);
                 return;
             }
 
-            selectedLang = langWin.SelectedLanguageCode;
-            prefs.LanguageCode = selectedLang;
-            prefs.Save();
+            // Apply persisted Light/Dark theme before displaying any window
+            ThemeManager.Apply(ThemeManager.Parse(prefs.Theme));
+
+            var localizer = new JsonLocalizer(launch.LanguageCode ?? prefs.LanguageCode ?? JsonLocalizer.TurkishCode);
+            _activeLocalizer = localizer;
+
+            string selectedLang;
+            if (!string.IsNullOrWhiteSpace(launch.LanguageCode))
+            {
+                selectedLang = launch.LanguageCode;
+            }
+            else if (!launch.ChooseLanguage && !string.IsNullOrWhiteSpace(prefs.LanguageCode))
+            {
+                // Skip language picker on subsequent launches; top bar provides instant TR/EN switching
+                selectedLang = prefs.LanguageCode;
+            }
+            else
+            {
+                var langWin = new LanguageWindow(localizer);
+                bool? ok = langWin.ShowDialog();
+                if (ok != true || string.IsNullOrWhiteSpace(langWin.SelectedLanguageCode))
+                {
+                    Logger.Info("AppLifecycle", "User closed language selection window.");
+                    Shutdown(0);
+                    return;
+                }
+
+                selectedLang = langWin.SelectedLanguageCode;
+                prefs.LanguageCode = selectedLang;
+                prefs.Save();
+            }
+
+            localizer.SetLanguage(selectedLang);
+
+            ReportMode? autoRunMode = ResolveMode(launch.Mode, launch.AutoRun);
+
+            var mainWindow = new MainWindow(
+                localizer,
+                outputDir,
+                prefs,
+                autoRunMode,
+                launch.IncludeInstalledSoftwareOverride,
+                launch.IncludeDocx,
+                launch.MaskSensitiveDataOverride,
+                launch.EnableNetworkProbe);
+            MainWindow = mainWindow;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            mainWindow.Show();
         }
-
-        localizer.SetLanguage(selectedLang);
-
-        ReportMode? autoRunMode = ResolveMode(launch.Mode, launch.AutoRun);
-
-        var mainWindow = new MainWindow(
-            localizer,
-            outputDir,
-            prefs,
-            autoRunMode,
-            launch.IncludeInstalledSoftware ? true : null,
-            launch.IncludeDocx,
-            launch.MaskSensitiveData ? true : null);
-        MainWindow = mainWindow;
-        ShutdownMode = ShutdownMode.OnMainWindowClose;
-        mainWindow.Show();
+        catch (Exception ex)
+        {
+            Logger.Error("AppLifecycle", "Fatal startup failure.", ex);
+            if (!_isSilentMode)
+            {
+                string title = _activeLocalizer?.Get("error.unexpectedTitle") ?? "Unexpected Application Error";
+                string msg = _activeLocalizer?.Get("error.unexpectedMessage") ?? "An unexpected error occurred.";
+                MessageBox.Show(msg, title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            Shutdown(1);
+        }
     }
 
     private async Task RunSilentAsync(LaunchArguments launch, UserPreferences prefs, string outputDir)
     {
-        string lang = launch.LanguageCode ?? prefs.LanguageCode ?? JsonLocalizer.TurkishCode;
-        var localizer = new JsonLocalizer(lang);
-        _activeLocalizer = localizer;
-
-        ReportMode mode = ResolveMode(launch.Mode, autoRun: true) ?? ReportMode.Standard;
-        bool isAdmin = ElevationHelper.IsAdministrator();
-        bool includeSoftware = launch.IncludeInstalledSoftware || prefs.IncludeInstalledSoftware;
-        bool includeDocx = launch.IncludeDocx ?? prefs.IncludeDocx;
-        bool maskSensitive = launch.MaskSensitiveData || prefs.MaskSensitiveData;
-
         var wmi = new WmiClient();
         try
         {
-            Logger.Info("SilentCli", $"Starting headless report (Mode={mode}, Lang={lang}, Admin={isAdmin}, Docx={includeDocx}, Software={includeSoftware}).");
+            string lang = launch.LanguageCode ?? prefs.LanguageCode ?? JsonLocalizer.TurkishCode;
+            var localizer = new JsonLocalizer(lang);
+            _activeLocalizer = localizer;
+
+            ReportMode mode = ResolveMode(launch.Mode, autoRun: true) ?? ReportMode.Standard;
+            bool isAdmin = ElevationHelper.IsAdministrator();
+            bool includeSoftware = launch.IncludeInstalledSoftwareOverride ?? prefs.IncludeInstalledSoftware;
+            bool includeDocx = launch.IncludeDocx ?? prefs.IncludeDocx;
+            bool maskSensitive = launch.MaskSensitiveDataOverride ?? prefs.MaskSensitiveData;
+            bool enableNetProbe = launch.EnableNetworkProbe ?? prefs.EnableNetworkProbe;
+
+            Logger.Info("SilentCli", $"Starting headless report (Mode={mode}, Lang={lang}, Admin={isAdmin}, Docx={includeDocx}, Software={includeSoftware}, NetProbe={enableNetProbe}).");
             var htmlGen = new HtmlReportGenerator();
             var orchestrator = new ReportOrchestrator(
                 new WindowsCoreInventoryCollector(wmi),
@@ -123,7 +141,8 @@ public partial class App : System.Windows.Application
                 UseStructuredArchive = true,
                 IncludeDocx = includeDocx,
                 IncludeInstalledSoftware = includeSoftware,
-                MaskSensitiveData = maskSensitive
+                MaskSensitiveData = maskSensitive,
+                EnableNetworkProbe = enableNetProbe
             };
 
             FullDeviceReport report = await orchestrator.RunAsync(options, localizer);
@@ -181,10 +200,16 @@ public partial class App : System.Windows.Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Logger.Error("UnhandledError", "UI thread unhandled exception", e.Exception);
+        e.Handled = true;
+        if (_isSilentMode || MainWindow is null)
+        {
+            Shutdown(1);
+            return;
+        }
+
         string title = _activeLocalizer?.Get("error.unexpectedTitle") ?? "Unexpected Application Error";
         string msg = _activeLocalizer?.Get("error.unexpectedMessage") ?? "An unexpected error occurred.";
-        MessageBox.Show(msg, title, MessageBoxButton.OK, MessageBoxImage.Error);
-        e.Handled = true;
+        MessageBox.Show(MainWindow, msg, title, MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)

@@ -255,7 +255,9 @@ public sealed partial class HtmlReportGenerator
                     d.HealthStatus.Equals("Warning", StringComparison.OrdinalIgnoreCase));
                 diskHealthSummary = unhealthyCount > 0
                     ? $"{loc.Get("common.warning")} ({healthyCount}/{c.PhysicalDisks.Count} {loc.Get("common.healthy")})"
-                    : $"{loc.Get("common.healthy")} ({healthyCount}/{c.PhysicalDisks.Count})";
+                    : healthyCount > 0
+                        ? $"{loc.Get("common.healthy")} ({healthyCount}/{c.PhysicalDisks.Count})"
+                        : loc.Get("common.unverified");
             }
             else
             {
@@ -286,7 +288,7 @@ public sealed partial class HtmlReportGenerator
         sb.AppendLine($"      <h2>{e(loc.Get("nav.section.security"))}</h2>");
         sb.AppendLine("      <table class=\"op-tbl\">");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.secureBoot"))}</th><td>{SecPill(s.SecureBootText, s.SecureBootEnabled)}</td></tr>");
-        sb.AppendLine($"        <tr><th>{e(loc.Get("field.tpm"))}</th><td>{SecPill(s.TpmText, s.TpmReady ?? (s.TpmPresent == true ? null : false))}</td></tr>");
+        sb.AppendLine($"        <tr><th>{e(loc.Get("field.tpm"))}</th><td>{SecPill(s.TpmText, s.TpmReady ?? (s.TpmPresent == false ? false : (bool?)null))}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.bitlocker"))}</th><td>{SecPill(s.BitLockerText, s.BitLockerProtected)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.antivirus"))}</th><td>{SecPill(s.AntivirusText, s.AntivirusActive)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.hardwareBuildType"))}</th><td>{eOpt(c.HardwareBuildType)}</td></tr>");

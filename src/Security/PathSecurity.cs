@@ -142,20 +142,35 @@ public static class PathSecurity
     }
 
     /// <summary>
-    /// Generates a unique base report filename inside the target directory without colliding with existing files.
+    /// Generates a unique base report filename inside the target directory (and optional companion directories)
+    /// without colliding with existing files.
     /// </summary>
-    public static string BuildUniqueBaseName(string outputDirectory, string computerName, string prefix, DateTimeOffset timestamp)
+    public static string BuildUniqueBaseName(string outputDirectory, string computerName, string prefix, DateTimeOffset timestamp) =>
+        BuildUniqueBaseName(outputDirectory, computerName, prefix, timestamp, null, null);
+
+    public static string BuildUniqueBaseName(
+        string outputDirectory,
+        string computerName,
+        string prefix,
+        DateTimeOffset timestamp,
+        string? pdfDirectory,
+        string? archiveDirectory)
     {
         string safeHost = SanitizeFileSegment(computerName, "PC");
         string safePrefix = SanitizeFileSegment(prefix, "Report");
         string stamp = timestamp.ToString("yyyy-MM-dd_HH-mm");
         string baseName = $"{safeHost}_{safePrefix}_{stamp}";
 
+        string pdfDir = string.IsNullOrWhiteSpace(pdfDirectory) ? outputDirectory : pdfDirectory;
+        string archDir = string.IsNullOrWhiteSpace(archiveDirectory) ? outputDirectory : archiveDirectory;
+
         string candidate = baseName;
         int suffix = 1;
         while (File.Exists(SafeCombine(outputDirectory, candidate + ".html")) ||
-               File.Exists(SafeCombine(outputDirectory, candidate + ".docx")) ||
-               File.Exists(SafeCombine(outputDirectory, candidate + ".csv")))
+               File.Exists(SafeCombine(pdfDir, candidate + ".pdf")) ||
+               File.Exists(SafeCombine(archDir, candidate + ".docx")) ||
+               File.Exists(SafeCombine(archDir, candidate + ".csv")) ||
+               File.Exists(SafeCombine(archDir, candidate + ".json")))
         {
             candidate = $"{baseName}_{suffix}";
             suffix++;
@@ -165,8 +180,39 @@ public static class PathSecurity
     }
 
     /// <summary>
-    /// Checks whether the target file/directory or any ancestor up to an optional stop root is an NTFS symlink/junction (ReparsePoint).
-    /// Prevents elevated file operations from following malicious directory junctions outside the archive root.
+    /// Returns true ONLY for genuine filesystem symlinks or NTFS directory junctions
+    /// (IO_REPARSE_TAG_SYMLINK / IO_REPARSE_TAG_MOUNT_POINT), while allowing benign Windows
+    /// cloud-filter reparse points such as OneDrive Known Folder Move / Files On-Demand.
+    /// </summary>
+    public static bool IsSymlinkOrJunction(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return true;
+
+        try
+        {
+            bool isFile = File.Exists(path);
+            bool isDir = !isFile && Directory.Exists(path);
+            if (!isFile && !isDir) return false;
+
+            FileAttributes attrs = File.GetAttributes(path);
+            if ((attrs & FileAttributes.ReparsePoint) == 0)
+            {
+                return false;
+            }
+
+            FileSystemInfo info = isFile ? new FileInfo(path) : new DirectoryInfo(path);
+            return info.LinkTarget is not null;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Checks whether the target file/directory or any ancestor up to an optional stop root is an NTFS symlink/junction.
+    /// Prevents elevated file operations from following malicious directory junctions outside the archive root,
+    /// without breaking legitimate OneDrive Known Folder Move (cloud-filter) folders.
     /// </summary>
     public static bool HasReparsePointInChain(string path, string? stopAtRoot = null)
     {
@@ -180,18 +226,7 @@ public static class PathSecurity
         string? current = fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         while (!string.IsNullOrWhiteSpace(current))
         {
-            try
-            {
-                if (File.Exists(current) || Directory.Exists(current))
-                {
-                    FileAttributes attrs = File.GetAttributes(current);
-                    if ((attrs & FileAttributes.ReparsePoint) != 0)
-                    {
-                        return true;
-                    }
-                }
-            }
-            catch
+            if (IsSymlinkOrJunction(current))
             {
                 return true;
             }
@@ -211,6 +246,34 @@ public static class PathSecurity
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Validates that a report file path exists, stays strictly inside the archive root (no symlink/junction escape),
+    /// and has one of the explicitly allowed file extensions (e.g. ".pdf", ".html").
+    /// </summary>
+    public static bool IsAllowedReportFilePath(string rootDir, string? targetPath, params string[] allowedExtensions)
+    {
+        if (string.IsNullOrWhiteSpace(rootDir) || string.IsNullOrWhiteSpace(targetPath)) return false;
+        if (!File.Exists(targetPath)) return false;
+
+        if (allowedExtensions is { Length: > 0 })
+        {
+            string ext = Path.GetExtension(targetPath);
+            bool extOk = false;
+            foreach (string allowed in allowedExtensions)
+            {
+                if (ext.Equals(allowed, StringComparison.OrdinalIgnoreCase))
+                {
+                    extOk = true;
+                    break;
+                }
+            }
+
+            if (!extOk) return false;
+        }
+
+        return IsPathSafelyInsideRoot(rootDir, targetPath);
     }
 
     /// <summary>

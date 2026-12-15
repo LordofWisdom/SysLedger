@@ -24,7 +24,7 @@ public sealed class UpdateCheckResult
 /// </summary>
 public sealed class UpdateCheckService
 {
-    public const string PinnedLatestReleaseApiUrl = "https://api.github.com/repos/LordofWisdom/SysBrief/releases/latest";
+    public const string PinnedLatestReleaseApiUrl = "https://api.github.com/repos/LordofWisdom/SysLedger/releases/latest";
     private const int MaxResponseBytes = 256 * 1024;
 
     private int _checkedThisSession;
@@ -62,7 +62,7 @@ public sealed class UpdateCheckService
             using var request = new HttpRequestMessage(HttpMethod.Get, PinnedLatestReleaseApiUrl);
             // Minimal, non-identifying headers: zero OS, hardware, hostname, or user metadata
             request.Headers.UserAgent.Clear();
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("SysBrief-UpdateCheck", "1.0"));
+            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("SysLedger-UpdateCheck", "1.0"));
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
             using HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);

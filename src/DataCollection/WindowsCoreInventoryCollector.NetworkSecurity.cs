@@ -189,6 +189,9 @@ public sealed partial class WindowsCoreInventoryCollector
             int prot = bl.GetInt("ProtectionStatus") ?? 0;
             int conv = bl.GetInt("ConversionStatus") ?? 0;
             sec.BitLockerReliability = DataReliability.Verified;
+            // Win32_EncryptableVolume:
+            // ProtectionStatus: 0=Off (unprotected/suspended), 1=On, 2=Unknown (e.g., locked volume)
+            // ConversionStatus: 0=FullyDecrypted, 1=FullyEncrypted, 2=EncryptionInProgress, 3=DecryptionInProgress, 4=EncryptionPaused, 5=DecryptionPaused
             if (prot == 1)
             {
                 sec.BitLockerProtected = true;
@@ -196,13 +199,23 @@ public sealed partial class WindowsCoreInventoryCollector
             }
             else if (prot == 2)
             {
-                sec.BitLockerProtected = false;
-                sec.BitLockerText = loc.Get("common.bitlockerSuspended");
+                sec.BitLockerProtected = null;
+                sec.BitLockerText = loc.Get("common.bitlockerLocked");
             }
             else if (conv == 2)
             {
                 sec.BitLockerProtected = false;
                 sec.BitLockerText = loc.Get("common.bitlockerEncrypting");
+            }
+            else if (conv == 3)
+            {
+                sec.BitLockerProtected = false;
+                sec.BitLockerText = loc.Get("common.bitlockerDecrypting");
+            }
+            else if (conv is 1 or 4 or 5)
+            {
+                sec.BitLockerProtected = false;
+                sec.BitLockerText = loc.Get("common.bitlockerSuspended");
             }
             else
             {
@@ -449,24 +462,10 @@ public sealed partial class WindowsCoreInventoryCollector
         try
         {
             string exe = Path.Combine(Environment.SystemDirectory, "dsregcmd.exe");
-            if (!PathSecurity.IsTrustedProtectedExecutable(exe)) return string.Empty;
+            ProcessRunResult run = SafeProcessRunner.TryRunProtectedExecutable(exe, ["/status"], timeoutMs: 3000);
+            if (!run.Succeeded || string.IsNullOrWhiteSpace(run.StdOut)) return string.Empty;
 
-            var psi = new ProcessStartInfo
-            {
-                FileName = exe,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            psi.ArgumentList.Add("/status");
-
-            using Process? p = Process.Start(psi);
-            if (p is null) return string.Empty;
-            string output = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(3000);
-
-            foreach (string line in output.Split('\n'))
+            foreach (string line in run.StdOut.Split('\n'))
             {
                 if (line.Contains("WorkplaceTenantName", StringComparison.OrdinalIgnoreCase))
                 {

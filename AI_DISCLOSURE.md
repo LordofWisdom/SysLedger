@@ -1,0 +1,34 @@
+# AI & Development Tools Disclosure — SysLedger
+
+This document transparently discloses the artificial intelligence models and software development tools used alongside human engineering throughout the lifecycle of **SysLedger** *(formerly previewed as SysBrief / IT Device Reporting)*.
+
+## 1. Human Ownership & Governance
+
+**Mustafa Gültekin** is the project owner, author, and final decision-maker for SysLedger. All architectural direction, feature priorities, security boundaries, live hardware verification, and final code/release approvals are performed and owned by the human maintainer.
+
+> AI assistance does not replace human judgment. Every AI-assisted suggestion, patch, or document must be reviewed, verified against actual code behavior, and validated with automated and live tests before acceptance.
+
+## 2. Tools & Models Used
+
+The table below distinguishes between **development tools/environments** and **underlying AI models**, reflecting reported and verified contributions accurately:
+
+| Role / Tool / Model | Scope & Usage | Contribution Type |
+| --- | --- | --- |
+| **Mustafa Gültekin** *(Human Maintainer)* | Project concept, original Windows BAT/PowerShell and .NET desktop architecture, requirements definition, live Windows testing, security/brand decisions, and final review/approval | Project ownership, engineering & final governance |
+| **ChatGPT Free** *(user-reported)* | Drafting most development prompts, technical problem framing, planning workflows, code-review preparation, and documentation outlines | AI-assisted planning & prompting |
+| **Claude Code** *(user-reported development tool)* | Interactive CLI/editor development environment used during script and source code authoring/editing | Development tool / environment |
+| **DeepSeek-V4.1-Flash** *(user-reported model inside Claude Code)* | Coding model assistance used within the Claude Code workflow during development iterations | AI coding assistance |
+| **Claude (Static Code Review)** | Produced `SysBrief_Kod_Inceleme_Raporu.md` (static code inspection of `v0.9.2` identifying 5 concrete findings across masking, network probes, process timeouts, CSV escaping, and empty-score handling) | Independent static code review |
+| **Antigravity** *(IDE/agent environment — running Gemini 4 Neon in the `v0.9.3` audit & hardening session)* | Codebase analysis, independent full-layer security and data-accuracy audit (17 additional verified findings), safe `v0.9.3` patch implementation, regression/PII-leak test suite expansion, branding/SEO research, and bilingual documentation preparation | AI-assisted engineering, testing & documentation |
+
+## 3. Scope Clarifications & Transparency Principles
+
+- **ChatGPT Free vs. Code Authorship:** Although most development prompts were drafted using ChatGPT Free, this does **not** mean the entire source code was written by ChatGPT. Implementation spanned human engineering, earlier BAT/PowerShell iterations, and multiple tool-assisted development sessions.
+- **Tool vs. Model Distinction:** `Claude Code` is documented distinctly as the development tool/environment, while `DeepSeek-V4.1-Flash` is documented separately as the model support used within it (per maintainer disclosure).
+- **Independent Verification of AI Reviews:** Recommendations from `SysBrief_Kod_Inceleme_Raporu.md` were **not** accepted blindly. Each finding was verified line-by-line against the actual source code:
+  - **Accepted & Refined:** `--mask` pipeline ordering and field expansion (plus additional `StandardFields`, `NetworkSummary`, and `RamModules` leaks found during verification), `SafeProcessRunner` async stdout/stderr + timeout/kill, opt-in local network probe with `CancellationTokenSource`, CSV `\t`/leading-whitespace neutralization with pure negative number exemption, and empty-telemetry `Insufficient Data` score display.
+  - **Adjusted / Not Applied As-Suggested:**
+    - *Separate Masked JSON DTO Schema:* Not adopted because changing the JSON shape would break `schemaVersion: 1` and `ReportDiffService.TryLoadJsonReport` deserialization compatibility. Instead, full masking is applied while `JsonReportGenerator` strips local user-profile file paths on a redacted copy of `ReportOutputFiles`, backed by an automated 5-format PII leak test.
+    - *Direct Mutation of `report.Files.OutputDirectory`:* Not applied on the live in-memory report object because `ReportArchiveService` and UI "Open Folder / Open Report" actions require real local paths.
+    - *Test Count Uncertainty (54 vs 102):* Statically verified as `42 [Fact] + 12 [Theory] (60 [InlineData]) = 102` baseline cases before expanding the suite in `v0.9.3`.
+- **No Fabricated Claims:** Unused models are intentionally omitted, unexecuted environments (such as physical Windows 10 22H2 / LTSC, physical OS 125%/150% DPI, Active Directory GPO domains, and ARM64) are explicitly documented as **untested**, and no claim is made that AI output is error-free without human review.

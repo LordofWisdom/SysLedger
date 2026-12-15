@@ -53,10 +53,16 @@ public sealed class ReportOptions
     public bool IncludeInstalledSoftware { get; set; } = true;
 
     /// <summary>
-    /// When true, masks sensitive identifiers (serial numbers, UUID, MAC, IPv4 host octets, username)
+    /// When true, masks sensitive identifiers (serial numbers, UUID, MAC, IPv4/IPv6, USB instance IDs, username, local paths)
     /// for safer sharing in external tickets or public issue reports.
     /// </summary>
     public bool MaskSensitiveData { get; set; }
+
+    /// <summary>
+    /// Opt-in local LAN connectivity probe in Advanced mode (Gateway ICMP Ping + DNS TCP 53).
+    /// Disabled by default (false) to guarantee strictly zero outbound network traffic during data collection.
+    /// </summary>
+    public bool EnableNetworkProbe { get; set; }
 
     /// <summary>
     /// Optional corporate header / asset handover metadata.
@@ -96,7 +102,7 @@ public sealed class ReportOutputFiles
 
 public sealed class FullDeviceReport
 {
-    public string AppVersion { get; set; } = "0.9.2";
+    public string AppVersion { get; set; } = "0.9.3";
     public bool IsMasked { get; set; }
     public bool SoftwareScanEnabled { get; set; }
     public ReportMode Mode { get; set; } = ReportMode.Standard;

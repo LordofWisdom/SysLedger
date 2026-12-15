@@ -1,28 +1,34 @@
-# Release Notes — SysBrief v0.9.2
+# SysLedger v0.9.3 — Release Notes
 
-**Release Date:** 2026-12-15  
-**Author:** Mustafa Gültekin  
-**Development Status:** Active Development (*Aktif Geliştirme Sürecinde*)
+**Release Type:** Security Hardening, Data Accuracy, Rebranding & Transparency Preview (`Active Development`)  
+**Formerly Previewed As:** `SysBrief` (`v0.9.0` – `v0.9.2`)  
+**Target Platform:** Windows 10 / Windows 11 (`x64`)  
+**License:** MIT License  
+
+---
 
 ## Highlights
 
-- **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT):**
-  - Completely removed Microsoft Edge / Google Chrome dependency from PDF generation.
-  - Generates crisp A4 PDFs (both strict 1-page executive summaries and multi-page technical reports) natively in-process with embedded Unicode Turkish font support, repeating table headers, and `Page X / Y` footers — even on Edge-less, GPO-restricted, or offline systems.
-- **30-Day System Diagnostics, BSOD/Minidump, Windows Update & Pending Reboot:**
-  - Fast XPath `EventLogReader` analysis over the last 30 days covering Critical events, unexpected shutdowns (`Kernel-Power 41` / `EventLog 6008`), BSOD (`BugCheck 1001`), Disk/NTFS errors, WHEA hardware errors, Windows service crashes (`7031`/`7034`/`7023`), and display driver resets.
-  - Local read-only inspection of `C:\Windows\Minidump` and `C:\Windows\MEMORY.DMP` metadata (never transmitted externally).
-  - Offline Windows Update status (`Win32_QuickFixEngineering` + registry detect/install delta + offline WUA cache) and detailed Pending Reboot indicators (`CBS`, `Windows Update`, `UpdateExeVolatile`, `PendingFileRenameOperations`).
-  - Clear 4-state health category (`Good` / `Needs Attention` / `Critical` / `Insufficient Data`) paired with the 0–100 score and impact factors.
-- **Windows 10 Installed Applications Fix:**
-  - Enabled installed software scanning by default on fresh installs, expanded registry scanning to all 4 Uninstall views (`HKLM` 64/32-bit + `HKCU` 64/32-bit), added `QuietDisplayName` / `VersionMajor.VersionMinor` fallbacks, and added the **Architecture** column across HTML, PDF, CSV, and DOCX outputs.
-- **Responsive UI/UX Redesign (Generate Report, Report Center & Settings):**
-  - Rebuilt **Generate Report** cards with high-contrast WCAG AA+ typography, colored top accents, vector-checkmark feature lists, and responsive 3/2/1-column layout.
-  - Redesigned **Report Center** cards with left selection accent strips, mode pills, individual format chips (`PDF`, `HTML`, `JSON`, `CSV`, `DOCX`), bulk multi-select deletion with safe confirmation (`DefaultResult = No`), wrapping action buttons, and adaptive side-by-side / stacked split for half-screen windows.
-  - Made the **MainWindow** top header fully responsive (`MinWidth = 640px`) with zero overlap across full-screen, half-screen, compact windows, and 100%/125%/150% Windows DPI scaling.
-  - Rebuilt **Settings** with aligned Appearance & Language controls, Fluent toggle switches, and a redesigned **Central Reports Archive Folder** card featuring a DPI-safe path input, live accessibility status pill, **Open Folder** button, and inline feedback.
-- **Secure Single-Shot Startup Version Check:**
-  - Optional single HTTPS check against GitHub Releases on startup (zero telemetry, 5-second timeout, disabled in `--silent` CLI). Directs users to the official GitHub Release page rather than auto-executing unsigned downloads.
-- **Windows Setup Installer (`SysBrief-v0.9.2-Setup-win-x64.exe`):**
-  - Unified `SysBrief` branding across installer, Start Menu & Desktop shortcuts, Add/Remove Programs, and release packages (`SysBrief-v0.9.2-Setup-win-x64.exe`, `SysBrief-v0.9.2-Portable-win-x64.exe`, `SysBrief-v0.9.2-Slim-win-x64.zip`, `SHA256SUMS.txt`).
-- **Quality & Security:** **102 / 102** automated xUnit tests passing, `-warnaserror` clean build, and **0 NuGet vulnerabilities**.
+- **Rebranded to `SysLedger`:** Adopted a distinct, minimalist brand identity (`SysLedger.exe`, `SysLedger-v0.9.3-Setup-win-x64.exe`, `SysLedger-v0.9.3-Portable-win-x64.exe`) to avoid name/domain overlap with unrelated IT publications, while preserving existing user preferences (`%LocalAppData%\ITDeviceReporting`) and report archives (`Documents\IT Device Reporting\Reports`).
+- **Critical Security & Sandbox Hardening:**
+  - Hardened `Reports_Index.json` loading, Report Center file opening, Explorer reveal, and Export with strict archive-root containment and extension allowlisting.
+  - Hardened WebView2 local preview with exact URI/`#fragment` matching, `WebResourceRequested` external/subresource blocking, and disabled frames/downloads/permissions/host objects.
+  - Upgraded HTML report Content-Security-Policy from `script-src 'unsafe-inline'` to a deterministic **`script-src 'sha256-...'`** hash with zero inline `onclick` handlers.
+- **Zero-Leak Privacy Masking (`--mask`):** Moved masking before health evaluation and closed PII leaks across `StandardFields`, CSV, DOCX, JSON, IPv6, RAM serials, `DeviceId`/`ContainerId`, `Warnings`, and local JSON paths — verified by a new automated 5-format PII leak test.
+- **Strictly Offline Default + Opt-In Network Probe:** Gateway Ping and DNS TCP 53 probing in Advanced mode is now **disabled by default** (`--net-probe` / Settings toggle to opt in), ensuring truly zero outbound network traffic during standard offline audits.
+- **Reliability & Data Accuracy Fixes:**
+  - Fixed Windows 11 OneDrive Known Folder Move (`ReparsePoint`) compatibility in archive delete/rename/export.
+  - Replaced blocking `ReadToEnd()` calls in `nvidia-smi` / `dsregcmd` with async-draining `SafeProcessRunner` (real timeouts + process-tree termination).
+  - Fixed Turkish PDF `Kritik` badge color (`I`/`İ` casing bug), HTML `.sortable` column sorting across all tables, 7 missing `Level=3` Disk/WHEA Event Log warnings, BitLocker Suspended/Decrypting status mapping, multi-disk SMART correlation, 64-bit `HKCU` user app architecture labeling, `D3DKMDT_VOT_INTERNAL` laptop panel mapping, offline WUA COM cleanup + timeout, empty-telemetry `Insufficient Data` score rendering, and `--silent` headless crash handling.
+- **Open Development Transparency:** Added [AI_DISCLOSURE.md](../AI_DISCLOSURE.md), bilingual documentation ([README.md](../README.md) & [README_TR.md](../README_TR.md)), and full audit traceability under `docs/`.
+
+---
+
+## Distribution Packages
+
+- `SysLedger-v0.9.3-Setup-win-x64.exe` — Windows x64 installer (Inno Setup 6, Turkish/English wizard, least-privilege default).
+- `SysLedger-v0.9.3-Portable-win-x64.exe` — Self-contained single-file portable executable (no external .NET runtime required).
+- `SysLedger-v0.9.3-Slim-win-x64.zip` — Framework-dependent archive (requires .NET 10 Desktop Runtime x64).
+- `SHA256SUMS.txt` — Unified SHA-256 verification manifest.
+
+> **Verification Transparency:** Release build (`-warnaserror`), automated xUnit tests, NuGet vulnerability audit, and live Windows 11 (x64) verification were executed directly. Physical Windows 10 22H2 / LTSC, physical OS 125%/150% DPI scaling, Active Directory GPO domains, ARM64, and Authenticode code signing remain explicitly unverified — see [docs/TEST_REPORT.md](TEST_REPORT.md).

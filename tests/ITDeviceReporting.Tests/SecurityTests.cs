@@ -22,8 +22,13 @@ public sealed class SecurityTests
     {
         Assert.StartsWith("\"'=CMD", SafeTextEncoder.CsvEscape("=CMD|' /C calc'!A0"));
         Assert.StartsWith("\"'+1+1", SafeTextEncoder.CsvEscape("+1+1"));
-        Assert.StartsWith("\"'-1", SafeTextEncoder.CsvEscape("-1"));
+        Assert.StartsWith("\"'-1+1", SafeTextEncoder.CsvEscape("-1+1"));
         Assert.StartsWith("\"'@SUM", SafeTextEncoder.CsvEscape("@SUM(1,2)"));
+        Assert.StartsWith("\"'\t=CMD", SafeTextEncoder.CsvEscape("\t=CMD"));
+        Assert.StartsWith("\"' =CMD", SafeTextEncoder.CsvEscape(" =CMD"));
+        // Pure negative numeric literals remain numeric without unnecessary apostrophe prefix
+        Assert.Equal("\"-1\"", SafeTextEncoder.CsvEscape("-1"));
+        Assert.Equal("\"-12.5\"", SafeTextEncoder.CsvEscape("-12.5"));
     }
 
     [Fact]

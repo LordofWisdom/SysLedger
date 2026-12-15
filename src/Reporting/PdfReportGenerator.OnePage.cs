@@ -64,10 +64,14 @@ public sealed partial class PdfReportGenerator
             if (!string.IsNullOrWhiteSpace(h.AssetTag)) parts.Add($"{loc.Get("handover.assetTag")}: {h.AssetTag}");
             if (!string.IsNullOrWhiteSpace(h.AssignedTo)) parts.Add($"{loc.Get("handover.assignedTo")}: {h.AssignedTo}");
 
-            DrawRoundedRect(gfx, margin, y, contentW, 20, 5, new XSolidBrush(InfoBannerBg), new XPen(InfoBannerBorder, 0.7));
-            string line = WrapText(gfx, string.Join("  ·  ", parts), fSub, contentW - 14, maxLines: 1)[0];
-            gfx.DrawString(line, new XFont(PdfFontResolver.SansFamily, 7.4, XFontStyleEx.Bold), new XSolidBrush(InfoBannerText), margin + 7, y + 13);
-            y += 26;
+            if (parts.Count > 0)
+            {
+                var fHandover = new XFont(PdfFontResolver.SansFamily, 7.4, XFontStyleEx.Bold);
+                DrawRoundedRect(gfx, margin, y, contentW, 20, 5, new XSolidBrush(InfoBannerBg), new XPen(InfoBannerBorder, 0.7));
+                string line = WrapText(gfx, string.Join("  ·  ", parts), fHandover, contentW - 14, maxLines: 1)[0];
+                gfx.DrawString(line, fHandover, new XSolidBrush(InfoBannerText), margin + 7, y + 13);
+                y += 26;
+            }
         }
 
         // 2. Top 4 Executive KPI Cards (2-line crisp wrap, no ellipsis)
@@ -301,9 +305,10 @@ public sealed partial class PdfReportGenerator
     {
         if (disks.Count == 0) return loc.Get("common.unavailable");
         int healthy = disks.Count(d => d.HealthStatus.Equals("Healthy", StringComparison.OrdinalIgnoreCase) || d.HealthStatus.Equals("OK", StringComparison.OrdinalIgnoreCase));
-        int unhealthy = disks.Count(d => d.HealthStatus.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase));
-        if (unhealthy > 0) return $"{loc.Get("common.critical")} ({unhealthy}/{disks.Count})";
+        int unhealthy = disks.Count(d => d.HealthStatus.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) || d.HealthStatus.Equals("Warning", StringComparison.OrdinalIgnoreCase));
+        if (unhealthy > 0) return $"{loc.Get("common.warning")} ({healthy}/{disks.Count} {loc.Get("common.healthy")})";
         if (healthy == disks.Count) return $"{loc.Get("common.healthy")} ({healthy}/{disks.Count})";
+        if (healthy == 0) return loc.Get("common.unverified");
         return $"{healthy}/{disks.Count} {loc.Get("common.healthy")}";
     }
 }

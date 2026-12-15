@@ -41,8 +41,10 @@ public sealed class ReportArchiveService
             ReportArchiveIndex? idx = JsonSerializer.Deserialize<ReportArchiveIndex>(json);
             if (idx is null) return new ReportArchiveIndex();
 
+            string normalizedRoot = Path.GetFullPath(archiveRoot);
             idx.Reports = idx.Reports
                 .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Id))
+                .Select(r => SanitizeLoadedEntry(normalizedRoot, r))
                 .OrderByDescending(r => r.CreatedAt)
                 .ToList();
             return idx;
@@ -103,16 +105,40 @@ public sealed class ReportArchiveService
             ReportArchiveEntry? entry = index.Reports.FirstOrDefault(r => r.Id.Equals(reportId, StringComparison.OrdinalIgnoreCase));
             if (entry is null) return null;
 
-            entry.HtmlPath = TrySafeRenameFile(archiveRoot, entry.HtmlPath, safeNewBase, ".html");
-            entry.PdfPath = TrySafeRenameFile(archiveRoot, entry.PdfPath, safeNewBase, ".pdf");
-            entry.DocxPath = TrySafeRenameFile(archiveRoot, entry.DocxPath, safeNewBase, ".docx");
-            entry.CsvPath = TrySafeRenameFile(archiveRoot, entry.CsvPath, safeNewBase, ".csv");
-            entry.JsonPath = TrySafeRenameFile(archiveRoot, entry.JsonPath, safeNewBase, ".json");
-            entry.DisplayName = safeNewBase;
+            var moved = new List<(string OldPath, string NewPath)>();
+            try
+            {
+                entry.HtmlPath = TrySafeRenameFile(archiveRoot, entry.HtmlPath, safeNewBase, ".html", moved);
+                entry.PdfPath = TrySafeRenameFile(archiveRoot, entry.PdfPath, safeNewBase, ".pdf", moved);
+                entry.DocxPath = TrySafeRenameFile(archiveRoot, entry.DocxPath, safeNewBase, ".docx", moved);
+                entry.CsvPath = TrySafeRenameFile(archiveRoot, entry.CsvPath, safeNewBase, ".csv", moved);
+                entry.JsonPath = TrySafeRenameFile(archiveRoot, entry.JsonPath, safeNewBase, ".json", moved);
+                entry.DisplayName = safeNewBase;
 
-            index.UpdatedAt = DateTimeOffset.Now;
-            SaveIndex(archiveRoot, index);
-            return entry;
+                index.UpdatedAt = DateTimeOffset.Now;
+                SaveIndex(archiveRoot, index);
+                return entry;
+            }
+            catch
+            {
+                // Roll back any partially renamed files so disk and Reports_Index.json remain consistent
+                for (int i = moved.Count - 1; i >= 0; i--)
+                {
+                    try
+                    {
+                        if (File.Exists(moved[i].NewPath) && !File.Exists(moved[i].OldPath))
+                        {
+                            File.Move(moved[i].NewPath, moved[i].OldPath);
+                        }
+                    }
+                    catch
+                    {
+                        // Best-effort rollback
+                    }
+                }
+
+                throw;
+            }
         });
     }
 
@@ -180,18 +206,62 @@ public sealed class ReportArchiveService
     public int ExportReport(ReportArchiveEntry entry, string destinationDirectory)
     {
         string dest = PathSecurity.ValidateOutputDirectory(destinationDirectory);
+        string archiveRoot = entry.OutputDirectory;
         int copied = 0;
 
-        foreach (string path in new[] { entry.PdfPath, entry.HtmlPath, entry.JsonPath, entry.DocxPath, entry.CsvPath })
+        (string Path, string Ext)[] sources =
+        [
+            (entry.PdfPath, ".pdf"),
+            (entry.HtmlPath, ".html"),
+            (entry.JsonPath, ".json"),
+            (entry.DocxPath, ".docx"),
+            (entry.CsvPath, ".csv")
+        ];
+
+        foreach ((string path, string ext) in sources)
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) continue;
-            if (PathSecurity.HasReparsePointInChain(path)) continue;
+            if (!string.IsNullOrWhiteSpace(archiveRoot))
+            {
+                if (!PathSecurity.IsAllowedReportFilePath(archiveRoot, path, ext)) continue;
+            }
+            else
+            {
+                if (!Path.GetExtension(path).Equals(ext, StringComparison.OrdinalIgnoreCase)) continue;
+                if (PathSecurity.HasReparsePointInChain(path)) continue;
+            }
+
             string destFile = PathSecurity.SafeCombine(dest, Path.GetFileName(path));
+            if (Path.GetFullPath(path).Equals(Path.GetFullPath(destFile), StringComparison.OrdinalIgnoreCase))
+            {
+                // Exporting into the same directory where the file already lives — skip self-copy
+                copied++;
+                continue;
+            }
+
             File.Copy(path, destFile, overwrite: true);
             copied++;
         }
 
         return copied;
+    }
+
+    private static ReportArchiveEntry SanitizeLoadedEntry(string archiveRoot, ReportArchiveEntry entry)
+    {
+        entry.OutputDirectory = archiveRoot;
+        entry.HtmlPath = SanitizeIndexedFilePath(archiveRoot, entry.HtmlPath, ".html");
+        entry.PdfPath = SanitizeIndexedFilePath(archiveRoot, entry.PdfPath, ".pdf");
+        entry.DocxPath = SanitizeIndexedFilePath(archiveRoot, entry.DocxPath, ".docx");
+        entry.CsvPath = SanitizeIndexedFilePath(archiveRoot, entry.CsvPath, ".csv");
+        entry.JsonPath = SanitizeIndexedFilePath(archiveRoot, entry.JsonPath, ".json");
+        return entry;
+    }
+
+    private static string SanitizeIndexedFilePath(string archiveRoot, string? path, string expectedExt)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        if (!Path.GetExtension(path).Equals(expectedExt, StringComparison.OrdinalIgnoreCase)) return string.Empty;
+        return PathSecurity.IsPathSafelyInsideRoot(archiveRoot, path) ? path : string.Empty;
     }
 
     private static T WithArchiveLock<T>(string archiveRoot, Func<T> action)
@@ -213,6 +283,11 @@ public sealed class ReportArchiveService
                 acquired = true;
             }
 
+            if (!acquired)
+            {
+                throw new TimeoutException("Timed out waiting for exclusive access to the report archive lock.");
+            }
+
             return action();
         }
         finally
@@ -231,10 +306,15 @@ public sealed class ReportArchiveService
         PathSecurity.AtomicWriteAllText(path, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 
-    private static string TrySafeRenameFile(string archiveRoot, string currentPath, string safeBaseName, string expectedExt)
+    private static string TrySafeRenameFile(
+        string archiveRoot,
+        string currentPath,
+        string safeBaseName,
+        string expectedExt,
+        List<(string OldPath, string NewPath)> movedTracker)
     {
         if (string.IsNullOrWhiteSpace(currentPath) || !File.Exists(currentPath)) return currentPath;
-        if (!PathSecurity.IsPathSafelyInsideRoot(archiveRoot, currentPath)) return currentPath;
+        if (!PathSecurity.IsAllowedReportFilePath(archiveRoot, currentPath, expectedExt)) return currentPath;
 
         string dir = Path.GetDirectoryName(currentPath)!;
         string candidate = PathSecurity.SafeCombine(dir, safeBaseName + expectedExt);
@@ -248,6 +328,7 @@ public sealed class ReportArchiveService
         if (!candidate.Equals(currentPath, StringComparison.OrdinalIgnoreCase))
         {
             File.Move(currentPath, candidate);
+            movedTracker.Add((currentPath, candidate));
         }
 
         return candidate;

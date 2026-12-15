@@ -205,7 +205,13 @@ public partial class GenerateReportView : UserControl, IDisposable
         }
     }
 
-    public void CancelIfRunning() => _cts?.Cancel();
+    private bool _isHostClosing;
+
+    public void CancelIfRunning(bool isHostClosing = false)
+    {
+        _isHostClosing = isHostClosing;
+        _cts?.Cancel();
+    }
 
     public void Dispose()
     {
@@ -220,7 +226,8 @@ public partial class GenerateReportView : UserControl, IDisposable
         bool skipUacPrompt,
         bool? overrideIncludeSoftware = null,
         bool? overrideIncludeDocx = null,
-        bool? overrideMaskSensitive = null)
+        bool? overrideMaskSensitive = null,
+        bool? overrideEnableNetworkProbe = null)
     {
         if (_isRunning || _loc is null || _prefs is null) return;
 
@@ -239,20 +246,20 @@ public partial class GenerateReportView : UserControl, IDisposable
         bool includeSoftware = overrideIncludeSoftware ?? _prefs.IncludeInstalledSoftware;
         bool includeDocx = overrideIncludeDocx ?? _prefs.IncludeDocx;
         bool maskSensitive = overrideMaskSensitive ?? _prefs.MaskSensitiveData;
+        bool enableNetProbe = overrideEnableNetworkProbe ?? _prefs.EnableNetworkProbe;
 
         if (!_isAdmin && !skipUacPrompt)
         {
-            MessageBoxResult choice = MessageBox.Show(
-                _loc.Get("uac.message"),
-                _loc.Get("uac.title"),
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Information);
+            Window? owner = Window.GetWindow(this);
+            MessageBoxResult choice = owner is not null
+                ? MessageBox.Show(owner, _loc.Get("uac.message"), _loc.Get("uac.title"), MessageBoxButton.YesNoCancel, MessageBoxImage.Information)
+                : MessageBox.Show(_loc.Get("uac.message"), _loc.Get("uac.title"), MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
 
             if (choice == MessageBoxResult.Cancel) return;
 
             if (choice == MessageBoxResult.Yes)
             {
-                if (ElevationHelper.TryRestartElevated(_loc.LanguageCode, mode, _outputDirectory, autoRun: true, includeSoftware, includeDocx, maskSensitive))
+                if (ElevationHelper.TryRestartElevated(_loc.LanguageCode, mode, _outputDirectory, autoRun: true, includeSoftware, includeDocx, maskSensitive, enableNetProbe))
                 {
                     RequestHostWindowClose?.Invoke();
                     return;
@@ -262,6 +269,7 @@ public partial class GenerateReportView : UserControl, IDisposable
             }
         }
 
+        _isHostClosing = false;
         _isRunning = true;
         RunningStateChanged?.Invoke(true);
         ShowPanel(PanelProgress);
@@ -299,7 +307,8 @@ public partial class GenerateReportView : UserControl, IDisposable
             UseStructuredArchive = true,
             IncludeDocx = includeDocx,
             IncludeInstalledSoftware = includeSoftware,
-            MaskSensitiveData = maskSensitive
+            MaskSensitiveData = maskSensitive,
+            EnableNetworkProbe = enableNetProbe
         };
 
         var progress = new Progress<ReportProgress>(p =>
@@ -334,9 +343,12 @@ public partial class GenerateReportView : UserControl, IDisposable
         }
         catch (OperationCanceledException)
         {
-            App.Logger.Info("ReportGeneration", "Report generation canceled by user.");
-            MessageBox.Show(_loc.Get("result.canceledMessage"), _loc.Get("result.canceledTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-            ShowPanel(PanelHome);
+            App.Logger.Info("ReportGeneration", "Report generation canceled.");
+            if (!_isHostClosing)
+            {
+                MessageBox.Show(_loc.Get("result.canceledMessage"), _loc.Get("result.canceledTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowPanel(PanelHome);
+            }
         }
         catch (UnauthorizedAccessException ex)
         {

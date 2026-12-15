@@ -3,6 +3,7 @@ using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
@@ -129,8 +130,15 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
 
         ct.ThrowIfCancellationRequested();
 
-        // 9. Network diagnostics (Gateway Ping + DNS TCP 53 — local LAN/gateway only)
-        CollectNetworkDiagnostics(core, data);
+        // 9. Network diagnostics (opt-in local LAN probe: Gateway Ping + DNS TCP 53)
+        if (options.EnableNetworkProbe)
+        {
+            CollectNetworkDiagnostics(core, data);
+        }
+        else
+        {
+            data.NetworkProbeExecuted = false;
+        }
 
         return data;
     }
@@ -145,10 +153,26 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         IReadOnlyList<WmiRow> smartRows = _wmi.Query(@"root\wmi", "SELECT InstanceName, PredictFailure FROM MSStorageDriver_FailurePredictStatus", "Health", "SMART", warnings, false);
         IReadOnlyList<WmiRow> relRows = _wmi.Query(@"root\Microsoft\Windows\Storage", "SELECT DeviceId, Temperature, Wear, ReadErrorsTotal, WriteErrorsTotal, PowerOnHours FROM MSFT_StorageReliabilityCounter", "Health", "StorageReliability", warnings, false);
 
+        // Build optional Win32_DiskDrive DeviceNumber -> PNPDeviceID lookup to correlate MSStorageDriver_FailurePredictStatus accurately
+        var pnpByDiskNum = new Dictionary<int, string>();
+        if (smartRows.Count > 0)
+        {
+            IReadOnlyList<WmiRow> pnpDisks = _wmi.Query(@"root\cimv2", "SELECT Index, PNPDeviceID FROM Win32_DiskDrive", "Health", "DiskPnP", warnings, false);
+            foreach (WmiRow pd in pnpDisks)
+            {
+                int? idx = pd.GetInt("Index");
+                string pnp = pd.GetString("PNPDeviceID");
+                if (idx.HasValue && !string.IsNullOrWhiteSpace(pnp))
+                {
+                    pnpByDiskNum[idx.Value] = pnp;
+                }
+            }
+        }
+
         for (int i = 0; i < core.PhysicalDisks.Count; i++)
         {
             PhysicalDiskInfo disk = core.PhysicalDisks[i];
-            WmiRow? smart = i < smartRows.Count ? smartRows[i] : null;
+            WmiRow? smart = MatchSmartRowForDisk(disk, i, core.PhysicalDisks.Count, smartRows, pnpByDiskNum);
             WmiRow? rel = relRows.FirstOrDefault(r => disk.DeviceNumber.HasValue && r.GetString("DeviceId") == disk.DeviceNumber.Value.ToString(CultureInfo.InvariantCulture));
             if (rel is null && core.PhysicalDisks.Count == 1 && relRows.Count == 1)
             {
@@ -166,10 +190,19 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
             bool hasAnySmart = predictFail.HasValue || temp.HasValue || wear.HasValue || readErr.HasValue || writeErr.HasValue || powerOn.HasValue;
             DataReliability smartRel = hasAnySmart ? DataReliability.Verified : DataReliability.Unavailable;
 
+            bool diskReportedUnhealthy =
+                disk.HealthStatus.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) ||
+                disk.HealthStatus.Equals("Warning", StringComparison.OrdinalIgnoreCase);
+            bool countersIndicateStress = (temp is >= 70) || (wear is >= 90) || (readErr is > 0) || (writeErr is > 0);
+
             string smartText;
             if (predictFail == true)
             {
                 smartText = loc.Get("common.smartFailed");
+            }
+            else if (hasAnySmart && (diskReportedUnhealthy || countersIndicateStress))
+            {
+                smartText = loc.Get("common.warning");
             }
             else if (hasAnySmart)
             {
@@ -198,9 +231,35 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         }
     }
 
+    private static WmiRow? MatchSmartRowForDisk(
+        PhysicalDiskInfo disk,
+        int index,
+        int totalDisks,
+        IReadOnlyList<WmiRow> smartRows,
+        Dictionary<int, string> pnpByDiskNum)
+    {
+        if (smartRows.Count == 0) return null;
+
+        if (disk.DeviceNumber.HasValue && pnpByDiskNum.TryGetValue(disk.DeviceNumber.Value, out string? pnpId) && !string.IsNullOrWhiteSpace(pnpId))
+        {
+            WmiRow? exactPnp = smartRows.FirstOrDefault(s =>
+                s.GetString("InstanceName").StartsWith(pnpId, StringComparison.OrdinalIgnoreCase));
+            if (exactPnp is not null) return exactPnp;
+        }
+
+        // Only fall back to positional matching when there is a 1-to-1 single-disk or equal-count mapping
+        if (totalDisks == 1 && smartRows.Count == 1)
+        {
+            return smartRows[0];
+        }
+
+        return null;
+    }
+
     private static void CheckPendingReboot(HealthTelemetryData data)
     {
         var info = new PendingRebootDetail();
+
         try
         {
             using RegistryKey? cbs = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
@@ -209,22 +268,34 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                 info.ComponentBasedServicing = true;
                 info.Reasons.Add("Component Based Servicing");
             }
+        }
+        catch { /* Isolated per registry indicator */ }
 
+        try
+        {
             using RegistryKey? wu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
             if (wu is not null)
             {
                 info.WindowsUpdate = true;
                 info.Reasons.Add("Windows Update");
             }
+        }
+        catch { /* Isolated per registry indicator */ }
 
+        try
+        {
             using RegistryKey? updates = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Updates");
             object? volatileVal = updates?.GetValue("UpdateExeVolatile");
-            if (volatileVal is not null && Convert.ToInt32(volatileVal) != 0)
+            if (volatileVal is not null && int.TryParse(volatileVal.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v != 0)
             {
                 info.UpdateExeVolatile = true;
                 info.Reasons.Add("Windows Updates (UpdateExeVolatile)");
             }
+        }
+        catch { /* Isolated per registry indicator */ }
 
+        try
+        {
             using RegistryKey? sm = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
             if (sm?.GetValue("PendingFileRenameOperations") is string[] pfr && pfr.Length > 0)
             {
@@ -236,16 +307,13 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                 }
                 info.PendingFileRenameCount = pairCount;
             }
+        }
+        catch { /* Isolated per registry indicator */ }
 
-            info.IsRebootPending = info.Reasons.Count > 0;
-            data.PendingRebootInfo = info;
-            data.PendingRebootReasons = [.. info.Reasons];
-            data.PendingReboot = info.IsRebootPending;
-        }
-        catch
-        {
-            data.PendingRebootInfo = info;
-        }
+        info.IsRebootPending = info.Reasons.Count > 0;
+        data.PendingRebootInfo = info;
+        data.PendingRebootReasons = [.. info.Reasons];
+        data.PendingReboot = info.IsRebootPending;
     }
 
     private void CollectWindowsUpdateStatus(HealthTelemetryData data, ILocalizer loc, IList<CollectionWarning> warnings)
@@ -302,6 +370,8 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         if (regInstallDate.HasValue && (!bestSuccessDate.HasValue || regInstallDate.Value > bestSuccessDate.Value))
         {
             bestSuccessDate = regInstallDate;
+            // Clear stale QFE KB ID so an older KB is never paired with an unrelated newer Auto Update timestamp
+            bestSuccessTitle = string.Empty;
         }
 
         // 3. Offline Windows Update Agent COM (strictly Online = false — ZERO network traffic!)
@@ -355,67 +425,143 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         ref DateTimeOffset? bestSuccessDate,
         ref string bestSuccessTitle)
     {
+        DateTimeOffset? localBestDate = bestSuccessDate;
+        string localBestTitle = bestSuccessTitle;
+
+        // Run offline WUA COM inspection with an explicit 6-second timeout so a hung wuauserv/SoftwareDistribution never stalls reporting
+        Task wuaTask = Task.Run(() =>
+        {
+            object? sessionObj = null;
+            object? searcherObj = null;
+            object? historyObj = null;
+            object? searchResultObj = null;
+            object? updatesCollectionObj = null;
+            try
+            {
+                Type? sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session", throwOnError: false);
+                if (sessionType is null) return;
+
+                sessionObj = Activator.CreateInstance(sessionType);
+                if (sessionObj is null) return;
+                dynamic session = sessionObj;
+
+                searcherObj = session.CreateUpdateSearcher();
+                if (searcherObj is null) return;
+                dynamic searcher = searcherObj;
+                // CRITICAL: Keep strictly offline so Windows Update NEVER hits the network!
+                searcher.Online = false;
+
+                // Read recent local update history (Installations only, excluding daily Defender signature definitions)
+                try
+                {
+                    int totalHistory = searcher.GetTotalHistoryCount();
+                    if (totalHistory > 0)
+                    {
+                        int take = Math.Min(totalHistory, 30);
+                        historyObj = searcher.QueryHistory(0, take);
+                        dynamic history = historyObj;
+                        int histCount = Convert.ToInt32(history.Count);
+                        for (int i = 0; i < histCount; i++)
+                        {
+                            object? entryObj = null;
+                            try
+                            {
+                                entryObj = history.Item(i);
+                                dynamic entry = entryObj;
+                                int operation = Convert.ToInt32(entry.Operation);   // 1 = Installation, 2 = Uninstallation
+                                int resultCode = Convert.ToInt32(entry.ResultCode); // 2 = Succeeded
+                                if (operation != 1 || resultCode != 2) continue;
+
+                                string title = Convert.ToString(entry.Title) ?? string.Empty;
+                                // Skip daily Defender Antivirus definition updates so missing OS cumulative patches are not masked
+                                if (title.Contains("Security Intelligence Update", StringComparison.OrdinalIgnoreCase) ||
+                                    title.Contains("Definition Update for Microsoft Defender", StringComparison.OrdinalIgnoreCase) ||
+                                    title.Contains("Definition Update for Windows Defender", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    continue;
+                                }
+
+                                DateTime dtUtc = DateTime.SpecifyKind(Convert.ToDateTime(entry.Date), DateTimeKind.Utc);
+                                DateTimeOffset dto = new DateTimeOffset(dtUtc).ToLocalTime();
+                                if (title.Length > 96) title = title[..93] + "...";
+
+                                if (!localBestDate.HasValue || dto > localBestDate.Value)
+                                {
+                                    localBestDate = dto;
+                                    if (!string.IsNullOrWhiteSpace(title)) localBestTitle = title;
+                                }
+                                break;
+                            }
+                            finally
+                            {
+                                SafeReleaseComObject(entryObj);
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // Local WUA history may be unavailable on some LTSC/stripped editions
+                }
+
+                // Read offline cached pending updates (strictly Online = false)
+                try
+                {
+                    searchResultObj = searcher.Search("IsInstalled=0 and Type='Software' and IsHidden=0");
+                    dynamic searchResult = searchResultObj;
+                    updatesCollectionObj = searchResult.Updates;
+                    dynamic updatesCol = updatesCollectionObj;
+
+                    int pendingCount = Convert.ToInt32(updatesCol.Count);
+                    wu.PendingUpdateCount = pendingCount;
+                    wu.PendingUpdatesReliability = DataReliability.Verified;
+                    int limit = Math.Min(pendingCount, 8);
+                    for (int i = 0; i < limit; i++)
+                    {
+                        object? itemObj = null;
+                        try
+                        {
+                            itemObj = updatesCol.Item(i);
+                            dynamic updItem = itemObj;
+                            string title = Convert.ToString(updItem.Title) ?? string.Empty;
+                            if (!string.IsNullOrWhiteSpace(title))
+                            {
+                                wu.PendingUpdateTitles.Add(title.Length > 100 ? title[..97] + "..." : title);
+                            }
+                        }
+                        finally
+                        {
+                            SafeReleaseComObject(itemObj);
+                        }
+                    }
+                }
+                catch
+                {
+                    wu.PendingUpdatesReliability = DataReliability.Unavailable;
+                }
+            }
+            catch
+            {
+                wu.PendingUpdatesReliability = DataReliability.Unavailable;
+            }
+            finally
+            {
+                SafeReleaseComObject(updatesCollectionObj);
+                SafeReleaseComObject(searchResultObj);
+                SafeReleaseComObject(historyObj);
+                SafeReleaseComObject(searcherObj);
+                SafeReleaseComObject(sessionObj);
+            }
+        });
+
         try
         {
-            Type? sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session", throwOnError: false);
-            if (sessionType is null) return;
-
-            dynamic? session = Activator.CreateInstance(sessionType);
-            if (session is null) return;
-
-            dynamic searcher = session.CreateUpdateSearcher();
-            // CRITICAL: Keep strictly offline so Windows Update NEVER hits the network!
-            searcher.Online = false;
-
-            // Read recent local update history
-            try
+            if (wuaTask.Wait(TimeSpan.FromSeconds(6)))
             {
-                int totalHistory = searcher.GetTotalHistoryCount();
-                if (totalHistory > 0)
-                {
-                    int take = Math.Min(totalHistory, 20);
-                    dynamic history = searcher.QueryHistory(0, take);
-                    foreach (dynamic entry in history)
-                    {
-                        int resultCode = Convert.ToInt32(entry.ResultCode); // 2 = Succeeded
-                        if (resultCode != 2) continue;
-                        DateTime dtUtc = DateTime.SpecifyKind(Convert.ToDateTime(entry.Date), DateTimeKind.Utc);
-                        DateTimeOffset dto = new DateTimeOffset(dtUtc).ToLocalTime();
-                        string title = Convert.ToString(entry.Title) ?? string.Empty;
-                        if (title.Length > 96) title = title[..93] + "...";
-
-                        if (!bestSuccessDate.HasValue || dto > bestSuccessDate.Value)
-                        {
-                            bestSuccessDate = dto;
-                            if (!string.IsNullOrWhiteSpace(title)) bestSuccessTitle = title;
-                        }
-                        break;
-                    }
-                }
+                bestSuccessDate = localBestDate;
+                bestSuccessTitle = localBestTitle;
             }
-            catch
-            {
-                // Local WUA history may be unavailable on some LTSC/stripped editions
-            }
-
-            // Read offline cached pending updates (strictly Online = false)
-            try
-            {
-                dynamic searchResult = searcher.Search("IsInstalled=0 and Type='Software' and IsHidden=0");
-                int pendingCount = Convert.ToInt32(searchResult.Updates.Count);
-                wu.PendingUpdateCount = pendingCount;
-                wu.PendingUpdatesReliability = DataReliability.Verified;
-                int limit = Math.Min(pendingCount, 8);
-                for (int i = 0; i < limit; i++)
-                {
-                    string title = Convert.ToString(searchResult.Updates.Item(i).Title) ?? string.Empty;
-                    if (!string.IsNullOrWhiteSpace(title))
-                    {
-                        wu.PendingUpdateTitles.Add(title.Length > 100 ? title[..97] + "..." : title);
-                    }
-                }
-            }
-            catch
+            else
             {
                 wu.PendingUpdatesReliability = DataReliability.Unavailable;
             }
@@ -423,6 +569,22 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         catch
         {
             wu.PendingUpdatesReliability = DataReliability.Unavailable;
+        }
+    }
+
+    private static void SafeReleaseComObject(object? comObj)
+    {
+        if (comObj is null) return;
+        try
+        {
+            if (Marshal.IsComObject(comObj))
+            {
+                Marshal.ReleaseComObject(comObj);
+            }
+        }
+        catch
+        {
+            // Ignore COM cleanup errors
         }
     }
 
@@ -482,15 +644,10 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
     {
         long windowMs = (long)DiagnosticWindowDays * 24L * 60L * 60L * 1000L;
 
-        // 1. System Log (30-day XPath query — server-side filtered for speed and Critical vs Error accuracy)
+        // 1. System Log (30-day XPath queries: dedicated Level=1 Critical pass so noisy Level=2 errors never truncate BSOD/Kernel-Power,
+        //    plus Level=2 and targeted Level=3 Warning storage/WHEA/display driver IDs that Windows logs as Warning)
         try
         {
-            string xpath = $"*[System[(Level=1 or Level=2 or (Level=3 and EventID=4101)) and TimeCreated[timediff(@SystemTime) <= {windowMs}]]]";
-            var query = new EventLogQuery("System", PathType.LogName, xpath)
-            {
-                ReverseDirection = true
-            };
-
             var shutdownTimestamps = new List<DateTime>();
             int criticalTotal = 0;
             int importantErrors = 0;
@@ -501,14 +658,8 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
             int displayReset = 0;
             var recentEvents = new List<SystemEventRecord>();
 
-            using var reader = new EventLogReader(query);
-            int scanned = 0;
-            while (scanned < 2500)
+            void ProcessSystemRecord(EventRecord rec)
             {
-                using EventRecord? rec = reader.ReadEvent();
-                if (rec is null) break;
-                scanned++;
-
                 byte level = rec.Level ?? 0; // 1=Critical, 2=Error, 3=Warning
                 long id = rec.Id;
                 string source = rec.ProviderName ?? string.Empty;
@@ -533,13 +684,13 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                     category = loc.Get("diag.cat.unexpectedShutdown");
                     AddDeduplicatedTimestamp(shutdownTimestamps, ts);
                 }
-                // Disk / Storage / NTFS errors ONLY from genuine storage providers
+                // Disk / Storage / NTFS errors & warnings ONLY from genuine storage providers
                 else if (id is 7 or 11 or 51 or 55 or 129 or 153 or 157 && StorageEventProviders.Contains(source))
                 {
                     diskErr++;
                     category = loc.Get("diag.cat.storage");
                 }
-                // WHEA Hardware errors
+                // WHEA Hardware errors & corrected warnings
                 else if (id is 17 or 18 or 19 or 20 or 47 && source.Contains("WHEA", StringComparison.OrdinalIgnoreCase))
                 {
                     whea++;
@@ -582,6 +733,43 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                         });
                     }
                 }
+            }
+
+            // Pass A: Strictly Level=1 Critical events across the full 30-day window (never truncated by noisy Level=2 events)
+            string critXpath = $"*[System[Level=1 and TimeCreated[timediff(@SystemTime) <= {windowMs}]]]";
+            var critQuery = new EventLogQuery("System", PathType.LogName, critXpath) { ReverseDirection = true };
+            using (var critReader = new EventLogReader(critQuery))
+            {
+                int critScanned = 0;
+                while (critScanned < 1000)
+                {
+                    using EventRecord? rec = critReader.ReadEvent();
+                    if (rec is null) break;
+                    critScanned++;
+                    ProcessSystemRecord(rec);
+                }
+            }
+
+            // Pass B: Level=2 Error + targeted Level=3 Warning IDs (Display 4101, Storage 51/129/153/157, WHEA 17/19/47)
+            string errWarnXpath =
+                $"*[System[(Level=2 or (Level=3 and (EventID=4101 or EventID=51 or EventID=129 or EventID=153 or EventID=157 or EventID=17 or EventID=19 or EventID=47))) and TimeCreated[timediff(@SystemTime) <= {windowMs}]]]";
+            var errQuery = new EventLogQuery("System", PathType.LogName, errWarnXpath) { ReverseDirection = true };
+            using (var errReader = new EventLogReader(errQuery))
+            {
+                int scanned = 0;
+                while (scanned < 2500)
+                {
+                    using EventRecord? rec = errReader.ReadEvent();
+                    if (rec is null) break;
+                    scanned++;
+                    ProcessSystemRecord(rec);
+                }
+            }
+
+            recentEvents.Sort((a, b) => b.Timestamp.CompareTo(a.Timestamp));
+            if (recentEvents.Count > 25)
+            {
+                recentEvents = recentEvents.Take(25).ToList();
             }
 
             data.CriticalEventCount30d = criticalTotal;
@@ -718,14 +906,22 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                 var fi = new FileInfo(memoryDmpPath);
                 DateTimeOffset ts = new DateTimeOffset(fi.LastWriteTimeUtc, TimeSpan.Zero).ToLocalTime();
                 bool within30 = ts >= cutoff30;
+                // Deduplicate against Minidump from the same BSOD event (Windows Automatic Memory Dump writes both within seconds)
+                bool pairedWithMinidump = summary.DumpFiles.Any(d => Math.Abs((d.Timestamp - ts).TotalMinutes) <= 5.0);
+
                 summary.HasMemoryDmp = true;
                 summary.MemoryDmpTime = ts;
                 summary.MemoryDmpSizeMb = Math.Round(fi.Length / (1024.0 * 1024.0), 1);
+                if (!pairedWithMinidump)
+                {
+                    summary.TotalDumpCount++;
+                    if (within30) summary.Last30DaysDumpCount++;
+                }
+
                 if (!summary.LatestDumpTime.HasValue || ts > summary.LatestDumpTime.Value)
                 {
                     summary.LatestDumpTime = ts;
                 }
-                if (within30) summary.Last30DaysDumpCount++;
 
                 summary.DumpFiles.Insert(0, new CrashDumpFileInfo
                 {
@@ -811,6 +1007,8 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
 
     private static void CollectNetworkDiagnostics(CoreInventoryData core, HealthTelemetryData data)
     {
+        data.NetworkProbeExecuted = true;
+
         string? gw = core.NetworkAdapters
             .SelectMany(a => a.DefaultGateway.Split(',', StringSplitOptions.RemoveEmptyEntries))
             .Select(s => s.Trim())
@@ -843,8 +1041,9 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
             try
             {
                 using var client = new TcpClient();
-                Task connectTask = client.ConnectAsync(dns, 53);
-                data.DnsTcp53Success = connectTask.Wait(1500) && client.Connected;
+                using var cts = new CancellationTokenSource(1500);
+                client.ConnectAsync(dns, 53, cts.Token).AsTask().GetAwaiter().GetResult();
+                data.DnsTcp53Success = client.Connected;
             }
             catch
             {

@@ -13,7 +13,7 @@ public partial class MainWindow : Window, IDisposable
     private static readonly Geometry MoonIcon = Geometry.Parse("M12,3a9,9 0 1,0 9,9a7,7 0 0,1 -9,-9Z");
     private static readonly Geometry SunIcon = Geometry.Parse("M12,7a5,5 0 1,0 5,5A5,5 0 0,0 12,7ZM12,1V4M12,20V23M4.22,4.22L6.34,6.34M17.66,17.66L19.78,19.78M1,12H4M20,12H23M4.22,19.78L6.34,17.66M17.66,6.34L19.78,4.22");
 
-    private const string CurrentAppVersion = "0.9.2";
+    private const string CurrentAppVersion = "0.9.3";
 
     private readonly ILocalizer _loc;
     private readonly UserPreferences _prefs;
@@ -23,9 +23,11 @@ public partial class MainWindow : Window, IDisposable
     private readonly bool? _cliIncludeSoftware;
     private readonly bool? _cliIncludeDocx;
     private readonly bool? _cliMaskSensitive;
+    private readonly bool? _cliEnableNetworkProbe;
     private UpdateCheckResult? _availableUpdate;
     private string _outputDirectory;
     private bool _isReportCenterActive;
+    private bool _disposed;
 
     public MainWindow(
         ILocalizer localizer,
@@ -34,7 +36,8 @@ public partial class MainWindow : Window, IDisposable
         ReportMode? autoRunMode = null,
         bool? cliIncludeSoftware = null,
         bool? cliIncludeDocx = null,
-        bool? cliMaskSensitive = null)
+        bool? cliMaskSensitive = null,
+        bool? cliEnableNetworkProbe = null)
     {
         _loc = localizer;
         _prefs = preferences;
@@ -43,10 +46,14 @@ public partial class MainWindow : Window, IDisposable
         _cliIncludeSoftware = cliIncludeSoftware;
         _cliIncludeDocx = cliIncludeDocx;
         _cliMaskSensitive = cliMaskSensitive;
+        _cliEnableNetworkProbe = cliEnableNetworkProbe;
 
         bool isAdmin = ElevationHelper.IsAdministrator();
 
         InitializeComponent();
+        Rect workArea = SystemParameters.WorkArea;
+        if (workArea.Height > 0 && Height > workArea.Height - 24) Height = Math.Max(MinHeight, workArea.Height - 24);
+        if (workArea.Width > 0 && Width > workArea.Width - 24) Width = Math.Max(MinWidth, workArea.Width - 24);
         ThemeManager.AttachTitleBarTheme(this);
 
         GenerateView.Initialize(_loc, _prefs, _outputDirectory, isAdmin);
@@ -55,7 +62,11 @@ public partial class MainWindow : Window, IDisposable
         GenerateView.OpenSettingsRequested += () => OnOpenSettings(this, new RoutedEventArgs());
         GenerateView.RunningStateChanged += OnRunningStateChanged;
         GenerateView.ReportGenerated += report => ReportCenterViewControl.RefreshArchiveList(report.Files.ReportId);
-        GenerateView.OpenReportInCenterRequested += async id => await OpenReportCenterAsync(id);
+        GenerateView.OpenReportInCenterRequested += async id =>
+        {
+            try { await OpenReportCenterAsync(id); }
+            catch (Exception ex) { App.Logger.Error("MainWindow", "Failed switching to Report Center.", ex); }
+        };
         GenerateView.RequestHostWindowClose += Close;
         ReportCenterViewControl.ArchiveCountChanged += _ => UpdateNavTabLabels();
 
@@ -67,8 +78,11 @@ public partial class MainWindow : Window, IDisposable
 
         Closing += (_, _) =>
         {
-            _updateCts.Cancel();
-            GenerateView.CancelIfRunning();
+            if (!_disposed)
+            {
+                try { _updateCts.Cancel(); } catch { /* ignore */ }
+            }
+            GenerateView.CancelIfRunning(isHostClosing: true);
         };
         Closed += (_, _) =>
         {
@@ -78,21 +92,36 @@ public partial class MainWindow : Window, IDisposable
 
         Loaded += async (_, _) =>
         {
-            if (_prefs.CheckUpdatesOnStartup)
+            try
             {
-                _ = CheckForUpdatesOnceAsync();
-            }
+                if (_prefs.CheckUpdatesOnStartup)
+                {
+                    _ = CheckForUpdatesOnceAsync();
+                }
 
-            if (_autoRunMode.HasValue)
+                if (_autoRunMode.HasValue)
+                {
+                    await GenerateView.ExecuteReportAsync(
+                        _autoRunMode.Value,
+                        skipUacPrompt: true,
+                        _cliIncludeSoftware,
+                        _cliIncludeDocx,
+                        _cliMaskSensitive,
+                        _cliEnableNetworkProbe);
+                }
+            }
+            catch (Exception ex)
             {
-                await GenerateView.ExecuteReportAsync(_autoRunMode.Value, skipUacPrompt: true, _cliIncludeSoftware, _cliIncludeDocx, _cliMaskSensitive);
+                App.Logger.Error("MainWindow", "Loaded handler failed.", ex);
             }
         };
     }
 
     public void Dispose()
     {
-        _updateCts.Cancel();
+        if (_disposed) return;
+        _disposed = true;
+        try { _updateCts.Cancel(); } catch { /* ignore */ }
         _updateCts.Dispose();
         GenerateView.Dispose();
         ReportCenterViewControl.Dispose();
@@ -234,7 +263,15 @@ public partial class MainWindow : Window, IDisposable
     private void OnOpenSettings(object sender, RoutedEventArgs e)
     {
         if (GenerateView.IsRunning) return;
-        var win = new SettingsWindow(_loc, _outputDirectory, ThemeManager.CurrentTheme, _prefs.IncludeDocx, _prefs.IncludeInstalledSoftware, _prefs.MaskSensitiveData, _prefs.CheckUpdatesOnStartup)
+        var win = new SettingsWindow(
+            _loc,
+            _outputDirectory,
+            ThemeManager.CurrentTheme,
+            _prefs.IncludeDocx,
+            _prefs.IncludeInstalledSoftware,
+            _prefs.MaskSensitiveData,
+            _prefs.CheckUpdatesOnStartup,
+            _prefs.EnableNetworkProbe)
         {
             Owner = this
         };
@@ -248,6 +285,7 @@ public partial class MainWindow : Window, IDisposable
             _prefs.IncludeInstalledSoftware = win.IncludeInstalledSoftware;
             _prefs.MaskSensitiveData = win.MaskSensitiveData;
             _prefs.CheckUpdatesOnStartup = win.CheckUpdatesOnStartup;
+            _prefs.EnableNetworkProbe = win.EnableNetworkProbe;
             _prefs.Save();
 
             if (win.SelectedTheme != ThemeManager.CurrentTheme)
@@ -352,12 +390,19 @@ public partial class MainWindow : Window, IDisposable
     {
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
         {
-            if (!_isReportCenterActive && !GenerateView.IsRunning)
-            {
-                await OpenReportCenterAsync(null);
-            }
-            ReportCenterViewControl.FocusSearchBox();
             e.Handled = true;
+            try
+            {
+                if (!_isReportCenterActive && !GenerateView.IsRunning)
+                {
+                    await OpenReportCenterAsync(null);
+                }
+                ReportCenterViewControl.FocusSearchBox();
+            }
+            catch (Exception ex)
+            {
+                App.Logger.Error("MainWindow", "Ctrl+F shortcut failed.", ex);
+            }
         }
         else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.T)
         {

@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
     Reproducible Release build, test, security audit, and distribution packaging script
-    for SysBrief.
+    for SysLedger.
 
 .DESCRIPTION
     Builds the solution in Release mode (-warnaserror), executes all xUnit tests,
     checks NuGet packages for known vulnerabilities, and publishes:
-      1. dist/win-x64/SysBrief.exe                         - Self-contained single-file portable EXE + SHA-256
-      2. dist/SysBrief-v<ver>-Portable-win-x64.exe         - Release-named portable EXE + SHA-256
-      3. dist/SysBrief-v<ver>-Slim-win-x64.zip             - Compact framework-dependent archive + SHA-256
-      4. dist/SysBrief-v<ver>-Setup-win-x64.exe            - Inno Setup 6 installer (when ISCC.exe is installed)
+      1. dist/win-x64/SysLedger.exe                        - Self-contained single-file portable EXE + SHA-256
+      2. dist/SysLedger-v<ver>-Portable-win-x64.exe        - Release-named portable EXE + SHA-256
+      3. dist/SysLedger-v<ver>-Slim-win-x64.zip            - Compact framework-dependent archive + SHA-256
+      4. dist/SysLedger-v<ver>-Setup-win-x64.exe           - Inno Setup 6 installer (when ISCC.exe is installed)
       5. dist/SHA256SUMS.txt                               - Unified SHA-256 checksum manifest
 
 .EXAMPLE
@@ -21,7 +21,7 @@ param(
     [switch]$SkipTests,
     [switch]$SkipVulnerabilityCheck,
     [switch]$SkipInstaller,
-    [string]$ReleaseVersion = '0.9.2'
+    [string]$ReleaseVersion = '0.9.3'
 )
 
 Set-StrictMode -Version Latest
@@ -59,8 +59,12 @@ try {
 
     if (-not $SkipVulnerabilityCheck) {
         Write-Host '==> [3/6] Checking NuGet dependencies for known vulnerabilities...' -ForegroundColor Cyan
-        dotnet list IT-Device-Reporting.sln package --vulnerable --include-transitive
+        $vulnOut = dotnet list IT-Device-Reporting.sln package --vulnerable --include-transitive | Out-String
+        Write-Host $vulnOut
         if ($LASTEXITCODE -ne 0) { throw "Vulnerability scan command failed with exit code $LASTEXITCODE" }
+        if ($vulnOut -match 'has the following vulnerable packages') {
+            throw 'Vulnerable NuGet packages were detected! Resolve before publishing.'
+        }
     }
 
     $distRoot = Join-Path $repoRoot 'dist'
@@ -73,7 +77,7 @@ try {
     }
     New-Item -ItemType Directory -Force -Path $distPortable, $distFrameworkDep | Out-Null
 
-    $publishTempRoot = Join-Path ([IO.Path]::GetTempPath()) ("SysBrief-build-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    $publishTempRoot = Join-Path ([IO.Path]::GetTempPath()) ("SysLedger-build-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     $portableArtifacts = Join-Path $publishTempRoot 'portable'
     $slimArtifacts = Join-Path $publishTempRoot 'slim'
 
@@ -92,11 +96,11 @@ try {
 
     Get-ChildItem -LiteralPath $distPortable -Filter '*.xml' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
-    $portableExe = Join-Path $distPortable 'SysBrief.exe'
+    $portableExe = Join-Path $distPortable 'SysLedger.exe'
     $portableHash = (Get-FileHash -LiteralPath $portableExe -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$portableHash  SysBrief.exe" | Out-File -FilePath (Join-Path $distPortable 'SysBrief.exe.sha256') -Encoding ascii
+    "$portableHash  SysLedger.exe" | Out-File -FilePath (Join-Path $distPortable 'SysLedger.exe.sha256') -Encoding ascii
 
-    $releasePortableName = "SysBrief-v$ReleaseVersion-Portable-win-x64.exe"
+    $releasePortableName = "SysLedger-v$ReleaseVersion-Portable-win-x64.exe"
     $releasePortablePath = Join-Path $distRoot $releasePortableName
     Copy-Item -LiteralPath $portableExe -Destination $releasePortablePath -Force
     "$portableHash  $releasePortableName" | Out-File -FilePath ($releasePortablePath + '.sha256') -Encoding ascii
@@ -123,7 +127,7 @@ try {
 
     Get-ChildItem -LiteralPath $slimStage -Filter '*.xml' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
-    $slimZipName = "SysBrief-v$ReleaseVersion-Slim-win-x64.zip"
+    $slimZipName = "SysLedger-v$ReleaseVersion-Slim-win-x64.zip"
     $slimZipTemp = Join-Path $publishTempRoot $slimZipName
     $slimZip = Join-Path $distRoot $slimZipName
     Compress-Archive -Path (Join-Path $slimStage '*') -DestinationPath $slimZipTemp -CompressionLevel Optimal -Force
@@ -146,7 +150,7 @@ try {
             & $iscc "/DMyAppVersion=$ReleaseVersion" "/O$setupStage" $issPath
             if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed with exit code $LASTEXITCODE" }
 
-            $setupName = "SysBrief-v$ReleaseVersion-Setup-win-x64.exe"
+            $setupName = "SysLedger-v$ReleaseVersion-Setup-win-x64.exe"
             $setupStageFile = Join-Path $setupStage $setupName
             $setupPath = Join-Path $distRoot $setupName
             if (-not (Test-Path -LiteralPath $setupStageFile)) {

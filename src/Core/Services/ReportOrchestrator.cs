@@ -122,7 +122,16 @@ public sealed class ReportOrchestrator
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.telemetry");
             report.Telemetry = await _telemetryCollector.CollectAsync(report.Core, options, localizer, report.Warnings, cancellationToken).ConfigureAwait(false);
+        }
 
+        // Apply sensitive data masking BEFORE health evaluation so finding/factor strings never capture raw IPs or identifiers
+        if (options.MaskSensitiveData)
+        {
+            SensitiveDataMasker.Apply(report);
+        }
+
+        if (isAdvanced && report.Telemetry is not null)
+        {
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.evaluate");
             report.Health = _evaluator.Evaluate(report.Core, report.Telemetry, options.IsAdministrator, localizer);
@@ -130,7 +139,7 @@ public sealed class ReportOrchestrator
 
         if (options.MaskSensitiveData)
         {
-            SensitiveDataMasker.Apply(report);
+            SensitiveDataMasker.MaskPostEvaluation(report);
         }
 
         string prefix = options.Mode switch
@@ -144,7 +153,7 @@ public sealed class ReportOrchestrator
         string pdfDir = options.UseStructuredArchive ? ReportArchiveService.GetPdfDirectory(outputDir) : outputDir;
         string archiveDir = options.UseStructuredArchive ? ReportArchiveService.GetArchiveDirectory(outputDir) : outputDir;
 
-        string baseName = PathSecurity.BuildUniqueBaseName(htmlDir, report.ComputerName, prefix, now);
+        string baseName = PathSecurity.BuildUniqueBaseName(htmlDir, report.ComputerName, prefix, now, pdfDir, archiveDir);
         string htmlPath = PathSecurity.SafeCombine(htmlDir, baseName + ".html");
         string pdfPath = PathSecurity.SafeCombine(pdfDir, baseName + ".pdf");
         string docxPath = generateDocx ? PathSecurity.SafeCombine(archiveDir, baseName + ".docx") : string.Empty;

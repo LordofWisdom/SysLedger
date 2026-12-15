@@ -1,7 +1,7 @@
 {
-  "app.name": "SysBrief",
-  "app.edition": "SysBrief",
-  "app.fullTitle": "SysBrief",
+  "app.name": "SysLedger",
+  "app.edition": "SysLedger",
+  "app.fullTitle": "SysLedger",
   "app.versionLabel": "Version {0}",
   "app.subtitle": "Offline Windows IT Device Inventory, Peripherals & Health Diagnostics",
   "devStatus.badge": "Active Development",
@@ -783,5 +783,10 @@
   "diag.cat.hardware": "Hardware / WHEA",
   "diag.cat.serviceCrash": "Service Crash",
   "diag.cat.displayDriver": "Display Driver",
-  "diag.cat.criticalSystem": "Critical System"
+  "diag.cat.criticalSystem": "Critical System",
+  "settings.netProbeTitle": "Local Network Connectivity Probe (Advanced Mode)",
+  "settings.netProbeDesc": "Disabled by default (strictly zero outbound traffic). When enabled, Advanced mode probes the default gateway via ICMP ping and the first DNS server via TCP 53.",
+  "net.probeStatus": "Network Connectivity Probe",
+  "net.probePerformed": "Performed (Opt-in local LAN probe)",
+  "net.probeSkipped": "Skipped (Offline default — enable via --net-probe or Settings)"
 }

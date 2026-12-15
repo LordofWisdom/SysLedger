@@ -1,19 +1,26 @@
 <p align="center">
-  <img src="assets/logo/logo-readme.png" alt="SysBrief Logo" width="136" height="136" />
+  <img src="assets/logo/logo-readme.png" alt="SysLedger Logo" width="136" height="136" />
 </p>
 
-<h1 align="center">SysBrief</h1>
+<h1 align="center">SysLedger</h1>
 
 <p align="center">
-  <strong>Offline, read-only Windows 10/11 IT device inventory, peripheral discovery, health scoring, and A4 PDF/HTML/JSON/CSV reporting.</strong>
+  <strong>Offline, read-only Windows 10/11 IT asset inventory, hardware & software audit, 30-day health diagnostics, and browser-independent A4 PDF/HTML/JSON/CSV reporting.</strong>
 </p>
 
 <p align="center">
-  <strong>Version:</strong> 0.9.2 (Public Preview) &nbsp;|&nbsp;
-  <strong>Status:</strong> Active Development &nbsp;|&nbsp;
-  <strong>Platform:</strong> Windows 10 / 11 (x64) &nbsp;|&nbsp;
-  <strong>Runtime:</strong> .NET 10 LTS (WPF) &nbsp;|&nbsp;
-  <strong>License:</strong> MIT
+  <a href="README_TR.md"><strong>🇹🇷 Türkçe Dokümantasyon (README_TR.md)</strong></a> &nbsp;·&nbsp;
+  <a href="AI_DISCLOSURE.md"><strong>AI Transparency Disclosure</strong></a> &nbsp;·&nbsp;
+  <a href="SECURITY.md"><strong>Security Policy</strong></a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><strong>Changelog</strong></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.9.3%20(Preview)-1D4ED8?style=flat-square" alt="Version 0.9.3" />
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64)-0F2942?style=flat-square" alt="Windows 10/11 x64" />
+  <img src="https://img.shields.io/badge/.NET-10%20LTS%20(WPF)-512BD4?style=flat-square" alt=".NET 10 LTS" />
+  <img src="https://img.shields.io/badge/mode-Read--Only%20%26%20Offline-15803D?style=flat-square" alt="Read-Only & Offline" />
+  <img src="https://img.shields.io/badge/license-MIT-0EA5E9?style=flat-square" alt="MIT License" />
 </p>
 
 <p align="center">
@@ -24,53 +31,17 @@
 
 ---
 
-## 1. Project Overview
+## 1. Overview
 
-**SysBrief** is a local, read-only Windows desktop utility written in C# and WPF (.NET 10 LTS). It collects hardware, operating system, network, peripheral, security posture, and health telemetry directly from native Windows interfaces (WMI/CIM, Win32 `CfgMgr32`/`User32`/Shell APIs, Registry, and Windows Event Logs) and writes structured reports in **PDF, HTML, JSON, CSV**, and optional **DOCX** formats.
+**SysLedger** *(formerly previewed as SysBrief / IT Device Reporting)* is a local, strictly **read-only** Windows 10/11 desktop and headless CLI utility built with C# and WPF (.NET 10 LTS). It gathers verified Windows system information, hardware inventory, peripheral discovery, installed software, security posture, and 30-day system diagnostics directly from native Windows interfaces (WMI/CIM, Win32 `CfgMgr32`/`User32`/`Shell32`/`Propsys`, Registry, Event Logs, and offline Windows Update Agent metadata) and exports print-ready **PDF, HTML, JSON, CSV**, and optional **DOCX** reports.
 
-SysBrief operates strictly read-only and offline during normal reporting, with **browser-independent native A4 PDF generation** (`PDFsharp 6.2.4`, MIT). An optional single-shot startup version check performs at most one telemetry-free HTTPS request to GitHub Releases. Every screen, message, and generated report supports both **Turkish (`tr-TR`)** and **English (`en-US`)**.
+SysLedger produces **browser-independent native A4 PDF system reports** directly in-process via MIT-licensed `PDFsharp 6.2.4` — requiring zero Microsoft Edge, Google Chrome, WebView2, or internet access during reporting. Every UI screen and generated document supports both **English (`en-US`)** and **Turkish (`tr-TR`)**.
 
-## 2. Project Goals
+---
 
-- Replace ad-hoc inventory scripts and manual system checks with a repeatable desktop and CLI workflow.
-- Produce print-ready documentation — both a strict single-page A4 executive summary and multi-page technical audits — suitable for IT handovers, ticketing systems, and asset tracking.
-- Prefer explicit verification statuses (`Unverified` / `Unavailable` / `Administrator privileges required`) over guessed or fabricated hardware readings.
-- Operate strictly read-only so technicians can run the tool on production endpoints without modifying system settings or triggering unnecessary UAC prompts on launch.
+## 2. Screenshots
 
-## 3. Features
-
-- **Three Reporting Modes**
-  - **One-Page Summary Report:** Compact single-page A4 PDF + HTML + JSON + CSV executive summary with a technician physical inspection sign-off line.
-  - **Standard Reporting:** Core hardware, OS, licensing, storage, network, and security inventory exported to PDF, HTML, JSON, CSV (and optional DOCX).
-  - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (EDID monitors, power/docking, keyboards, mice, touchpads, USB devices), 30-day system diagnostics (XPath Event Log analysis for Critical/Error/Kernel-Power/BSOD/Storage/NTFS/WHEA/Service crashes, local `Minidump` & `MEMORY.DMP` metadata inspection, offline Windows Update & KB status, detailed Pending Reboot indicators), deterministic 0–100 health score + 4-state status category (`Good` / `Needs Attention` / `Critical` / `Insufficient Data`) with independent **Data Coverage (%)**, severity-ranked findings, and installed software inventory.
-- **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT)**
-  - Generates print-ready single-page and multi-page A4 PDFs directly in-process with embedded Unicode Turkish font support — zero Microsoft Edge, Google Chrome, WebView2, or internet dependency (works on Windows 10, Windows 10 LTSC, GPO-locked endpoints, and Windows 11).
-- **Built-in Report Center (`Raporlarım`), Bulk Deletion & Two-Report Diff**
-  - Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) persisted across restarts.
-  - Multi-select checkboxes, **Select All / Clear Selection**, selected count badge, and atomic batch deletion with extra safeguards against accidental archive wipes (`DefaultResult = No`).
-  - Embedded PDF and HTML preview powered by WebView2 (with elevation-isolated profiles, zoom controls, search, rename, export, folder reveal, and confirmed single/bulk delete).
-  - **Two-Report Comparison (Diff):** Compare any two JSON-enabled archived reports side-by-side to track RAM, disk space, battery wear, BIOS/OS, security posture, health score, findings, and installed software changes over time.
-- **Redesigned Settings UI & Secure Startup Version Check**
-  - Resizable, scrollable card-grouped Settings window with aligned Appearance & Language controls, Fluent toggle switches, and a dedicated **Updates & Network Policy** switch.
-  - Optional single-shot HTTPS startup version check against GitHub Releases (zero telemetry, 5-second timeout, disabled in `--silent` CLI) that notifies without auto-executing unsigned binaries.
-- **Headless Silent CLI (`--silent`)**
-  - Run unattended fleet scans from GPO, Intune, or SCCM with zero UI windows (`SysBrief.exe --silent --mode Advanced --software --no-docx`).
-- **Light Mode & Dark Mode (with Native Windows Dark Title Bars)**
-  - Instant runtime theme switching (`Ctrl+T` or top bar) across all windows, dialogs, and Windows 10/11 title bars (`dwmapi.dll`), persisted locally while keeping exported HTML/PDF reports in print-friendly Light styling.
-- **Keyboard-Friendly Desktop UX & Quick Option Toggles**
-  - Quick shortcuts (`Ctrl+F` search in Report Center, `Ctrl+T` toggle theme, `F5` refresh archive, `Esc` close dialogs), always-visible interactive Home screen toggles (**Installed Apps**, **Mask Sensitive Data**, **Include DOCX**) synced with Settings, and one-click output folder path copying.
-- **Redesigned Installed Software Inventory (HTML, PDF, CSV, DOCX & JSON)**
-  - Enabled by default on fresh installs; explicitly scans all 4 Windows Uninstall views (`HKLM` 64-bit, `HKLM` 32-bit, `HKCU` 64-bit, `HKCU` 32-bit) with duplicate merging, `QuietDisplayName` / `VersionMajor.VersionMinor` fallbacks, architecture (`64-bit` / `32-bit`) detection, ISO-8601 install dates, executive summary strip, top publisher chips, offline search + System/User scope filters, and full export parity across HTML, PDF, CSV, and DOCX.
-- **Bilingual Interface and Outputs (`tr-TR` / `en-US`)**
-  - Startup language selection appears once on first launch and remembers your choice thereafter, with instant `TR/EN` switching in the top bar.
-- **Privacy-Safe Masked Sharing (`--mask` / Settings)**
-  - Optional redaction of serial numbers, UUID, MAC addresses, IPv4 host octets, and active usernames for safe sharing in external support tickets or issue reports.
-- **Corporate / Handover Metadata Foundation**
-  - Extensible `CorporateHandoverMetadata` model (`OrganizationName`, `Department`, `AssetTag`, `AssignedTo`, `Notes`) integrated into HTML, PDF, and JSON templates while staying cleanly hidden when empty.
-- **Data Accuracy Guardrails**
-  - Cross-checks WMI/SMBIOS values against Win32 native APIs (`CfgMgr32` present-only filter, per-monitor `EnumDisplayDevices`/`EnumDisplaySettings`, non-admin BitLocker Shell property lookup) and rejects placeholder SMBIOS strings.
-
-### Application Screenshots
+> **Screenshot Brand Note:** The synthetic UI captures below (`CORP-LT-07`) were captured during `v0.9.2` (under the previous `SysBrief` title bar) and reflect the current responsive layout and A4 PDF geometry. Recaptured `SysLedger v0.9.3` visual assets are tracked as pending visual refreshes.
 
 | Language Selection | Main Window — Light Mode |
 | :---: | :---: |
@@ -80,239 +51,231 @@ SysBrief operates strictly read-only and offline during normal reporting, with *
 | :---: | :---: |
 | ![Main Window Dark](docs/screenshots/03-main-dark.png) | ![Report Center](docs/screenshots/04-report-center.png) |
 
-| One-Page A4 PDF Output | Two-Report Comparison (Diff) |
+| One-Page A4 PDF Summary | Two-Report Comparison (Diff) |
 | :---: | :---: |
 | ![One-Page A4 Summary](docs/screenshots/05-one-page-pdf.png) | ![Two-Report Diff](docs/screenshots/07-report-diff.png) |
 
-| About Dialog |
-| :---: |
-| ![About Dialog](docs/screenshots/06-about-dialog.png) |
+---
 
-## 4. Technical Architecture
+## 3. Key Features
 
-The solution is split into focused class libraries under `src/` with unit and integration tests under `tests/`:
+- **Three Purpose-Built Reporting Modes**
+  - **One-Page Summary Report:** Strict single-page A4 PDF + HTML + JSON + CSV executive summary with a technician physical inspection sign-off line.
+  - **Standard Reporting:** Core hardware inventory, BIOS/motherboard, CPU, RAM modules, GPU, storage volumes, OS & licensing, Domain/Entra ID join status, network adapters, security posture (Secure Boot, TPM, BitLocker, Antivirus), and installed software inventory.
+  - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (`CfgMgr32` present-only, EDID monitors, docking/power, HID, USB), 30-day Windows Event Log diagnostics (dedicated `Level=1` Critical pass + `Level=2`/`Level=3` Storage/WHEA/Display/Service crash analysis), local `Minidump` & `MEMORY.DMP` metadata inspection, strictly offline Windows Update / KB analysis, detailed Pending Reboot breakdown, deterministic 0–100 health scoring with 4-state status (`Good`, `Needs Attention`, `Critical`, `Insufficient Data`) and independent **Data Coverage (%)**.
+- **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT):** In-process A4 PDF system reports with embedded Unicode TrueType fonts (`Segoe UI` / `Arial` / `Consolas`), repeating table headers, orphan-heading protection, and strict 1-page executive summaries — zero browser or internet dependency.
+- **Offline Interactive HTML System Reports:** Single-file HTML5 reports protected by a deterministic **`script-src 'sha256-...'`** Content-Security-Policy, unified global search + severity/software filters, per-table column sorting, and print-friendly Light styling.
+- **Report Center (`Raporlarım`) & Two-Report Diff:** Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) with hardened WebView2 in-app PDF/HTML preview, zoom controls, search, safe rename with rollback, root-validated export, confirmed single/visible-batch deletion, and side-by-side JSON comparison (`ReportDiffWindow`).
+- **Privacy-Safe Masked Sharing (`--mask`):** Redacts system/disk/RAM/peripheral/monitor serials, UUIDs, MACs, IPv4 & IPv6 addresses, USB/PnP instance IDs, usernames, findings/warnings free text, and local user-profile JSON paths before external sharing.
+- **Strictly Offline Default + Opt-In Network Probe:** Zero outbound network calls during default reporting; optional local LAN gateway ICMP ping and DNS TCP 53 probing can be enabled explicitly in Settings or via `--net-probe`.
+- **Headless Fleet Automation (`--silent`):** Unattended CLI scanning for GPO, Intune, SCCM, or scheduled IT asset documentation with clean exit codes (`0` / `1`) and zero modal popups.
+- **Light & Dark Themes + Bilingual UX (`en-US` / `tr-TR`):** Instant runtime theme switching (`Ctrl+T`) with native Windows dark title bars, responsive half-screen layout (`MinWidth="640"`), and one-click language switching.
 
-```text
-SysBrief/
-├── src/
-│   ├── Core/            # Domain models, HealthEvaluator (with Data Coverage), ReportOrchestrator, ReportArchiveService, ReportDiffService
-│   ├── DataCollection/  # Cached WMI/CIM client, Win32 native P/Invoke (CfgMgr32/User32/Shell), EDID, Event Logs, optional Software scan
-│   ├── Reporting/       # Offline HTML, native PDFsharp A4 PDF, schema-versioned JSON, OpenXML DOCX, RFC-4180 CSV
-│   ├── Security/        # PathSecurity, SafeTextEncoder, CommandLineGuard, ExternalLinkGuard, UpdateCheckService, SafeDiagnosticLogger, SensitiveDataMasker
-│   ├── Localization/    # Embedded tr-TR.json & en-US.json resource localizer
-│   └── Application/     # Modular WPF UI (MainWindow, Views/GenerateReportView, Views/ReportCenterView, SettingsWindow, UpdateDialog, ReportDiffWindow, Themes)
-├── assets/
-│   ├── logo/            # SVG source + Light/Dark PNG variants
-│   └── icons/           # Multi-resolution Windows app.ico (16–256px)
-├── build/               # publish.ps1 + installer.iss (Inno Setup 6 Setup.exe, Portable EXE, Slim ZIP, SHA256SUMS.txt)
-├── docs/                # Architecture, Development, Test Report, Screenshots
-└── tests/               # xUnit test suite (102 tests)
-```
+---
 
-For deeper module diagrams and data flow details, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## 4. Use Cases
 
-## 5. Reporting System
+- **IT Asset Handover & Onboarding:** Print or archive a 1-page A4 hardware & security handover sheet signed by the technician.
+- **Hardware & Software Audits:** Capture multi-view Windows Uninstall software inventories (64-bit/32-bit, MSI/EXE, ISO-8601 install dates) alongside hardware specs in CSV/JSON/PDF/DOCX.
+- **Air-Gapped & GPO-Locked Endpoints:** Generate full A4 PDF and HTML reports on isolated Windows 10/11 machines without Edge, Chrome, or internet access.
+- **Before/After Maintenance Diffing:** Compare two archived JSON snapshots side-by-side to track RAM upgrades, disk space trends, BIOS/OS updates, battery wear, and software changes.
+- **Helpdesk & External Ticket Sharing:** Export `--mask` sanitized reports with zero serial numbers, usernames, or internal IPs exposed.
 
-Every report run executes asynchronously with cancellation support and writes outputs using atomic temporary-file moves to prevent truncated or corrupted files.
+---
 
-| Format | Engine | Notes |
-| --- | --- | --- |
-| **PDF** | `PdfReportGenerator` | Native, browser-independent in-process A4 PDF generator powered by MIT-licensed `PDFsharp 6.2.4` and local TrueType Unicode fonts (`Segoe UI` / `Arial` / `Consolas`). Zero Edge/Chrome dependency, repeating table headers, orphan-heading protection, `Page X / Y` footers, and strict single-page One-Page Summary output. |
-| **HTML** | `HtmlReportGenerator` | Single-file, fully offline HTML5 document with embedded base64 PNG logo, strict `Content-Security-Policy`, inline CSS, client-side search/sort/severity filters, and print media queries (`break-after: avoid`, `break-inside: avoid`, repeating `thead`). |
-| **JSON** | `JsonReportGenerator` | Schema-versioned (`schemaVersion: 1`) machine-readable snapshot for CMDB ingestion, automation scripts, and built-in two-report diffing. |
-| **DOCX** | `DocxReportGenerator` | Optional pure `System.IO.Compression` OpenXML generator (no Word required). Opt-in via Settings or `--docx` CLI flag. |
-| **CSV** | `CsvReportGenerator` | UTF-8 with BOM for Excel Turkish character compatibility, with OWASP CSV formula injection neutralization. |
+## 5. System Requirements
 
-Standard and Advanced multi-page PDFs use A4 portrait geometry (`@page { size: A4; margin: 13mm 12mm 16mm 12mm; }`) with running page numbers, orphan-heading prevention, and row-split protection.
+- **Operating System:** Windows 10 (64-bit, 1809+) or Windows 11 (64-bit)
+- **Setup / Portable EXE:** Self-contained `.NET 10` — **no external .NET runtime, Edge, or Chrome required**
+- **Slim ZIP Only:** `.NET 10 Desktop Runtime (x64)`
+- **In-App Preview (Optional):** Microsoft Edge WebView2 Runtime (only used inside the Report Center preview pane; PDF export works completely without it)
+- **Building from Source:** `.NET 10 SDK` (Windows x64) + optional Inno Setup 6 (`ISCC.exe`) for `Setup.exe`
 
-## 6. One-Page PDF Report
+---
 
-Inspired by the project's earlier single-sheet IT handover scripts, **Tek Sayfalık Özet Rapor / One-Page Summary Report** generates a compact executive A4 document engineered to fit strictly on **1 page** without overflowing onto a second page.
+## 6. Installation
 
-Included sections:
-- Brand header with logo, hostname, device chassis type, report timestamp, and privilege context.
-- 4-card KPI strip (OS & build, CPU cores/threads, RAM total/free, system drive free/total).
-- 6-card balanced 2-column grid:
-  1. Device identity (manufacturer/model, serial, UUID, motherboard, BIOS/UEFI, active user)
-  2. Operating system (edition, license, domain/Entra ID join status, install date, last boot, uptime)
-  3. Hardware (CPU, RAM modules, GPU + driver version, monitors, resolutions)
-  4. Storage & battery (physical drives, up to 6 fixed disk volumes, battery charge/health, C: system disk serial & aggregate multi-disk health)
-  5. Network (primary adapter, IPv4, MAC, gateway, DNS, link speed)
-  6. Security posture (Secure Boot, TPM, BitLocker C:, Antivirus, platform type)
-- Bottom physical inspection / technician note line and `Hazırlayan: Mustafa Gültekin` attribution footer.
+Download the package matching your workflow from [GitHub Releases](https://github.com/LordofWisdom/SysLedger/releases):
 
-Automated tests assert `PdfReportGenerator.CountPdfPages(pdfPath) == 1` on real headless PDF output, including an overflow stress test with long hardware names and 4 partitions.
+1. **Windows Installer (Recommended):** `SysLedger-v0.9.3-Setup-win-x64.exe` — Turkish/English wizard, least-privilege per-user default, preserves user preferences and report archives across upgrades and uninstallation.
+2. **Portable Single-File EXE (USB / Zero-Install):** `SysLedger-v0.9.3-Portable-win-x64.exe` — run directly with no installation.
+3. **Compact Slim ZIP:** `SysLedger-v0.9.3-Slim-win-x64.zip` — requires `.NET 10 Desktop Runtime (x64)`.
 
-## 7. Report Center
-
-The **Raporlarım / Report Center** tab provides centralized access to previously generated reports stored under the configured archive directory (default: `Documents\IT Device Reporting\Reports`):
-
-```text
-Reports/
-├── PDF/                  # Generated A4 PDF reports
-├── HTML/                 # Offline HTML reports
-├── Archive/              # JSON, CSV, and optional DOCX companion files
-└── Reports_Index.json    # Persistent archive index (atomic, mutex-synchronized JSON)
-```
-
-Capabilities:
-- **Persistent history:** Reports remain indexed across restarts and show live file integrity status (`Available`, `Partial`, or `Missing` if moved/deleted externally).
-- **In-app preview:** Embedded `Microsoft.Web.WebView2` renders both local PDF and HTML reports directly inside the application with PDF/HTML switching and zoom controls (`50%`–`200%`, reset `100%`). WebView2 user data is stored under `%LocalAppData%\ITDeviceReporting\` with separate profiles for Standard and Elevated sessions (`WebView2-User` / `WebView2-Admin`) so switching privilege levels never triggers `0x8007139F` locks.
-- **Archive management:** Search/filter (`Ctrl+F`) by name, device, or mode; compare two reports side-by-side; open PDF/HTML externally; reveal file in Windows Explorer; rename safely; export a copy to another folder; or permanently delete (confirmation prompt + strict root-path & symlink containment).
-
-## 8. Light and Dark Themes
-
-SysBrief includes a runtime **Light Mode** and **Dark Mode** architecture (`src/Application/Themes/LightTheme.xaml`, `DarkTheme.xaml`, `Controls.xaml`, and `ThemeManager.cs`).
-
-- Switching themes (`Ctrl+T`, top bar, or Settings) updates all open windows, dialogs, ComboBoxes, navigation controls, archive lists, and native Windows 10/11 title bars (`DwmSetWindowAttribute`) immediately.
-- Theme selection is persisted locally in `%LocalAppData%\ITDeviceReporting\preferences.json` and restored on startup.
-- Exported HTML and PDF reports are intentionally decoupled from the UI theme and always render in a print-friendly Light palette so printed pages stay legible and ink-efficient.
-
-## 9. Security
-
-- **Read-only local execution & offline reporting:** Performs zero registry writes, zero service/configuration changes, and zero outbound network calls during data collection, PDF rendering, or crash-dump metadata inspection.
-- **Single-shot, zero-telemetry startup version check:** When enabled in Settings (never in `--silent` CLI), performs at most one HTTPS `GET` to the hardcoded GitHub Releases API (`5s` timeout, full TLS validation, no auto-redirects, zero device/user telemetry). Never auto-executes unsigned binaries — directs the user to the official GitHub Release page to verify `SHA256SUMS.txt`.
-- **Browser-independent PDF generation:** Eliminates external browser spawning and temporary browser profiles completely via in-process `PDFsharp 6.2.4` (MIT).
-- **No UAC required at startup:** Runs as a standard user (`asInvoker`); `SysBrief-v0.9.2-Setup-win-x64.exe` defaults to per-user least-privilege installation while preserving user settings and report archives across upgrades and uninstallation.
-- **Path, symlink & concurrency safety:** `PathSecurity` blocks path traversal, rejects Windows reserved device names (`CON`, `NUL`, `COM1`, etc.), verifies destination writability, checks NTFS reparse points/symlinks (`HasReparsePointInChain`, `IsPathSafelyInsideRoot`), validates protected OS/Program Files paths before launching external binaries (`nvidia-smi.exe`, `dsregcmd.exe`), and uses atomic writes. `ReportArchiveService` synchronizes `Reports_Index.json` updates across processes via a named `Mutex`.
-- **Output encoding & strict CSP:** `SafeTextEncoder` HTML-encodes all dynamic text, emits strict HTML `Content-Security-Policy` headers (`default-src 'none'`), and neutralizes CSV formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`). Optional `--mask` redacts sensitive identifiers before sharing.
-- **External link whitelist & privacy-safe logging:** `ExternalLinkGuard` permits opening only the author's HTTPS GitHub/LinkedIn URLs and official GitHub Release tag URLs. `SafeDiagnosticLogger` writes rotating local logs under `%LocalAppData%\ITDeviceReporting\Logs` (512 KB cap, max 5 files) without serials, MACs, Event Log payloads, or report contents.
-- **Dependency audit:** Verified 0 known NuGet vulnerabilities via `dotnet list package --vulnerable --include-transitive`.
-
-Full details are documented in [SECURITY.md](SECURITY.md).
-
-## 10. Installation
-
-### System Requirements
-
-- **OS:** Windows 10 (64-bit, 1809+) or Windows 11 (64-bit)
-- **PDF Export:** Built-in (`PDFsharp 6.2.4` + standard Windows TrueType fonts) — **no Edge, Chrome, or internet required**
-- **In-App Preview (Optional):** Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and modern Windows 10; if absent, reports still generate and open in external viewers)
-- **For Slim ZIP Build Only:** .NET 10 Desktop Runtime (`x64`)
-
-### Running from GitHub Releases
-
-Choose the distribution package that fits your workflow from [GitHub Releases](https://github.com/LordofWisdom/SysBrief/releases):
-
-1. **Windows Installer (Recommended for daily IT use):** Download **`SysBrief-v0.9.2-Setup-win-x64.exe`** (Turkish/English wizard, selectable install folder, Start Menu & optional Desktop shortcut, clean uninstall preserving your reports and settings).
-2. **Portable Single-File EXE (USB / zero-install):** Download **`SysBrief-v0.9.2-Portable-win-x64.exe`** (self-contained, no .NET runtime required).
-3. **Compact Slim ZIP:** Download **`SysBrief-v0.9.2-Slim-win-x64.zip`** (~2.2 MB; requires .NET 10 Desktop Runtime).
-4. Verify package integrity against **`SHA256SUMS.txt`**:
-   ```powershell
-   Get-FileHash .\SysBrief-v0.9.2-Setup-win-x64.exe -Algorithm SHA256
-   ```
-
-## 11. Usage
-
-### Interactive GUI Workflow
-
-1. Select **Türkçe** or **English** on the first-run language screen (remembered for future launches).
-2. On the **Generate Report** tab, review your privilege status and output folder, and toggle **Installed Apps**, **Mask Sensitive Data**, or **Include DOCX** directly from the quick options bar.
-3. Choose one of the three modes:
-   - **One-Page Summary Report** (single A4 PDF + HTML + JSON + CSV)
-   - **Standard Reporting** (multi-page PDF + HTML + JSON + CSV + optional DOCX)
-   - **Advanced Reporting** (multi-page PDF + HTML + JSON + CSV + optional DOCX with peripherals, telemetry, 0–100 health score, and Data Coverage %)
-4. Decide whether to elevate via UAC for deeper hardware/security telemetry or continue as a standard user.
-5. Open generated files, copy the report path with one click, or switch to **Raporlarım / Report Center** to preview, zoom, compare, rename, export, or delete archived reports.
-
-### Command-Line & Headless Fleet Automation
+Always verify integrity against `SHA256SUMS.txt`:
 
 ```powershell
-# Headless silent execution (zero UI windows — ideal for GPO, Intune, SCCM)
-.\SysBrief.exe --lang tr-TR --mode OnePageSummary --out "\\fileserver\ITReports" --silent
-
-# Silent Advanced scan with installed software inventory, masked identifiers, and no DOCX
-.\SysBrief.exe --lang en-US --mode Advanced --out "C:\ITReports" --silent --software --mask --no-docx
-
-# Interactive auto-run inside GUI
-.\SysBrief.exe --lang tr-TR --mode Standard --out "C:\ITReports" --autorun
+Get-FileHash .\SysLedger-v0.9.3-Setup-win-x64.exe -Algorithm SHA256
 ```
 
-Supported flags: `--mode <OnePageSummary|Standard|Advanced>`, `--lang <tr-TR|en-US>`, `--out <path>`, `--autorun`, `--silent`, `--software`, `--mask`, `--docx`, `--no-docx`, `--choose-lang`.
+---
 
-## 12. Build and Deployment
+## 7. Quick Start
 
-### Prerequisites
+### From Release Binary
+1. Launch `SysLedger.exe`.
+2. Choose **English** or **Türkçe** on first startup (saved locally).
+3. Select **One-Page Summary**, **Standard Reporting**, or **Advanced Reporting**.
+4. Review generated PDF/HTML/JSON/CSV files directly or inside **Report Center**.
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/) (verified with `10.0.405`) on Windows x64.
-
-### Build & Run Tests from Source
-
+### From Source
 ```powershell
 dotnet build IT-Device-Reporting.sln -c Release -warnaserror
-dotnet test IT-Device-Reporting.sln -c Release
+dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release
+dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
 ```
 
-### Publish Distribution Artifacts
+---
+
+## 8. Usage (GUI & Headless CLI)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build/publish.ps1
+# Headless silent One-Page Summary (zero UI windows — ideal for GPO / Intune / SCCM)
+.\SysLedger.exe --lang en-US --mode OnePageSummary --out "\\fileserver\ITReports" --silent
+
+# Silent Advanced audit with masked PII, no DOCX, strictly offline (default)
+.\SysLedger.exe --lang en-US --mode Advanced --out "C:\ITReports" --silent --software --mask --no-docx
+
+# Silent Advanced audit opting in to local LAN Gateway Ping + DNS TCP 53 probe
+.\SysLedger.exe --lang tr-TR --mode Advanced --out "C:\ITReports" --silent --net-probe
+
+# Interactive GUI auto-run
+.\SysLedger.exe --lang en-US --mode Standard --out "C:\ITReports" --autorun
 ```
 
-Outputs generated locally under `dist/` (excluded from Git via `.gitignore`):
-- `dist/SysBrief-v0.9.2-Setup-win-x64.exe` (+ `.sha256`) — Inno Setup 6 Windows x64 installer (requires Inno Setup 6 `ISCC.exe` to compile).
-- `dist/SysBrief-v0.9.2-Portable-win-x64.exe` (+ `.sha256`) — Self-contained, compressed single-file Windows x64 executable.
-- `dist/SysBrief-v0.9.2-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent release archive for systems with .NET 10 Desktop Runtime.
-- `dist/SHA256SUMS.txt` — Unified SHA-256 checksum manifest for all release assets.
+**Supported CLI Flags:**
+`--mode <OnePageSummary|Standard|Advanced>`, `--lang <tr-TR|en-US>`, `--out <path>`, `--autorun`, `--silent`, `--software`, `--no-software`, `--mask`, `--no-mask`, `--docx`, `--no-docx`, `--net-probe`, `--no-net-probe`, `--choose-lang`.
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for developer workflow details.
+---
 
-## 13. Development Status
+## 9. Sample Reports & Output Formats
 
-**Development Status: Active Development** (*Geliştirme Durumu: Aktif Geliştirme Sürecinde*)
-
-`v0.9.2` removes external Edge/Chrome dependencies from PDF generation via MIT-licensed `PDFsharp 6.2.4`, introduces 30-day Event Log / BSOD / Windows Update / Pending Reboot diagnostics, resolves Windows 10 installed software visibility, adds bulk report management and a redesigned Settings UI, implements a telemetry-free startup version check, and ships a native Windows `Setup.exe` installer. Active development continues toward `v1.0.0`.
-
-## 14. Technologies and Dependencies
-
-| Component | Version / Detail | Purpose |
+| Format | Generator | Highlights |
 | --- | --- | --- |
-| **C# / .NET** | .NET 10 LTS (`net10.0-windows`) | Core application runtime & WPF desktop UI |
-| **PDFsharp** | `6.2.4` (MIT License) | Browser-independent in-process A4 PDF generation with Unicode Turkish fonts |
-| **System.Management** | `11.0.1` | Read-only WMI / CIM hardware, OS, and security queries |
-| **System.Diagnostics.EventLog** | `11.0.1` | Fast XPath 30-day Windows Event Log diagnostics |
-| **System.Security.Cryptography.Pkcs** | `11.0.1` | Patched transitive dependency pinned for zero known CVEs |
-| **Microsoft.Web.WebView2** | `1.0.4402.50` | Optional embedded in-app PDF and HTML preview inside Report Center |
-| **Win32 Native P/Invoke** | `CfgMgr32`, `User32`, `Shell32`, `Propsys`, `Dwmapi` | Active-only PnP devices, per-monitor modes, non-admin BitLocker, native dark title bars |
-| **System.IO.Compression** | Built-in (.NET BCL) | Dependency-free OpenXML `.docx` report generation |
-| **Inno Setup 6** | `6.7.x` (build-time) | Compiles `build/installer.iss` into `SysBrief-v0.9.2-Setup-win-x64.exe` |
-| **xUnit** | `2.9.3` (test project only) | Automated unit, security, localization, PDF, diff, update, and archive tests |
+| **PDF** | `PdfReportGenerator` | Native in-process A4 (`PDFsharp 6.2.4`), embedded Turkish TrueType fonts, strict 1-page summary or paginated technical audit |
+| **HTML** | `HtmlReportGenerator` | Single-file offline HTML5, SHA-256 script CSP, unified global/severity/software filters, per-table sorting, Light print layout |
+| **JSON** | `JsonReportGenerator` | `schemaVersion: 1` structured snapshot for CMDB ingestion & Two-Report Diff (redacts local file paths when `--mask` is active) |
+| **CSV** | `CsvReportGenerator` | UTF-8 with BOM for Excel compatibility, consistent columns (`SystemUuid` always emitted), OWASP CSV formula neutralization |
+| **DOCX** | `DocxReportGenerator` | Optional dependency-free OpenXML `.docx` (`--docx` / Settings) with valid `<w:tblGrid>` and XML 1.0 character sanitization |
 
-Third-party license notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+---
 
-## 15. Development Contributions
+## 10. Project Architecture
 
-This project is designed, authored, and owned by **Mustafa Gültekin**:
+```text
+SysLedger/
+├── src/
+│   ├── Core/            # Domain models, ReportOrchestrator, HealthEvaluator, ReportArchiveService, ReportDiffService, SensitiveDataMasker
+│   ├── DataCollection/  # Cached WmiClient, Win32HardwareNative (CfgMgr32/User32/Shell32), EdidHelper, Core/Peripheral/Health collectors
+│   ├── Reporting/       # Offline HTML (SHA-256 CSP), Native PDFsharp A4 PDF, JSON (schema v1), OpenXML DOCX, RFC-4180 CSV
+│   ├── Security/        # PathSecurity, SafeProcessRunner, SafeTextEncoder, CommandLineGuard, ExternalLinkGuard, UpdateCheckService, SafeDiagnosticLogger
+│   ├── Localization/    # Embedded en-US.json & tr-TR.json localizer
+│   └── Application/     # Responsive WPF UI (MainWindow, GenerateReportView, ReportCenterView, SettingsWindow, ReportDiffWindow, Themes)
+├── assets/              # Vector SVG logo, Light/Dark PNGs, multi-resolution app.ico
+├── build/               # publish.ps1 (build/test/audit/package) & installer.iss (Inno Setup 6)
+├── docs/                # Architecture, Code Review Findings, Patch Report, Test Report, Branding & SEO reports
+├── tests/               # Automated xUnit suite (109 tests)
+└── .github/             # CI workflow (build.yml), Issue & PR templates
+```
 
-- **Project Ownership & Core Development (Mustafa Gültekin):** Conceived the project, designed the reporting concept and original architecture (including the earlier PowerShell/BAT reporting scripts and C#/.NET desktop application structure), authored the core source code, defined IT inventory requirements, performed live hardware/admin verification, and directs ongoing development.
-- **AI-Assisted Development Support (AI coding assistants):** Used on top of the existing codebase for targeted refinements, including live Windows hardware/WMI/Win32 bug fixes, One-Page A4 PDF and multi-page print layout improvements, Report Center and WebView2 preview implementation, JSON diffing, Light/Dark theme architecture, SVG/ICO logo refinement, security hardening, automated xUnit test expansion, and documentation drafting.
+See [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) for data-flow diagrams and module boundaries.
 
-All automated test results and live Windows checks reported in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) were executed directly on local hardware; scenarios that have not yet been tested (such as ARM64, Active Directory domain-joined endpoints, and Authenticode code signing) are documented explicitly as unverified.
+---
 
-## 16. Known Limitations
+## 11. Technology Stack
 
-- **Standard user privilege boundaries:** Without UAC elevation, certain Windows providers (TPM WMI readiness details, low-level SMART reliability counters on some NVMe controllers, `C:\Windows\Minidump` if ACL-restricted, and restricted Security Event Logs) are inaccessible; affected fields are reported honestly as `Unverified`, `Undetected`, or `Administrator privileges required`.
-- **Crash dump stack analysis:** Crash dump files are inspected locally for presence, timestamp, 30-day recency, and size only; deep faulting-driver symbol analysis requires local WinDbg (`!analyze -v`).
-- **WebView2 in-app preview:** PDF generation itself needs no browser at all, while the optional Report Center embedded preview pane uses Microsoft Edge WebView2 Runtime (falling back cleanly to external open if absent).
-- **Unsigned binaries:** Release executables and the Setup installer are not yet Authenticode code-signed, so Windows SmartScreen may show an unknown publisher prompt on first run.
-- **Tested OS coverage:** Live validation of `v0.9.2` binaries, native PDF generation, and `Setup.exe` install/uninstall was performed on Windows 11 (x64). Direct physical re-verification on Windows 10 22H2, Windows 10 LTSC, GPO-locked Active Directory endpoints, and ARM64 remains explicitly documented as unverified in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+- **Runtime & UI:** C# / `.NET 10 LTS` (`net10.0-windows`), WPF/XAML
+- **Native Windows APIs:** `System.Management` (WMI/CIM), `System.Diagnostics.EventLog` (XPath `EventLogReader`), `System.ServiceProcess.ServiceController`, Win32 P/Invoke (`CfgMgr32`, `User32`, `Shell32`, `Propsys`, `Dwmapi`)
+- **PDF & Office Export:** `PDFsharp 6.2.4` (MIT License), built-in `System.IO.Compression` (OpenXML DOCX)
+- **Optional In-App Preview:** `Microsoft.Web.WebView2 1.0.4402.50`
+- **Packaging & Testing:** Inno Setup 6 (`installer.iss`), PowerShell (`build/publish.ps1`), `xUnit 2.9.3`
 
-See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for the complete list.
+Full dependency attributions are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## 17. Roadmap
+---
 
-- Add optional Corporate / Handover metadata UI form (on top of the existing `CorporateHandoverMetadata` model foundation).
-- Validate live telemetry on Windows 10 22H2 and Active Directory domain-joined devices.
-- Support optional Authenticode signing integration in CI/CD release workflows.
-- Reach `v1.0.0` stable release once multi-OS field validation is complete.
+## 12. Configuration
 
-## 18. Author and Contact
+- **User Preferences:** `%LocalAppData%\ITDeviceReporting\preferences.json` *(technical folder preserved for backward compatibility with previous `v0.9.x` installations)*
+- **Default Report Archive:** `Documents\IT Device Reporting\Reports` (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) — configurable in Settings
+- **Diagnostic Logs:** `%LocalAppData%\ITDeviceReporting\logs\app.log` (512 KB cap, 3 rotating files, user profile paths redacted)
 
-**Hazırlayan / Author:** Mustafa Gültekin
+---
 
-- **GitHub:** [https://github.com/LordofWisdom](https://github.com/LordofWisdom)
-- **LinkedIn:** [https://www.linkedin.com/in/mustafa1gultekin/](https://www.linkedin.com/in/mustafa1gultekin/)
+## 13. Troubleshooting
 
-## 19. License
+- **Fields show `Administrator privileges required` or `Unverified`:** Run with UAC elevation when prompted to access restricted TPM WMI, low-level NVMe SMART counters, ACL-protected `C:\Windows\Minidump`, or restricted Event Logs.
+- **In-app preview unavailable:** Install the Microsoft Edge WebView2 Runtime, or use the **Open PDF** / **Open HTML** buttons (PDF generation itself never requires WebView2 or a browser).
+- **Windows SmartScreen warning:** Binaries are not yet Authenticode code-signed; verify downloads against `SHA256SUMS.txt` before running.
 
-This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for full terms.
+---
+
+## 14. Security Considerations
+
+- Strictly read-only local execution with **zero outbound network calls by default** during report generation (LAN gateway/DNS probe is opt-in via `--net-probe` / Settings).
+- Optional single-shot, zero-telemetry startup version check against GitHub Releases (`5s` timeout, disabled in `--silent`, never auto-executes unsigned binaries).
+- Hardened archive index sanitization (`Reports_Index.json`), OneDrive-compatible symlink/junction isolation (`LinkTarget`), `SafeProcessRunner` async timeout/kill for protected helpers, deterministic SHA-256 HTML CSP, hardened WebView2 preview blocking external subresources/frames/downloads, and comprehensive `--mask` PII redaction.
+
+Full details: [SECURITY.md](SECURITY.md) · [docs/CODE_REVIEW_FINDINGS.md](docs/CODE_REVIEW_FINDINGS.md).
+
+---
+
+## 15. Testing
+
+- **Release Build (`-warnaserror`):** Passing (**0 Warnings, 0 Errors**)
+- **Automated xUnit Test Suite:** Passing (**109 / 109** tests, including 5-format `--mask` PII leak verification, tampered archive index defense, `SafeProcessRunner` argument escaping, and empty-telemetry scoring checks)
+- **NuGet Vulnerability Scan:** **0 vulnerable packages** across all 7 projects
+- **Live Windows 11 (x64) Zero-Network `--silent --mask` CLI Smoke Tests:** Passing (`OnePageSummary` + `Advanced`, exit code `0`, valid PDF/HTML/JSON/CSV outputs)
+
+Detailed verification matrix (including explicitly **untested** environments): [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+
+---
+
+## 16. Roadmap
+
+- Recapture synthetic `SysLedger v0.9.3` UI screenshots and social preview image.
+- Complete live physical validation on Windows 10 22H2 / LTSC, physical 125%/150% OS DPI scaling, and Active Directory GPO endpoints.
+- Add optional Corporate / Asset Handover UI form on top of the existing `CorporateHandoverMetadata` model.
+- Integrate Authenticode code signing into release builds before `v1.0.0`.
+
+---
+
+## 17. Known Limitations
+
+- Standard user execution cannot read ACL-restricted TPM WMI, some NVMe SMART counters, or restricted `Minidump` folders (reported honestly as `Unverified` / `Administrator privileges required`).
+- Crash dump inspection reads local metadata only; stack trace symbol analysis requires local WinDbg.
+- Release binaries are currently unsigned (SmartScreen prompt possible).
+- Physical Windows 10 22H2 / LTSC, physical 125%/150% DPI, GPO-locked AD domain, and ARM64 have not been live-tested on `v0.9.3`.
+
+See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+
+---
+
+## 18. Version History
+
+- **`v0.9.3` (2026-12-15):** Rebrand to `SysLedger`, P0–P3 security & data-accuracy hardening (22 findings resolved), opt-in network probe, SHA-256 HTML CSP, 109 xUnit tests, bilingual docs & AI transparency disclosure.
+- **`v0.9.2` (2026-12-15):** Browser-independent `PDFsharp 6.2.4` PDF engine, 30-day diagnostics, bulk archive delete, Inno Setup 6 installer, responsive UI redesign *(as SysBrief)*.
+- **`v0.9.1` (2026-12-15):** Windows 10 field fixes, redesigned Installed Software report, home quick toggles *(as SysBrief)*.
+- **`v0.9.0` (2026-12-15):** Initial public preview release *(as SysBrief)*.
+
+Full history: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 19. AI Development Disclosure
+
+**SysLedger** is designed, owned, and governed by **Mustafa Gültekin**, with transparent assistance from multiple AI tools and models during planning, development, static review, and hardening:
+
+- **ChatGPT Free** *(user-reported):* Prompt drafting, technical planning, and documentation framing (not full source authorship).
+- **Claude Code** *(development tool)* with **DeepSeek-V4.1-Flash** *(model support, user-reported):* Script and source-code editing workflow.
+- **Claude:** Independent static code audit (`SysBrief_Kod_Inceleme_Raporu.md`).
+- **Antigravity** *(IDE/agent environment, Gemini 4 Neon in `v0.9.3`):* Full-layer audit, verified patch implementation, test expansion, branding/SEO research, and documentation.
+
+All AI-assisted outputs are verified against actual code, automated tests, and human maintainer approval. Full details: [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
+
+---
+
+## 20. Contributing, License & Acknowledgements
+
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- **License:** Distributed under the **MIT License**. See [LICENSE](LICENSE).
+- **Acknowledgements:** Built on `.NET 10`, `PDFsharp 6.2.4` (empira Software GmbH), `Microsoft.Web.WebView2`, `Inno Setup 6`, and `xUnit`. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

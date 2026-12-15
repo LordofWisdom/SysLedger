@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
@@ -55,13 +56,15 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         sb.AppendLine($"<html lang=\"{langAttr}\">");
         sb.AppendLine("<head>");
         sb.AppendLine("<meta charset=\"UTF-8\">");
-        sb.AppendLine("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline';\">");
+        string scriptBody = EmbeddedJs.Replace("\r\n", "\n");
+        string scriptHash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(scriptBody)));
+        sb.AppendLine($"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-{scriptHash}';\">");
         sb.AppendLine("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">");
         sb.AppendLine($"<title>{e(title)} — {e(report.ComputerName)}</title>");
         sb.AppendLine("<style>");
         sb.AppendLine(EmbeddedCss);
         string pageLabel = loc.LanguageCode.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "Page" : "Sayfa";
-        sb.AppendLine($"@page {{ size: A4 portrait; margin: 14mm 12mm 16mm 12mm; @bottom-left {{ content: \"{SafeTextEncoder.HtmlEncode(loc.Get("app.fullTitle"))} · {SafeTextEncoder.HtmlEncode(report.ComputerName)}\"; font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #64748B; }} @bottom-right {{ content: \"{pageLabel} \" counter(page) \" / \" counter(pages); font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #475569; font-weight: 600; }} }}");
+        sb.AppendLine($"@page {{ size: A4 portrait; margin: 14mm 12mm 16mm 12mm; @bottom-left {{ content: \"{SafeTextEncoder.CssStringEscape(loc.Get("app.fullTitle"))} · {SafeTextEncoder.CssStringEscape(report.ComputerName)}\"; font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #64748B; }} @bottom-right {{ content: \"{pageLabel} \" counter(page) \" / \" counter(pages); font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #475569; font-weight: 600; }} }}");
         sb.AppendLine("</style>");
         sb.AppendLine("</head>");
         sb.AppendLine("<body>");
@@ -86,7 +89,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         sb.AppendLine("    </div>");
         sb.AppendLine("    <div class=\"topbar-actions no-print\">");
         sb.AppendLine($"      <input id=\"globalSearch\" type=\"search\" class=\"search-input\" placeholder=\"{e(loc.Get("overview.searchPlaceholder"))}\" aria-label=\"{e(loc.Get("overview.searchPlaceholder"))}\">");
-        sb.AppendLine($"      <button type=\"button\" class=\"btn-print\" onclick=\"window.print()\">{e(loc.Get("overview.printButton"))}</button>");
+        sb.AppendLine($"      <button type=\"button\" id=\"btnPrintReport\" class=\"btn-print\">{e(loc.Get("overview.printButton"))}</button>");
         sb.AppendLine("    </div>");
         sb.AppendLine("  </div>");
 
@@ -99,12 +102,12 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         AppendNavLink(sb, "os", loc.Get("nav.section.os"));
         AppendNavLink(sb, "hardware", loc.Get("nav.section.hardware"));
         if (adv) AppendNavLink(sb, "peripherals", loc.Get("nav.section.peripherals"));
-        if (adv) AppendNavLink(sb, "health", loc.Get("nav.section.health"));
+        if (adv && report.Health is not null) AppendNavLink(sb, "health", loc.Get("nav.section.health"));
         if (adv && report.Telemetry is not null) AppendNavLink(sb, "diagnostics", loc.Get("diag.navLabel"));
         AppendNavLink(sb, "security", loc.Get("nav.section.security"));
         AppendNavLink(sb, "network", loc.Get("nav.section.network"));
-        if (adv) AppendNavLink(sb, "findings", loc.Get("nav.section.findings"));
-        if (adv) AppendNavLink(sb, "recommendations", loc.Get("nav.section.recommendations"));
+        if (adv && report.Health is not null) AppendNavLink(sb, "findings", loc.Get("nav.section.findings"));
+        if (adv && report.Health is not null) AppendNavLink(sb, "recommendations", loc.Get("nav.section.recommendations"));
         if (showSoftware) AppendNavLink(sb, "software", loc.Get("nav.section.software"));
         sb.AppendLine("    </div>");
         sb.AppendLine("  </nav>");
@@ -164,8 +167,8 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         AppendWarningsAndFooter(sb, report, loc);
 
         sb.AppendLine("</main>");
-        sb.AppendLine("<script>");
-        sb.AppendLine(EmbeddedJs);
+        sb.Append("<script>");
+        sb.Append(scriptBody);
         sb.AppendLine("</script>");
         sb.AppendLine("</body>");
         sb.AppendLine("</html>");
@@ -207,10 +210,13 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
 
         if (adv && report.Health is not null)
         {
-            string scoreColor = GetScoreColor(report.Health.OverallScore);
+            bool insufficient = !report.Health.HasMeasuredScore ||
+                report.Health.StatusCategoryKey.Equals("insufficient", StringComparison.OrdinalIgnoreCase);
+            string scoreColor = insufficient ? "#64748B" : GetScoreColor(report.Health.OverallScore);
+            string scoreDisplay = insufficient ? "—" : $"{report.Health.OverallScore} / 100";
             sb.AppendLine("    <div class=\"kpi-card kpi-highlight\">");
             sb.AppendLine($"      <div class=\"kpi-label\">{e(loc.Get("overview.healthScore"))}</div>");
-            sb.AppendLine($"      <div class=\"kpi-value\" style=\"color:{scoreColor}\">{report.Health.OverallScore} / 100</div>");
+            sb.AppendLine($"      <div class=\"kpi-value\" style=\"color:{scoreColor}\">{scoreDisplay}</div>");
             sb.AppendLine($"      <div class=\"kpi-sub\">{e(report.Health.ScoreBandLabel)} · {e(loc.Get("health.dataCoverage"))}: {report.Health.DataCoveragePercent}%</div>");
             sb.AppendLine("    </div>");
 
@@ -387,8 +393,9 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
                 sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(localizedDiskHealth)}</td>");
                 if (showSmart)
                 {
-                    DiskHealthTelemetry? dt = report.Telemetry!.DiskHealth.FirstOrDefault(x => x.Model.Equals(disk.Model, StringComparison.OrdinalIgnoreCase))
-                        ?? (i < report.Telemetry.DiskHealth.Count ? report.Telemetry.DiskHealth[i] : null);
+                    // Prefer 1-to-1 positional index (matches WindowsHealthTelemetryCollector & PdfReportGenerator) so identical-model disks never hide a 2nd disk's fault
+                    DiskHealthTelemetry? dt = (i < report.Telemetry!.DiskHealth.Count ? report.Telemetry.DiskHealth[i] : null)
+                        ?? report.Telemetry.DiskHealth.FirstOrDefault(x => x.Model.Equals(disk.Model, StringComparison.OrdinalIgnoreCase));
 
                     string smartTxt = dt is not null && !string.IsNullOrWhiteSpace(dt.SmartStatusText)
                         ? dt.SmartStatusText
@@ -527,8 +534,12 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
     private static void AppendHealthSection(StringBuilder sb, FullDeviceReport report, ILocalizer loc)
     {
         HealthAnalysisResult h = report.Health!;
-        string color = GetScoreColor(h.OverallScore);
-        double dashOffset = 283.0 * (1.0 - (h.OverallScore / 100.0));
+        bool insufficient = !h.HasMeasuredScore ||
+            h.StatusCategoryKey.Equals("insufficient", StringComparison.OrdinalIgnoreCase);
+        string color = insufficient ? "#64748B" : GetScoreColor(h.OverallScore);
+        double dashOffset = insufficient ? 283.0 : 283.0 * (1.0 - (h.OverallScore / 100.0));
+        string gaugeNum = insufficient ? "—" : h.OverallScore.ToString(CultureInfo.InvariantCulture);
+        string gaugeAria = insufficient ? h.StatusCategoryLabel : $"{h.OverallScore}/100";
 
         sb.AppendLine("<section id=\"health\" class=\"section\">");
         sb.AppendLine($"  <h2 class=\"section-title\">{SafeTextEncoder.HtmlEncode(loc.Get("nav.section.health"))}</h2>");
@@ -537,10 +548,10 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         // SVG Gauge Card
         sb.AppendLine("    <div class=\"card gauge-card\">");
         sb.AppendLine($"      <h3>{SafeTextEncoder.HtmlEncode(loc.Get("health.overallScore"))}</h3>");
-        sb.AppendLine($"      <svg viewBox=\"0 0 120 120\" class=\"gauge-svg\" role=\"img\" aria-label=\"{h.OverallScore}/100\">");
+        sb.AppendLine($"      <svg viewBox=\"0 0 120 120\" class=\"gauge-svg\" role=\"img\" aria-label=\"{SafeTextEncoder.HtmlEncode(gaugeAria)}\">");
         sb.AppendLine("        <circle cx=\"60\" cy=\"60\" r=\"45\" fill=\"none\" stroke=\"#E2E8F0\" stroke-width=\"10\"/>");
         sb.AppendLine($"        <circle cx=\"60\" cy=\"60\" r=\"45\" fill=\"none\" stroke=\"{color}\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-dasharray=\"283\" stroke-dashoffset=\"{dashOffset.ToString("0.#", CultureInfo.InvariantCulture)}\" transform=\"rotate(-90 60 60)\"/>");
-        sb.AppendLine($"        <text x=\"60\" y=\"58\" text-anchor=\"middle\" font-size=\"24\" font-weight=\"700\" fill=\"{color}\">{h.OverallScore}</text>");
+        sb.AppendLine($"        <text x=\"60\" y=\"58\" text-anchor=\"middle\" font-size=\"24\" font-weight=\"700\" fill=\"{color}\">{gaugeNum}</text>");
         sb.AppendLine($"        <text x=\"60\" y=\"76\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\">{SafeTextEncoder.HtmlEncode(h.ScoreBandLabel)}</text>");
         sb.AppendLine("      </svg>");
         if (!string.IsNullOrWhiteSpace(h.StatusCategoryLabel))
@@ -908,20 +919,33 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine("  </tbody></table></div>");
         }
 
-        if (report.Telemetry is not null && (!string.IsNullOrWhiteSpace(report.Telemetry.TestedGateway) || !string.IsNullOrWhiteSpace(report.Telemetry.TestedDnsServer)))
+        if (report.Telemetry is not null)
         {
-            string okWord = loc.LanguageCode == "tr-TR" ? "Erişilebilir" : "Reachable";
-            string gwVal = report.Telemetry.GatewayPingSuccess == true
-                ? $"{report.Telemetry.TestedGateway} ({okWord}, {report.Telemetry.GatewayPingMs} ms)"
-                : $"{report.Telemetry.TestedGateway} ({loc.Get("common.unavailable")})";
-            string dnsVal = report.Telemetry.DnsTcp53Success == true
-                ? $"{report.Telemetry.TestedDnsServer}:53 ({okWord})"
-                : $"{report.Telemetry.TestedDnsServer}:53 ({loc.Get("common.unavailable")})";
+            bool probeHasData = report.Telemetry.NetworkProbeExecuted ||
+                                report.Telemetry.GatewayPingSuccess.HasValue ||
+                                report.Telemetry.DnsTcp53Success.HasValue;
+            if (probeHasData && (!string.IsNullOrWhiteSpace(report.Telemetry.TestedGateway) || !string.IsNullOrWhiteSpace(report.Telemetry.TestedDnsServer)))
+            {
+                string okWord = loc.LanguageCode == "tr-TR" ? "Erişilebilir" : "Reachable";
+                string gwVal = report.Telemetry.GatewayPingSuccess == true
+                    ? $"{report.Telemetry.TestedGateway} ({okWord}, {report.Telemetry.GatewayPingMs} ms)"
+                    : $"{report.Telemetry.TestedGateway} ({loc.Get("common.unavailable")})";
+                string dnsVal = report.Telemetry.DnsTcp53Success == true
+                    ? $"{report.Telemetry.TestedDnsServer}:53 ({okWord})"
+                    : $"{report.Telemetry.TestedDnsServer}:53 ({loc.Get("common.unavailable")})";
 
-            AppendKvTable(sb, [
-                (loc.Get("health.gatewayPing"), gwVal),
-                (loc.Get("health.dnsCheck"), dnsVal)
-            ], loc);
+                AppendKvTable(sb, [
+                    (loc.Get("net.probeStatus"), loc.Get("net.probePerformed")),
+                    (loc.Get("health.gatewayPing"), gwVal),
+                    (loc.Get("health.dnsCheck"), dnsVal)
+                ], loc);
+            }
+            else if (!report.Telemetry.NetworkProbeExecuted)
+            {
+                AppendKvTable(sb, [
+                    (loc.Get("net.probeStatus"), loc.Get("net.probeSkipped"))
+                ], loc);
+            }
         }
 
         sb.AppendLine("</section>");
@@ -1304,17 +1328,50 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sections.forEach(s => obs.observe(s));
           }
 
-          // Severity filter for findings table (scoped strictly to #findings to avoid affecting software filters)
+          // Print button wired cleanly via event listener (CSP hash-compatible, zero inline onclick)
+          const btnPrint = document.getElementById('btnPrintReport');
+          if (btnPrint) btnPrint.addEventListener('click', () => window.print());
+
+          // Unified table visibility state so global search, findings severity filter, and software filters compose cleanly
+          let globalQuery = '';
+          let activeFindingSev = 'all';
+          let activeSwScope = 'all';
+          let swQuery = '';
+
+          const syncRowVisibility = (tr) => {
+            const text = tr.textContent.toLowerCase();
+            if (globalQuery && !text.includes(globalQuery)) {
+              tr.style.display = 'none';
+              return;
+            }
+            const table = tr.closest('table');
+            if (table && table.id === 'findingsTable') {
+              const sevOk = activeFindingSev === 'all' || tr.dataset.severity === activeFindingSev;
+              tr.style.display = sevOk ? '' : 'none';
+              return;
+            }
+            if (table && table.id === 'softwareTable') {
+              const scopeOk = activeSwScope === 'all' || tr.dataset.scope === activeSwScope;
+              const swTextOk = !swQuery || text.includes(swQuery);
+              tr.style.display = (scopeOk && swTextOk) ? '' : 'none';
+              return;
+            }
+            tr.style.display = '';
+          };
+
+          const applyAllFilters = () => {
+            document.querySelectorAll('.data-table tbody tr').forEach(syncRowVisibility);
+          };
+
+          // Severity filter for findings table
           const filterBtns = document.querySelectorAll('#findings .filter-btn');
           const findingRows = document.querySelectorAll('#findingsTable tbody tr');
           filterBtns.forEach(btn => {
             btn.addEventListener('click', () => {
               filterBtns.forEach(b => b.classList.remove('active'));
               btn.classList.add('active');
-              const sev = btn.dataset.sev;
-              findingRows.forEach(r => {
-                r.style.display = (sev === 'all' || r.dataset.severity === sev) ? '' : 'none';
-              });
+              activeFindingSev = btn.dataset.sev || 'all';
+              findingRows.forEach(syncRowVisibility);
             });
           });
 
@@ -1322,10 +1379,8 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           const search = document.getElementById('globalSearch');
           if (search) {
             search.addEventListener('input', () => {
-              const q = search.value.trim().toLowerCase();
-              document.querySelectorAll('.data-table tbody tr').forEach(tr => {
-                tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
-              });
+              globalQuery = search.value.trim().toLowerCase();
+              applyAllFilters();
             });
           }
 
@@ -1334,37 +1389,33 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           const swFilterBtns = document.querySelectorAll('.sw-filter-btn');
           const swRows = document.querySelectorAll('#softwareTable tbody tr');
           if (swRows.length) {
-            let activeScope = 'all';
             const applySwFilter = () => {
-              const q = swSearch ? swSearch.value.trim().toLowerCase() : '';
-              swRows.forEach(r => {
-                const scopeOk = activeScope === 'all' || r.dataset.scope === activeScope;
-                const textOk = !q || r.textContent.toLowerCase().includes(q);
-                r.style.display = (scopeOk && textOk) ? '' : 'none';
-              });
+              swQuery = swSearch ? swSearch.value.trim().toLowerCase() : '';
+              swRows.forEach(syncRowVisibility);
             };
             if (swSearch) swSearch.addEventListener('input', applySwFilter);
             swFilterBtns.forEach(btn => {
               btn.addEventListener('click', () => {
                 swFilterBtns.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                activeScope = btn.dataset.scope || 'all';
+                activeSwScope = btn.dataset.scope || 'all';
                 applySwFilter();
               });
             });
           }
 
-          // Simple column sort on .sortable tables
-          document.querySelectorAll('table.sortable thead th').forEach((th, idx) => {
+          // Simple column sort on .sortable tables (scoped per-table via th.cellIndex)
+          document.querySelectorAll('table.sortable thead th').forEach((th) => {
             let asc = true;
             th.addEventListener('click', () => {
+              const colIdx = th.cellIndex;
               const tbody = th.closest('table').querySelector('tbody');
-              if (!tbody) return;
+              if (!tbody || colIdx < 0) return;
               const rows = Array.from(tbody.querySelectorAll('tr'));
               rows.sort((a, b) => {
-                const ta = (a.children[idx]?.textContent || '').trim();
-                const tb = (b.children[idx]?.textContent || '').trim();
-                return asc ? ta.localeCompare(tb) : tb.localeCompare(ta);
+                const ta = (a.children[colIdx]?.textContent || '').trim();
+                const tb = (b.children[colIdx]?.textContent || '').trim();
+                return asc ? ta.localeCompare(tb, undefined, { numeric: true }) : tb.localeCompare(ta, undefined, { numeric: true });
               });
               asc = !asc;
               rows.forEach(r => tbody.appendChild(r));

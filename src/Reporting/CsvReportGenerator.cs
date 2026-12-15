@@ -37,16 +37,20 @@ public sealed class CsvReportGenerator : IReportGenerator
             values.Add(SafeTextEncoder.CsvEscape(field.Value));
         }
 
-        if (!string.IsNullOrWhiteSpace(report.Core.SystemUuid))
-        {
-            headers.Add(SafeTextEncoder.CsvEscape(loc.Get("field.systemUuid")));
-            values.Add(SafeTextEncoder.CsvEscape(report.Core.SystemUuid));
-        }
+        // Always emit System UUID column for consistent multi-device CSV column alignment
+        headers.Add(SafeTextEncoder.CsvEscape(loc.Get("field.systemUuid")));
+        values.Add(SafeTextEncoder.CsvEscape(string.IsNullOrWhiteSpace(report.Core.SystemUuid) ? loc.Get("common.unverified") : report.Core.SystemUuid));
 
         if (report.Mode == ReportMode.Advanced && report.Health is not null)
         {
+            bool insufficient = !report.Health.HasMeasuredScore ||
+                report.Health.StatusCategoryKey.Equals("insufficient", StringComparison.OrdinalIgnoreCase);
+            string scoreVal = insufficient
+                ? (string.IsNullOrWhiteSpace(report.Health.StatusCategoryLabel) ? loc.Get("health.status.insufficient") : report.Health.StatusCategoryLabel)
+                : $"{report.Health.OverallScore} ({report.Health.ScoreBandLabel})";
+
             headers.Add(SafeTextEncoder.CsvEscape(loc.Get("health.overallScore")));
-            values.Add(SafeTextEncoder.CsvEscape($"{report.Health.OverallScore} ({report.Health.ScoreBandLabel})"));
+            values.Add(SafeTextEncoder.CsvEscape(scoreVal));
 
             headers.Add(SafeTextEncoder.CsvEscape(loc.Get("overview.criticalFindings")));
             values.Add(SafeTextEncoder.CsvEscape(report.Health.CriticalCount.ToString(CultureInfo.InvariantCulture)));
@@ -105,7 +109,7 @@ public sealed class CsvReportGenerator : IReportGenerator
                     SafeTextEncoder.CsvEscape(d.Model),
                     SafeTextEncoder.CsvEscape(d.SerialNumber),
                     SafeTextEncoder.CsvEscape(d.ConnectionType),
-                    SafeTextEncoder.CsvEscape(d.Status),
+                    SafeTextEncoder.CsvEscape(string.IsNullOrWhiteSpace(d.Details) ? d.Status : d.Details),
                     SafeTextEncoder.CsvEscape(HtmlReportGenerator.LocalizeReliability(d.Reliability, loc))
                 ]));
             }

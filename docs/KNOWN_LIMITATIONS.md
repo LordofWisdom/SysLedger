@@ -1,16 +1,9 @@
-# Known Limitations
+# Known Limitations — SysLedger v0.9.3
 
-1. **Standard User Access Restrictions**
-   - Running without Administrator privileges limits access to certain Windows providers (TPM WMI readiness details, low-level SMART reliability counters on some NVMe controllers, Windows Defender status queries, `C:\Windows\Minidump` if ACL-restricted, and restricted Security Event Logs).
-   - Affected fields are explicitly marked as `Unverified` / `Undetected` / `Administrator privileges required` instead of being guessed, and **Data Coverage (%)** reflects actual sensor availability independently of the device health score.
-2. **Crash Dump Deep Symbol Analysis**
-   - SysBrief inspects `C:\Windows\Minidump` and `C:\Windows\MEMORY.DMP` locally for file presence, timestamps, 30-day classification, and size without requiring external debuggers.
-   - Determining the exact faulting kernel driver inside a `.dmp` file still requires opening it locally in WinDbg (`!analyze -v`); dump files are never uploaded externally.
-3. **WebView2 Runtime for In-App Preview Only**
-   - PDF generation itself is now **100% browser-independent** (uses built-in MIT-licensed `PDFsharp 6.2.4` and needs neither Edge, Chrome, nor WebView2).
-   - Only the Report Center's *in-app embedded preview pane* uses Microsoft Edge WebView2 Runtime. On systems where WebView2 is absent or policy-disabled, PDF/HTML/JSON/CSV/DOCX generation and Report Center file management (external open, compare, export, rename, single/bulk delete) continue working normally.
-4. **Unsigned Executables & Installer**
-   - Release binaries (`SysBrief-v0.9.2-Setup-win-x64.exe` and `SysBrief-v0.9.2-Portable-win-x64.exe`) are not yet Authenticode code-signed. Windows SmartScreen may prompt on first run, and the startup update dialog intentionally directs users to the official GitHub Release page rather than auto-executing unsigned downloads.
-5. **Tested OS Matrix**
-   - Live build, 102 automated tests, native PDF verification, silent CLI, and Setup.exe install/uninstall verification were performed on Windows 11 (x64).
-   - Physical Windows 10 22H2 re-verification of `v0.9.2`, Windows 10 LTSC, GPO-locked Active Directory domain endpoints, and ARM64 devices have **not** been physically executed in this build environment and remain explicitly unverified until tested on target hardware.
+1. **Standard User Privilege Boundaries:** Running without UAC elevation restricts access to certain Windows providers (`Win32_Tpm` readiness details, low-level NVMe SMART reliability counters on some controllers, ACL-restricted `C:\Windows\Minidump` folders, and restricted Security Event Logs). Affected fields are honestly marked `Unverified`, `Unavailable`, or `Administrator privileges required`.
+2. **Crash Dump Deep Stack Analysis:** `C:\Windows\Minidump` and `C:\Windows\MEMORY.DMP` are inspected locally for metadata only (count, 30-day recency, timestamp, size). Faulting-driver symbol stack analysis (`!analyze -v`) requires local WinDbg.
+3. **Optional WebView2 Runtime for In-App Preview:** PDF generation (`PDFsharp 6.2.4`) requires zero browser or WebView2 runtime. The optional *Report Center* embedded preview pane uses Microsoft Edge WebView2 Runtime and degrades cleanly to external **Open PDF** / **Open HTML** buttons if absent.
+4. **Unsigned Binaries:** Release packages (`Setup.exe` and `Portable.exe`) are not yet Authenticode code-signed; Windows SmartScreen may display an unknown publisher prompt. Verify SHA-256 hashes against `SHA256SUMS.txt`.
+5. **Untested OS & Hardware Matrix (`v0.9.3`):** Physical Windows 10 22H2 / LTSC, physical 125%/150% OS DPI scaling, Active Directory GPO-locked domain endpoints, live OneDrive cloud-sync folder operations, and ARM64 have not yet been live-tested on `v0.9.3`.
+6. **Backward-Compatible Technical Paths:** While the application brand is now `SysLedger`, user preferences (`%LocalAppData%\ITDeviceReporting\preferences.json`) and default archive paths (`Documents\IT Device Reporting\Reports`) intentionally keep their technical folder names so upgrading users never lose settings or archived reports.
+7. **Legacy Screenshots:** Synthetic UI screenshots under `docs/screenshots/01..07.png` were captured during `v0.9.2` (showing the former `SysBrief` title bar) and are scheduled to be recaptured for `SysLedger v0.9.3`.

@@ -8,6 +8,7 @@ using ITDeviceReporting.Localization;
 using PdfSharp;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 namespace ITDeviceReporting.Reporting;
 
@@ -61,18 +62,19 @@ public sealed partial class PdfReportGenerator : IReportGenerator
 
         PdfFontResolver.EnsureRegistered();
 
-        string dir = Path.GetDirectoryName(outputFilePath)
+        string fullOutPath = Path.GetFullPath(outputFilePath);
+        string dir = Path.GetDirectoryName(fullOutPath)
             ?? throw new ArgumentException("Invalid PDF output path.", nameof(outputFilePath));
-        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        if (!string.IsNullOrWhiteSpace(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
 
-        string tempPdf = Path.Combine(dir, $".{Path.GetFileName(outputFilePath)}.{Guid.NewGuid():N}.tmp.pdf");
+        string tempPdf = Path.Combine(dir, $".{Path.GetFileName(fullOutPath)}.{Guid.NewGuid():N}.tmp.pdf");
 
         try
         {
             using var doc = new PdfDocument();
             doc.Info.Title = ResolveDocumentTitle(report, loc);
             doc.Info.Author = "Mustafa Gültekin";
-            doc.Info.Creator = $"SysBrief v{report.AppVersion}";
+            doc.Info.Creator = $"SysLedger v{report.AppVersion}";
             doc.Info.Subject = $"{report.ComputerName} ({report.Mode})";
             doc.Info.CreationDate = report.GeneratedAt.LocalDateTime;
 
@@ -308,16 +310,30 @@ public sealed partial class PdfReportGenerator : IReportGenerator
                 compact: true);
         }
 
-        if (report.Telemetry is not null && (!string.IsNullOrWhiteSpace(report.Telemetry.TestedGateway) || !string.IsNullOrWhiteSpace(report.Telemetry.TestedDnsServer)))
+        if (report.Telemetry is not null)
         {
-            string okWord = loc.LanguageCode == "tr-TR" ? "Erişilebilir" : "Reachable";
-            string gwVal = report.Telemetry.GatewayPingSuccess == true
-                ? $"{report.Telemetry.TestedGateway} ({okWord}, {report.Telemetry.GatewayPingMs} ms)"
-                : $"{report.Telemetry.TestedGateway} ({loc.Get("common.unavailable")})";
-            string dnsVal = report.Telemetry.DnsTcp53Success == true
-                ? $"{report.Telemetry.TestedDnsServer}:53 ({okWord})"
-                : $"{report.Telemetry.TestedDnsServer}:53 ({loc.Get("common.unavailable")})";
-            ctx.DrawKeyValueGrid([(loc.Get("health.gatewayPing"), gwVal), (loc.Get("health.dnsCheck"), dnsVal)]);
+            bool probeHasData = report.Telemetry.NetworkProbeExecuted ||
+                                report.Telemetry.GatewayPingSuccess.HasValue ||
+                                report.Telemetry.DnsTcp53Success.HasValue;
+            if (probeHasData && (!string.IsNullOrWhiteSpace(report.Telemetry.TestedGateway) || !string.IsNullOrWhiteSpace(report.Telemetry.TestedDnsServer)))
+            {
+                string okWord = loc.LanguageCode == "tr-TR" ? "Erişilebilir" : "Reachable";
+                string gwVal = report.Telemetry.GatewayPingSuccess == true
+                    ? $"{report.Telemetry.TestedGateway} ({okWord}, {report.Telemetry.GatewayPingMs} ms)"
+                    : $"{report.Telemetry.TestedGateway} ({loc.Get("common.unavailable")})";
+                string dnsVal = report.Telemetry.DnsTcp53Success == true
+                    ? $"{report.Telemetry.TestedDnsServer}:53 ({okWord})"
+                    : $"{report.Telemetry.TestedDnsServer}:53 ({loc.Get("common.unavailable")})";
+                ctx.DrawKeyValueGrid([
+                    (loc.Get("net.probeStatus"), loc.Get("net.probePerformed")),
+                    (loc.Get("health.gatewayPing"), gwVal),
+                    (loc.Get("health.dnsCheck"), dnsVal)
+                ]);
+            }
+            else if (!report.Telemetry.NetworkProbeExecuted)
+            {
+                ctx.DrawKeyValueGrid([(loc.Get("net.probeStatus"), loc.Get("net.probeSkipped"))]);
+            }
         }
 
         // 8. Peripherals (Advanced mode)
@@ -362,10 +378,15 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         ctx.DrawSectionHeading(loc.Get("nav.section.health"));
         ctx.EnsureSpace(96);
 
-        XColor scoreColor = ResolveScoreColor(health.OverallScore);
-        string statusText = !string.IsNullOrWhiteSpace(health.StatusCategoryLabel)
-            ? $"{health.ScoreBandLabel} ({health.StatusCategoryLabel})"
-            : health.ScoreBandLabel;
+        bool insufficient = !health.HasMeasuredScore ||
+            health.StatusCategoryKey.Equals("insufficient", StringComparison.OrdinalIgnoreCase);
+        XColor scoreColor = insufficient ? MutedColor : ResolveScoreColor(health.OverallScore);
+        string statusText = insufficient
+            ? (string.IsNullOrWhiteSpace(health.StatusCategoryLabel) ? health.ScoreBandLabel : health.StatusCategoryLabel)
+            : (!string.IsNullOrWhiteSpace(health.StatusCategoryLabel)
+                ? $"{health.ScoreBandLabel} ({health.StatusCategoryLabel})"
+                : health.ScoreBandLabel);
+        string scoreDisplay = insufficient ? "—" : $"{health.OverallScore} / 100";
 
         // Top summary card row: Score box + Category bars
         double cardTop = ctx.Y;
@@ -381,7 +402,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         // Left score card
         ctx.DrawRoundedCard(ctx.MarginLeft, cardTop, leftW, cardH, SurfaceAltColor, BorderSoftColor);
         ctx.DrawText(loc.Get("health.overallScore").ToUpperInvariant(), ctx.MarginLeft + 10, cardTop + 10, leftW - 20, 7.2, bold: true, MutedColor);
-        ctx.DrawText($"{health.OverallScore} / 100", ctx.MarginLeft + 10, cardTop + 26, leftW - 20, 20, bold: true, scoreColor);
+        ctx.DrawText(scoreDisplay, ctx.MarginLeft + 10, cardTop + 26, leftW - 20, 20, bold: true, scoreColor);
         ctx.DrawText(statusText, ctx.MarginLeft + 10, cardTop + 52, leftW - 20, 8.5, bold: true, TextColor);
         ctx.DrawText($"{loc.Get("health.dataCoverage")}: {health.DataCoverageSummary}", ctx.MarginLeft + 10, cardTop + 68, leftW - 20, 7.2, bold: false, MutedColor);
 
@@ -855,8 +876,16 @@ public sealed partial class PdfReportGenerator : IReportGenerator
     public static int CountPdfPages(string pdfFilePath)
     {
         if (!IsValidPdfFile(pdfFilePath)) return 0;
-        string raw = Encoding.Latin1.GetString(File.ReadAllBytes(pdfFilePath));
-        return PdfPageRegex().Count(raw);
+        try
+        {
+            using PdfDocument doc = PdfReader.Open(pdfFilePath, PdfDocumentOpenMode.Import);
+            return doc.PageCount;
+        }
+        catch
+        {
+            string raw = Encoding.Latin1.GetString(File.ReadAllBytes(pdfFilePath));
+            return PdfPageRegex().Count(raw);
+        }
     }
 
     [GeneratedRegex(@"/Type\s*/Page\b(?!\s*s)")]
@@ -1209,11 +1238,12 @@ public sealed partial class PdfReportGenerator : IReportGenerator
 
         private static (XColor Bg, XColor Fg) ResolveSeverityColors(string label)
         {
+            // Match both ASCII 'I' ("Kritik".ToUpperInvariant() == "KRITIK") and Turkish dotted 'İ' ("KRİTİK")
             string l = label.ToUpperInvariant();
-            if (l.Contains("KRİTİK") || l.Contains("CRITICAL")) return (ErrBg, ErrFg);
-            if (l.Contains("YÜKSEK") || l.Contains("HIGH")) return (HighBg, HighFg);
+            if (l.Contains("KRITIK") || l.Contains("KRİTİK") || l.Contains("CRITICAL")) return (ErrBg, ErrFg);
+            if (l.Contains("YUKSEK") || l.Contains("YÜKSEK") || l.Contains("HIGH")) return (HighBg, HighFg);
             if (l.Contains("ORTA") || l.Contains("MEDIUM")) return (WarnBg, WarnFg);
-            if (l.Contains("DÜŞÜK") || l.Contains("LOW")) return (InfoBg, InfoFg);
+            if (l.Contains("DUSUK") || l.Contains("DÜŞÜK") || l.Contains("LOW")) return (InfoBg, InfoFg);
             return (NeutralBg, NeutralFg);
         }
 

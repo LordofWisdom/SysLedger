@@ -1,6 +1,43 @@
 # Changelog
 
-All notable changes to **SysBrief** are documented in this file.
+All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are documented in this file.
+
+## [0.9.3] - 2026-12-15 (Security Hardening, Data Accuracy, Rebrand to SysLedger & Open-Development Transparency · Active Development)
+
+Comprehensive security, reliability, data-accuracy, rebranding, and transparency release addressing all 22 consolidated findings (`F-01` – `F-22`) from Claude's static review and Antigravity's full-layer codebase audit.
+
+### Security
+- **Archive Index & File-Open Hardening (`F-01`):** Added `PathSecurity.IsAllowedReportFilePath`, sanitized all paths loaded from `Reports_Index.json` against archive root containment and expected extensions, enforced root + extension validation in `ReportCenterView` (`TryOpenFileWithWarn`, `LoadSelectedPreviewAsync`, `OnCenterOpenFolder` via `ArgumentList`) and `ReportArchiveService.ExportReport` (blocking tampered-index code execution under elevated sessions).
+- **Hardened WebView2 Preview Isolation (`F-02`):** Upgraded `NavigationStarting` to exact URI / `#fragment` matching (closing prefix-match bypass), canceled `FrameNavigationStarting` and `DownloadStarting`, denied `PermissionRequested`, blocked external/outbound subresources via `WebResourceRequested`, and disabled host objects, web messaging, autofill, context menus, and browser accelerator keys.
+- **Zero-Leak Privacy Masking (`F-03`):** Moved `SensitiveDataMasker.Apply` prior to `HealthEvaluator.Evaluate` with post-evaluation defense-in-depth; added redaction for `StandardFields` (`ActiveUser`, `SerialNumber`), `NetworkSummary`, `RamModules` serials, IPv6 addresses, PnP/USB `DeviceId` & `ContainerId`, `Warnings`, event summaries, `Handover`, and local user-profile JSON paths (via redacted export copy preserving `schemaVersion: 1` and live UI paths).
+- **Deterministic SHA-256 HTML CSP & CSS Escaping (`F-19`):** Replaced `script-src 'unsafe-inline'` and inline `onclick` with deterministic `script-src 'sha256-...'` hash CSP, and added `SafeTextEncoder.CssStringEscape` for `@page` print footers.
+- **OWASP CSV Formula Hardening (`F-21`):** Added `\t` (TAB) and leading-whitespace formula trigger detection in `SafeTextEncoder.CsvEscape` while preserving pure negative numeric literals (`-1`, `-12.5`).
+
+### Added
+- **Rebrand to `SysLedger`:** Adopted the distinct `SysLedger` brand identity (`SysLedger.exe`, `SysLedger-v0.9.3-Setup-win-x64.exe`, `SysLedger-v0.9.3-Portable-win-x64.exe`, `SysLedger-v0.9.3-Slim-win-x64.zip`) after trademark/domain pre-screening, preserving `%LocalAppData%\ITDeviceReporting` and `Documents\IT Device Reporting\Reports` for seamless upgrades.
+- **Opt-In Local Network Probe (`F-14`):** Added `ReportOptions.EnableNetworkProbe` / `UserPreferences.EnableNetworkProbe` (default `false` — strictly zero outbound network calls), Settings toggle, `--net-probe` / `--no-net-probe` CLI flags, `CancellationTokenSource(1500)` timeout cancellation, and explicit probe status reporting in HTML and PDF.
+- **`SafeProcessRunner` (`F-05`):** Centralized protected-path external process runner draining stdout and stderr asynchronously prior to `WaitForExit` with process-tree termination on timeout and Win32 `CommandLineToArgvW` backslash-safe quoting (`EscapeWindowsArgument`).
+- **Negative CLI Flags (`F-12`):** Added `--no-software` and `--no-mask` so user choices survive UAC elevation across different admin accounts and `--silent` overrides saved preferences cleanly.
+- **Open-Source Governance & Transparency Docs:** Added `README_TR.md`, `AI_DISCLOSURE.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/CODE_REVIEW_FINDINGS.md`, `docs/PATCH_REPORT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/NAMING_AND_BRANDING_RESEARCH.md`, and `docs/GITHUB_SEO_REPORT.md`.
+
+### Fixed
+- **OneDrive Known Folder Move Compatibility (`F-04`):** Replaced raw `FileAttributes.ReparsePoint` rejection with `PathSecurity.IsSymlinkOrJunction` (`FileSystemInfo.LinkTarget != null`), fixing silent export/delete/rename failures inside Windows 11 OneDrive `Documents` while keeping genuine NTFS symlink/junction blocking intact.
+- **Turkish PDF Critical Severity Color (`F-07`):** Fixed `ResolveSeverityColors` (`"Kritik".ToUpperInvariant()` ASCII `I` vs Turkish `İ` mismatch) so Turkish `Kritik` findings render in red instead of gray.
+- **HTML Table Column Sorting & Unified Filters (`F-08`, `F-19`):** Switched `.sortable` JS to per-table `th.cellIndex` (fixing sorting on 7 of 8 tables) and unified `#globalSearch`, `#findings`, and `#software` filter visibility states.
+- **30-Day Event Log Storage/WHEA Coverage (`F-09`):** Split System Event Log into a dedicated `Level=1` Critical pass and a `Level=2`/`Level=3` pass explicitly capturing Disk/Storport (`51, 129, 153, 157`) and WHEA (`17, 19, 47`) warnings.
+- **BitLocker WMI Status Mapping (`F-10`):** Fixed `Win32_EncryptableVolume` mapping so Suspended (`ProtectionStatus=0, ConversionStatus=1/4/5`), Decrypting (`ConversionStatus=3`), and Locked/Unknown (`ProtectionStatus=2`) volumes are reported accurately instead of `"Off"`.
+- **Multi-Disk SMART Correlation & Reporting (`F-11`):** Correlated `MSStorageDriver_FailurePredictStatus` via `PNPDeviceID`, aligned HTML/DOCX to positional `DiskHealth[i]` (preventing identical-model 2nd disk faults from being hidden), and prevented stressed/warning disks from reporting `"SMART Healthy"`.
+- **Headless `--silent` Crash & Zombie Process Protection (`F-06`):** Added top-level `OnStartup` exception handling and ensured `OnDispatcherUnhandledException` never opens modal `MessageBox` in `--silent` mode and exits cleanly with code `1`.
+- **Bulk Delete, Rename Rollback & Mutex Lock Safety (`F-13`):** Scoped bulk deletion to visible checked items, captured `idToRename` prior to `await`, added file-move rollback in `RenameReport`, and made `WithArchiveLock` throw `TimeoutException` instead of executing unlocked.
+- **Empty Telemetry Scoring (`F-15`):** Fixed `EvaluateOs` returning `100` on empty inputs and rendered `—` / `Insufficient Data` across HTML, PDF, CSV, and DOCX instead of `100 / 100 (Excellent)`.
+- **Hardware & Software Accuracy (`F-16`, `F-17`, `F-18`):** Fixed 64-bit `HKCU` user app mislabeling as `"32-bit"`, `D3DKMDT_VOT_INTERNAL` (`0x80000000`) -> `"Internal Panel"` (was `"VGA"`), Bluetooth/USB hub ancestor climbing, `SWD\` GUID serial leakage, 220-byte `DEVMODEW`, unsigned 2–4 GiB GPU VRAM `REG_DWORD`, WUA COM release + 6s timeout + Defender-definition filtering, `MEMORY.DMP` deduplication, isolated Pending Reboot checks, and `WmiClient` failed-query caching.
+- **DOCX, CSV, PDF & UI Polish (`F-19`, `F-20`, `F-22`):** Stripped XML 1.0 `U+FFFE`/`U+FFFF`, added OOXML `<w:tblGrid>`, switched `CountPdfPages` to `PdfReader.Open(..., Import)`, hardened `PdfFontResolver`, stabilized CSV `SystemUuid` column alignment, cleaned stale `WebView2-Session\p-*` profiles, clamped dialog dimensions to `WorkArea`, enforced NuGet vulnerability failures in CI/`publish.ps1`, and refreshed `SHA256SUMS.txt` after CI Authenticode signing.
+
+### Verified
+- Release build (`-warnaserror`): **0 Warnings, 0 Errors**.
+- Automated xUnit test suite: **109 / 109** passing (including new 5-format PII leak & archive security tests).
+- NuGet dependency vulnerability scan: **0 vulnerable packages** across all 7 projects.
+- Live zero-network sandboxed CLI smoke tests (`SysLedger.exe --silent --mask` in One-Page & Advanced modes): **ExitCode = 0**.
 
 ## [0.9.2] - 2026-12-15 (Browser-Independent PDF, 30-Day Diagnostics, Bulk Management & Setup Installer · Active Development)
 

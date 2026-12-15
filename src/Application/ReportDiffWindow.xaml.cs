@@ -26,6 +26,9 @@ public partial class ReportDiffWindow : Window
             .ToList();
 
         InitializeComponent();
+        Rect workArea = SystemParameters.WorkArea;
+        if (workArea.Height > 0 && Height > workArea.Height - 24) Height = Math.Max(MinHeight, workArea.Height - 24);
+        if (workArea.Width > 0 && Width > workArea.Width - 24) Width = Math.Max(MinWidth, workArea.Width - 24);
         ThemeManager.AttachTitleBarTheme(this);
 
         Title = _loc.Get("diff.title");
@@ -80,7 +83,10 @@ public partial class ReportDiffWindow : Window
         catch (Exception ex)
         {
             App.Logger.Warning("ReportDiff", $"Diff comparison failed: {ex.GetType().Name}");
+            TxtBaselineValue.Text = "—";
+            TxtCurrentValue.Text = "—";
             TxtSummaryStrip.Text = _loc.Get("center.compareNoJson");
+            TxtNoDiff.Text = _loc.Get("center.compareNoJson");
             ListDiffItems.ItemsSource = null;
             TxtNoDiff.Visibility = Visibility.Visible;
         }
