@@ -1,7 +1,7 @@
 {
   "app.name": "SysBrief",
-  "app.edition": "IT Device Reporting",
-  "app.fullTitle": "SysBrief – Windows IT Device Reporting",
+  "app.edition": "SysBrief",
+  "app.fullTitle": "SysBrief",
   "app.versionLabel": "Version {0}",
   "app.subtitle": "Offline Windows IT Device Inventory, Peripherals & Health Diagnostics",
   "devStatus.badge": "Active Development",
@@ -674,6 +674,12 @@
   "settings.updateSection": "Updates & Network Policy",
   "settings.checkUpdatesTitle": "Check for new releases on startup",
   "settings.checkUpdatesDesc": "Normal operation is strictly offline. When enabled, a single HTTPS request checks GitHub Releases once on startup with zero telemetry or device data.",
+  "settings.openFolder": "Open Folder",
+  "settings.folderStatus.ready": "Accessible · Ready",
+  "settings.folderStatus.willCreate": "Will be created",
+  "settings.folderStatus.invalid": "Invalid or inaccessible",
+  "settings.folderUpdated": "Archive folder path selected. Click Save to apply.",
+  "settings.folderResetSuccess": "Default archive folder path restored. Click Save to apply.",
 
   "center.bulk.selectAll": "Select all",
   "center.bulk.clearSelection": "Clear selection",

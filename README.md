@@ -26,7 +26,7 @@
 
 ## 1. Project Overview
 
-**SysBrief** (*Windows IT Device Reporting*) is a local, read-only Windows desktop utility written in C# and WPF (.NET 10 LTS). It collects hardware, operating system, network, peripheral, security posture, and health telemetry directly from native Windows interfaces (WMI/CIM, Win32 `CfgMgr32`/`User32`/Shell APIs, Registry, and Windows Event Logs) and writes structured reports in **PDF, HTML, JSON, CSV**, and optional **DOCX** formats.
+**SysBrief** is a local, read-only Windows desktop utility written in C# and WPF (.NET 10 LTS). It collects hardware, operating system, network, peripheral, security posture, and health telemetry directly from native Windows interfaces (WMI/CIM, Win32 `CfgMgr32`/`User32`/Shell APIs, Registry, and Windows Event Logs) and writes structured reports in **PDF, HTML, JSON, CSV**, and optional **DOCX** formats.
 
 SysBrief operates strictly read-only and offline during normal reporting, with **browser-independent native A4 PDF generation** (`PDFsharp 6.2.4`, MIT). An optional single-shot startup version check performs at most one telemetry-free HTTPS request to GitHub Releases. Every screen, message, and generated report supports both **Turkish (`tr-TR`)** and **English (`en-US`)**.
 
@@ -173,7 +173,7 @@ SysBrief includes a runtime **Light Mode** and **Dark Mode** architecture (`src/
 - **Read-only local execution & offline reporting:** Performs zero registry writes, zero service/configuration changes, and zero outbound network calls during data collection, PDF rendering, or crash-dump metadata inspection.
 - **Single-shot, zero-telemetry startup version check:** When enabled in Settings (never in `--silent` CLI), performs at most one HTTPS `GET` to the hardcoded GitHub Releases API (`5s` timeout, full TLS validation, no auto-redirects, zero device/user telemetry). Never auto-executes unsigned binaries — directs the user to the official GitHub Release page to verify `SHA256SUMS.txt`.
 - **Browser-independent PDF generation:** Eliminates external browser spawning and temporary browser profiles completely via in-process `PDFsharp 6.2.4` (MIT).
-- **No UAC required at startup:** Runs as a standard user (`asInvoker`); `IT-Cihaz-Raporlama-Setup-v0.9.2.exe` defaults to per-user least-privilege installation while preserving user settings and report archives across upgrades and uninstallation.
+- **No UAC required at startup:** Runs as a standard user (`asInvoker`); `SysBrief-v0.9.2-Setup-win-x64.exe` defaults to per-user least-privilege installation while preserving user settings and report archives across upgrades and uninstallation.
 - **Path, symlink & concurrency safety:** `PathSecurity` blocks path traversal, rejects Windows reserved device names (`CON`, `NUL`, `COM1`, etc.), verifies destination writability, checks NTFS reparse points/symlinks (`HasReparsePointInChain`, `IsPathSafelyInsideRoot`), validates protected OS/Program Files paths before launching external binaries (`nvidia-smi.exe`, `dsregcmd.exe`), and uses atomic writes. `ReportArchiveService` synchronizes `Reports_Index.json` updates across processes via a named `Mutex`.
 - **Output encoding & strict CSP:** `SafeTextEncoder` HTML-encodes all dynamic text, emits strict HTML `Content-Security-Policy` headers (`default-src 'none'`), and neutralizes CSV formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`). Optional `--mask` redacts sensitive identifiers before sharing.
 - **External link whitelist & privacy-safe logging:** `ExternalLinkGuard` permits opening only the author's HTTPS GitHub/LinkedIn URLs and official GitHub Release tag URLs. `SafeDiagnosticLogger` writes rotating local logs under `%LocalAppData%\ITDeviceReporting\Logs` (512 KB cap, max 5 files) without serials, MACs, Event Log payloads, or report contents.
@@ -194,12 +194,12 @@ Full details are documented in [SECURITY.md](SECURITY.md).
 
 Choose the distribution package that fits your workflow from [GitHub Releases](https://github.com/LordofWisdom/SysBrief/releases):
 
-1. **Windows Installer (Recommended for daily IT use):** Download **`IT-Cihaz-Raporlama-Setup-v0.9.2.exe`** (Turkish/English wizard, selectable install folder, Start Menu & optional Desktop shortcut, clean uninstall preserving your reports and settings).
+1. **Windows Installer (Recommended for daily IT use):** Download **`SysBrief-v0.9.2-Setup-win-x64.exe`** (Turkish/English wizard, selectable install folder, Start Menu & optional Desktop shortcut, clean uninstall preserving your reports and settings).
 2. **Portable Single-File EXE (USB / zero-install):** Download **`SysBrief-v0.9.2-Portable-win-x64.exe`** (self-contained, no .NET runtime required).
-3. **Compact Slim ZIP:** Download **`SysBrief-v0.9.2-Slim-win-x64.zip`** (~1.6 MB; requires .NET 10 Desktop Runtime).
+3. **Compact Slim ZIP:** Download **`SysBrief-v0.9.2-Slim-win-x64.zip`** (~2.2 MB; requires .NET 10 Desktop Runtime).
 4. Verify package integrity against **`SHA256SUMS.txt`**:
    ```powershell
-   Get-FileHash .\IT-Cihaz-Raporlama-Setup-v0.9.2.exe -Algorithm SHA256
+   Get-FileHash .\SysBrief-v0.9.2-Setup-win-x64.exe -Algorithm SHA256
    ```
 
 ## 11. Usage
@@ -250,7 +250,7 @@ powershell -ExecutionPolicy Bypass -File build/publish.ps1
 ```
 
 Outputs generated locally under `dist/` (excluded from Git via `.gitignore`):
-- `dist/IT-Cihaz-Raporlama-Setup-v0.9.2.exe` (+ `.sha256`) — Inno Setup 6 Windows x64 installer (requires Inno Setup 6 `ISCC.exe` to compile).
+- `dist/SysBrief-v0.9.2-Setup-win-x64.exe` (+ `.sha256`) — Inno Setup 6 Windows x64 installer (requires Inno Setup 6 `ISCC.exe` to compile).
 - `dist/SysBrief-v0.9.2-Portable-win-x64.exe` (+ `.sha256`) — Self-contained, compressed single-file Windows x64 executable.
 - `dist/SysBrief-v0.9.2-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent release archive for systems with .NET 10 Desktop Runtime.
 - `dist/SHA256SUMS.txt` — Unified SHA-256 checksum manifest for all release assets.
@@ -275,7 +275,7 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for developer workflow details.
 | **Microsoft.Web.WebView2** | `1.0.4402.50` | Optional embedded in-app PDF and HTML preview inside Report Center |
 | **Win32 Native P/Invoke** | `CfgMgr32`, `User32`, `Shell32`, `Propsys`, `Dwmapi` | Active-only PnP devices, per-monitor modes, non-admin BitLocker, native dark title bars |
 | **System.IO.Compression** | Built-in (.NET BCL) | Dependency-free OpenXML `.docx` report generation |
-| **Inno Setup 6** | `6.7.x` (build-time) | Compiles `build/installer.iss` into `IT-Cihaz-Raporlama-Setup-v0.9.2.exe` |
+| **Inno Setup 6** | `6.7.x` (build-time) | Compiles `build/installer.iss` into `SysBrief-v0.9.2-Setup-win-x64.exe` |
 | **xUnit** | `2.9.3` (test project only) | Automated unit, security, localization, PDF, diff, update, and archive tests |
 
 Third-party license notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

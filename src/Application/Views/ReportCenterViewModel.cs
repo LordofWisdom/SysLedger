@@ -10,7 +10,7 @@ namespace ITDeviceReporting.App.Views;
 
 /// <summary>
 /// Lightweight ViewModel separating Report Center archive projection, filtering, multi-select state,
-/// and status badge logic from WPF WebView2 and dialog code-behind.
+/// format pills, and status badge logic from WPF WebView2 and dialog code-behind.
 /// </summary>
 public sealed class ReportCenterViewModel
 {
@@ -90,13 +90,39 @@ public sealed class ReportCenterViewModel
             _ => "BadgeRedFgBrush"
         };
 
+        string modeBgKey = entry.Mode switch
+        {
+            ReportMode.OnePageSummary => "BadgeBlueBgBrush",
+            ReportMode.Advanced => "BadgeGreenBgBrush",
+            _ => "BadgePurpleBgBrush"
+        };
+        string modeFgKey = entry.Mode switch
+        {
+            ReportMode.OnePageSummary => "BadgeBlueFgBrush",
+            ReportMode.Advanced => "BadgeGreenFgBrush",
+            _ => "BadgePurpleFgBrush"
+        };
+
+        List<string> formats = entry.FormatSummary
+            .Split(['·', ',', '|'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(f => f.Trim())
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .ToList();
+
+        string modeDisplay = GetModeDisplay(entry.Mode, loc);
+
         return new ArchiveListItemViewModel
         {
             Entry = entry,
             DisplayName = entry.DisplayName,
-            DeviceAndTypeText = $"{entry.ComputerName} · {GetModeDisplay(entry.Mode, loc)}",
+            DeviceName = entry.ComputerName,
+            ModeLabel = modeDisplay,
+            ModeBg = (scope.TryFindResource(modeBgKey) as Brush) ?? Brushes.LightBlue,
+            ModeFg = (scope.TryFindResource(modeFgKey) as Brush) ?? Brushes.DarkBlue,
+            DeviceAndTypeText = $"{entry.ComputerName} · {modeDisplay}",
             DateText = entry.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
             FormatsText = entry.FormatSummary,
+            FormatBadges = formats,
             StatusLabel = statusLabel,
             StatusBg = (scope.TryFindResource(bgKey) as Brush) ?? Brushes.LightGreen,
             StatusFg = (scope.TryFindResource(fgKey) as Brush) ?? Brushes.DarkGreen,
@@ -120,9 +146,14 @@ public sealed class ArchiveListItemViewModel : INotifyPropertyChanged
 
     public required ReportArchiveEntry Entry { get; init; }
     public required string DisplayName { get; init; }
+    public required string DeviceName { get; init; }
+    public required string ModeLabel { get; init; }
+    public required Brush ModeBg { get; init; }
+    public required Brush ModeFg { get; init; }
     public required string DeviceAndTypeText { get; init; }
     public required string DateText { get; init; }
     public required string FormatsText { get; init; }
+    public required List<string> FormatBadges { get; init; }
     public required string StatusLabel { get; init; }
     public required Brush StatusBg { get; init; }
     public required Brush StatusFg { get; init; }

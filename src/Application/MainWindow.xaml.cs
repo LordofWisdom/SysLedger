@@ -61,6 +61,7 @@ public partial class MainWindow : Window, IDisposable
 
         ApplyLocalization();
         UpdateActiveTabStyles();
+        UpdateResponsiveHeader(Width);
 
         ThemeManager.ThemeChanged += OnThemeChanged;
 
@@ -166,7 +167,9 @@ public partial class MainWindow : Window, IDisposable
         UpdateThemeToggleButton();
         BtnToggleLang.Content = _loc.LanguageCode == JsonLocalizer.TurkishCode ? "EN" : "TR";
         TxtSettingsBtn.Text = _loc.Get("nav.settings");
+        BtnSettings.ToolTip = _loc.Get("nav.settings");
         TxtAboutBtn.Text = _loc.Get("nav.about");
+        BtnAbout.ToolTip = _loc.Get("nav.about");
         UpdateNavTabLabels();
 
         TxtFooterReadOnly.Text = _loc.Get("common.readOnlyNotice");
@@ -292,6 +295,57 @@ public partial class MainWindow : Window, IDisposable
         ReportCenterViewControl.Visibility = Visibility.Visible;
         UpdateActiveTabStyles();
         await ReportCenterViewControl.ActivateAndLoadAsync(selectReportId);
+    }
+
+    private void OnWindowSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateResponsiveHeader(e.NewSize.Width);
+    }
+
+    private void UpdateResponsiveHeader(double width)
+    {
+        // Prevent any header element overlap across full-screen, half-screen, and compact windows
+        bool compactNav = width < 1080;
+        bool hideSubtitle = width < 920;
+        bool compactUtilityButtons = width < 780;
+        bool hideDevBadge = width < 720;
+
+        TxtSubtitle.Visibility = hideSubtitle ? Visibility.Collapsed : Visibility.Visible;
+        BadgeDevStatus.Visibility = hideDevBadge ? Visibility.Collapsed : Visibility.Visible;
+
+        Visibility utilTextVis = compactUtilityButtons ? Visibility.Collapsed : Visibility.Visible;
+        TxtToggleTheme.Visibility = utilTextVis;
+        TxtSettingsBtn.Visibility = utilTextVis;
+        TxtAboutBtn.Visibility = utilTextVis;
+
+        if (compactNav)
+        {
+            if (NavTabsHost.Parent is System.Windows.Controls.Grid parentGrid)
+            {
+                parentGrid.Children.Remove(NavTabsHost);
+                NavTabsHost.Margin = new Thickness(0);
+                NavTabsHost.HorizontalAlignment = HorizontalAlignment.Left;
+                CompactNavRow.Child = NavTabsHost;
+                CompactNavRow.Visibility = Visibility.Visible;
+            }
+        }
+        else
+        {
+            if (CompactNavRow.Child == NavTabsHost)
+            {
+                CompactNavRow.Child = null;
+                CompactNavRow.Visibility = Visibility.Collapsed;
+                if (TxtSubtitle.Parent is FrameworkElement &&
+                    CompactNavRow.Parent is System.Windows.Controls.Grid headerOuter &&
+                    headerOuter.Children[0] is System.Windows.Controls.Grid topRowGrid)
+                {
+                    NavTabsHost.Margin = new Thickness(10, 0, 10, 0);
+                    NavTabsHost.HorizontalAlignment = HorizontalAlignment.Left;
+                    System.Windows.Controls.Grid.SetColumn(NavTabsHost, 1);
+                    topRowGrid.Children.Add(NavTabsHost);
+                }
+            }
+        }
     }
 
     private async void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)

@@ -1,5 +1,5 @@
-; Inno Setup 6 script for SysBrief (IT-Cihaz-Raporlama)
-; Produces IT-Cihaz-Raporlama-Setup-v<AppVersion>.exe
+; Inno Setup 6 script for SysBrief
+; Produces SysBrief-v<AppVersion>-Setup-win-x64.exe
 ; Preserves user preferences (%LocalAppData%\ITDeviceReporting) and report archives across upgrades and uninstalls.
 
 #ifndef MyAppVersion
@@ -7,7 +7,7 @@
 #endif
 
 #define MyAppName "SysBrief"
-#define MyAppDisplayName "SysBrief (IT Cihaz Raporlama)"
+#define MyAppDisplayName "SysBrief"
 #define MyAppPublisher "Mustafa Gültekin"
 #define MyAppURL "https://github.com/LordofWisdom/SysBrief"
 #define MyAppExeName "SysBrief.exe"
@@ -28,7 +28,7 @@ DisableDirPage=no
 AllowNoIcons=yes
 LicenseFile=..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=IT-Cihaz-Raporlama-Setup-v{#MyAppVersion}
+OutputBaseFilename=SysBrief-v{#MyAppVersion}-Setup-win-x64
 SetupIconFile=..\assets\icons\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppDisplayName} v{#MyAppVersion}

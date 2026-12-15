@@ -1,7 +1,7 @@
 {
   "app.name": "SysBrief",
-  "app.edition": "IT Cihaz Raporlama",
-  "app.fullTitle": "SysBrief – Windows IT Cihaz Raporlama",
+  "app.edition": "SysBrief",
+  "app.fullTitle": "SysBrief",
   "app.versionLabel": "Sürüm {0}",
   "app.subtitle": "Çevrimdışı Windows IT Cihaz Envanteri, Çevre Birimleri ve Sağlık Analizi",
   "devStatus.badge": "Aktif Geliştirme",
@@ -674,6 +674,12 @@
   "settings.updateSection": "Güncelleme ve Ağ Politikası",
   "settings.checkUpdatesTitle": "Başlangıçta yeni sürüm kontrolü yap",
   "settings.checkUpdatesDesc": "Normal çalışma tamamen çevrimdışıdır. Etkinleştirildiğinde yalnızca uygulama açılışında GitHub Releases API'ye telemetrisiz tek bir HTTPS isteği yapılır.",
+  "settings.openFolder": "Klasörü Aç",
+  "settings.folderStatus.ready": "Erişilebilir · Hazır",
+  "settings.folderStatus.willCreate": "Kaydedince oluşturulacak",
+  "settings.folderStatus.invalid": "Geçersiz veya erişilemiyor",
+  "settings.folderUpdated": "Yeni arşiv klasörü seçildi. Uygulamak için Kaydet'e tıklayın.",
+  "settings.folderResetSuccess": "Varsayılan arşiv klasörü geri yüklendi. Uygulamak için Kaydet'e tıklayın.",
 
   "center.bulk.selectAll": "Tümünü seç",
   "center.bulk.clearSelection": "Seçimi kaldır",

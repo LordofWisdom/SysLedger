@@ -299,6 +299,63 @@ public partial class ReportCenterView : UserControl, IDisposable
         GC.SuppressFinalize(this);
     }
 
+    private void OnViewSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double w = e.NewSize.Width;
+
+        // 1. Header search row adapts cleanly below title on narrow screens
+        if (w < 780)
+        {
+            ColHeaderSearch.Width = new GridLength(0);
+            Grid.SetRow(PanelHeaderSearch, 1);
+            Grid.SetColumn(PanelHeaderSearch, 0);
+            PanelHeaderSearch.Margin = new Thickness(0, 10, 0, 0);
+        }
+        else
+        {
+            ColHeaderSearch.Width = GridLength.Auto;
+            Grid.SetRow(PanelHeaderSearch, 0);
+            Grid.SetColumn(PanelHeaderSearch, 1);
+            PanelHeaderSearch.Margin = new Thickness(0);
+        }
+
+        // 2. Master-Detail switches from Side-by-Side (>= 880px) to Clean Stacked Split (< 880px)
+        if (w < 880)
+        {
+            ColLeftList.MinWidth = 0;
+            ColLeftList.Width = new GridLength(1, GridUnitType.Star);
+            ColSplitter.Width = new GridLength(0);
+            ColRightPreview.Width = new GridLength(0);
+            VerticalSplitter.Visibility = Visibility.Collapsed;
+
+            RowSplitTop.Height = new GridLength(225, GridUnitType.Pixel);
+            RowSplitGap.Height = new GridLength(10, GridUnitType.Pixel);
+            RowSplitBottom.Height = new GridLength(1, GridUnitType.Star);
+
+            Grid.SetRow(PanelLeftList, 0);
+            Grid.SetColumn(PanelLeftList, 0);
+            Grid.SetRow(PanelRightPreview, 2);
+            Grid.SetColumn(PanelRightPreview, 0);
+        }
+        else
+        {
+            ColLeftList.MinWidth = 250;
+            ColLeftList.Width = new GridLength(Math.Min(360, Math.Max(280, w * 0.30)), GridUnitType.Pixel);
+            ColSplitter.Width = new GridLength(10, GridUnitType.Pixel);
+            ColRightPreview.Width = new GridLength(1, GridUnitType.Star);
+            VerticalSplitter.Visibility = Visibility.Visible;
+
+            RowSplitTop.Height = new GridLength(1, GridUnitType.Star);
+            RowSplitGap.Height = new GridLength(0);
+            RowSplitBottom.Height = new GridLength(0);
+
+            Grid.SetRow(PanelLeftList, 0);
+            Grid.SetColumn(PanelLeftList, 0);
+            Grid.SetRow(PanelRightPreview, 0);
+            Grid.SetColumn(PanelRightPreview, 2);
+        }
+    }
+
     private void OnSearchReportsChanged(object sender, TextChangedEventArgs e)
     {
         TxtSearchPlaceholder.Visibility = string.IsNullOrEmpty(TxtSearchReports.Text) ? Visibility.Visible : Visibility.Collapsed;
@@ -317,13 +374,17 @@ public partial class ReportCenterView : UserControl, IDisposable
         {
             _selectedArchiveEntry = item.Entry;
             TxtSelectedReportName.Text = item.Entry.DisplayName;
+            TxtSelectedReportName.ToolTip = item.Entry.DisplayName;
             TxtSelectedReportMeta.Text = $"{item.DeviceAndTypeText} · {item.DateText} · {item.LocationTooltip}";
+            TxtSelectedReportMeta.ToolTip = item.LocationTooltip;
         }
         else
         {
             _selectedArchiveEntry = null;
             TxtSelectedReportName.Text = string.Empty;
+            TxtSelectedReportName.ToolTip = null;
             TxtSelectedReportMeta.Text = string.Empty;
+            TxtSelectedReportMeta.ToolTip = null;
         }
 
         UpdateCenterActionButtons();

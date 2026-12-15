@@ -6,6 +6,7 @@
     <SolidColorBrush x:Key="AppBgBrush" Color="#F1F5F9"/>
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F8FAFC"/>
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#F1F5F9"/>
     <SolidColorBrush x:Key="RowHoverBrush" Color="#EFF6FF"/>
     <SolidColorBrush x:Key="RowSelectedBrush" Color="#DBEAFE"/>
     <SolidColorBrush x:Key="FooterBgBrush" Color="#E2E8F0"/>
@@ -22,22 +23,28 @@
     <SolidColorBrush x:Key="DevBadgeFgBrush" Color="#7DD3FC"/>
 
     <!-- Borders -->
-    <SolidColorBrush x:Key="BorderBrushMain" Color="#E2E8F0"/>
-    <SolidColorBrush x:Key="BorderBrushStrong" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="BorderBrushMain" Color="#DCE4EE"/>
+    <SolidColorBrush x:Key="BorderBrushStrong" Color="#B8C7D9"/>
 
-    <!-- Typography -->
+    <!-- Typography (High Contrast Light Palette) -->
     <SolidColorBrush x:Key="TextHeadingBrush" Color="#0F2942"/>
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A"/>
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#334155"/>
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#52647A"/>
 
     <!-- Brand & Actions -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#1E40AF"/>
-    <SolidColorBrush x:Key="PrimaryAltBrush" Color="#0F2942"/>
-    <SolidColorBrush x:Key="PrimaryAltHoverBrush" Color="#1E3A5F"/>
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#1E3A8A"/>
+    <SolidColorBrush x:Key="PrimaryAltBrush" Color="#047857"/>
+    <SolidColorBrush x:Key="PrimaryAltHoverBrush" Color="#065F46"/>
     <SolidColorBrush x:Key="AccentOnePageBrush" Color="#0284C7"/>
     <SolidColorBrush x:Key="AccentOnePageHoverBrush" Color="#0369A1"/>
+
+    <!-- Mode Card Accents -->
+    <SolidColorBrush x:Key="CardOnePageAccentBrush" Color="#0284C7"/>
+    <SolidColorBrush x:Key="CardStandardAccentBrush" Color="#1D4ED8"/>
+    <SolidColorBrush x:Key="CardAdvancedAccentBrush" Color="#047857"/>
 
     <!-- Secondary / Danger Controls -->
     <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#FFFFFF"/>
@@ -45,10 +52,12 @@
     <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#0F2942"/>
     <SolidColorBrush x:Key="DangerBgBrush" Color="#FEF2F2"/>
     <SolidColorBrush x:Key="DangerHoverBrush" Color="#FEE2E2"/>
-    <SolidColorBrush x:Key="DangerBorderBrush" Color="#FECACA"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#FCA5A5"/>
     <SolidColorBrush x:Key="DangerFgBrush" Color="#B91C1C"/>
 
-    <!-- Badges & Semantic -->
+    <!-- Format Pills & Semantic Badges -->
+    <SolidColorBrush x:Key="FormatPillBgBrush" Color="#EFF6FF"/>
+    <SolidColorBrush x:Key="FormatPillFgBrush" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="BadgeBlueBgBrush" Color="#E0F2FE"/>
     <SolidColorBrush x:Key="BadgeBlueFgBrush" Color="#0369A1"/>
     <SolidColorBrush x:Key="BadgeGreenBgBrush" Color="#DCFCE7"/>
@@ -61,7 +70,8 @@
     <SolidColorBrush x:Key="BadgeRedFgBrush" Color="#991B1B"/>
 
     <SolidColorBrush x:Key="SuccessBrush" Color="#15803D"/>
-    <SolidColorBrush x:Key="WarningBrush" Color="#D97706"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#B45309"/>
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#DC2626"/>
     <SolidColorBrush x:Key="InfoBoxBgBrush" Color="#F0F9FF"/>
     <SolidColorBrush x:Key="InfoBoxBorderBrush" Color="#BAE6FD"/>
 

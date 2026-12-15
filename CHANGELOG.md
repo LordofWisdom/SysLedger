@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **SysBrief** (*IT-Cihaz-Raporlama / Windows IT Device Reporting*) are documented in this file.
+All notable changes to **SysBrief** are documented in this file.
 
 ## [0.9.2] - 2026-12-15 (Browser-Independent PDF, 30-Day Diagnostics, Bulk Management & Setup Installer · Active Development)
 
@@ -24,7 +24,13 @@ Major reliability, diagnostics, UX, and distribution milestone removing all exte
 - **Secure Single-Shot Startup Version Check (`UpdateCheckService`, `UpdateDialog`):**
   - Performs at most one HTTPS `GET` request on startup (controllable in Settings, disabled in `--silent` CLI) against the pinned GitHub Releases API with strict TLS validation, zero telemetry, 5-second timeout, and non-intrusive update banner.
   - Intentionally directs users to the official GitHub Release page (`ExternalLinkGuard`) instead of auto-executing unsigned binaries without an independent Authenticode signature chain.
-- **Windows Installer (`IT-Cihaz-Raporlama-Setup-v0.9.2.exe`):**
+- **Responsive UI/UX Revision & Unified SysBrief Branding (`v0.9.2`):**
+  - Rebuilt **Generate Report** mode cards with colored top accents, crisp high-contrast typography, structured vector-checkmark feature lists, and dynamic 3/2/1-column responsive layout.
+  - Redesigned **Report Center** cards with left selection accents, mode badges, individual format pills (`PDF`, `HTML`, `JSON`, `CSV`, `DOCX`), wrapping action buttons, and adaptive side-by-side / stacked layout for half-screen and narrow windows.
+  - Made the **MainWindow** top header fully responsive (`MinWidth="640"`) with adaptive navigation strip placement so tabs and utility buttons never overlap on half-screen windows or 125%/150% DPI scaling.
+  - Rebuilt the **Settings > Central Reports Archive Folder** card with a DPI-safe non-clipping path input, live folder accessibility status pill, direct **Open Folder** button, and inline status notifications.
+  - Standardized branding to **SysBrief** across window titles, installer (`SysBrief-v0.9.2-Setup-win-x64.exe`), shortcuts, release assets, and documentation, and removed unused duplicate logo PNGs.
+- **Windows Installer (`SysBrief-v0.9.2-Setup-win-x64.exe`):**
   - Added `build/installer.iss` (Inno Setup 6, Turkish + English wizard, selectable install directory, Start Menu + optional Desktop shortcut, least-privilege `lowest` default with admin override dialog, preserving user settings and report archives across upgrades and uninstallation) plus unified `SHA256SUMS.txt`.
 
 ### Fixed

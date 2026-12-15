@@ -2,12 +2,13 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:ITDeviceReporting.App.Views"
-        Title="SysBrief – Windows IT Device Reporting"
+        Title="SysBrief"
         Icon="pack://application:,,,/SysBrief;component/Resources/app.ico"
-        Width="1200" Height="770"
-        MinWidth="960" MinHeight="640"
+        Width="1200" Height="780"
+        MinWidth="640" MinHeight="520"
         WindowStartupLocation="CenterScreen"
         PreviewKeyDown="OnWindowPreviewKeyDown"
+        SizeChanged="OnWindowSizeChanged"
         Background="{DynamicResource AppBgBrush}">
     <Grid Background="{DynamicResource AppBgBrush}">
         <Grid.RowDefinitions>
@@ -17,59 +18,51 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Top Corporate Header -->
-        <Border Grid.Row="0" Background="{DynamicResource HeaderBgBrush}" Padding="20,12">
-            <DockPanel LastChildFill="True">
-                <!-- Right Utility Controls: Theme (with Vector Sun/Moon), Lang, Settings, About -->
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="BtnToggleTheme" Style="{StaticResource TopBarButton}" Click="OnToggleTheme" Margin="0,0,6,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Viewbox Width="13" Height="13" Margin="0,0,6,0">
-                                <Path x:Name="IconThemePath" Fill="#F8FAFC" Data="M12,3a9,9 0 1,0 9,9a7,7 0 0,1 -9,-9Z"/>
-                            </Viewbox>
-                            <TextBlock x:Name="TxtToggleTheme" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="BtnToggleLang" Style="{StaticResource TopBarButton}" Content="EN" Click="OnToggleLanguage" Margin="0,0,6,0"/>
-                    <Button x:Name="BtnSettings" Style="{StaticResource TopBarButton}" Click="OnOpenSettings" Margin="0,0,6,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Viewbox Width="13" Height="13" Margin="0,0,5,0">
-                                <Path Fill="#CBD5E1" Data="M19.14,12.94a7.43,7.43 0 0,0 .05-.94a7.43,7.43 0 0,0 -.05-.94l2.03-1.58a.5.5 0 0,0 .12-.64l-1.92-3.32a.5.5 0 0,0 -.6-.22l-2.39.96a7.06,7.06 0 0,0 -1.62-.94l-.36-2.54a.48.48 0 0,0 -.48-.41h-3.84a.48.48 0 0,0 -.48.41l-.36,2.54a7.06,7.06 0 0,0 -1.62.94l-2.39-.96a.5.5 0 0,0 -.6.22L2.71,8.84a.5.5 0 0,0 .12.64l2.03,1.58a7.43,7.43 0 0,0 -.05.94a7.43,7.43 0 0,0 .05.94l-2.03,1.58a.5.5 0 0,0 -.12.64l1.92,3.32a.5.5 0 0,0 .6.22l2.39-.96a7.06,7.06 0 0,0 1.62.94l.36,2.54a.48.48 0 0,0 .48.41h3.84a.48.48 0 0,0 .48-.41l.36-2.54a7.06,7.06 0 0,0 1.62-.94l2.39.96a.5.5 0 0,0 .6-.22l1.92-3.32a.5.5 0 0,0 -.12-.64ZM12,15.6A3.6,3.6 0 1,1 15.6,12A3.6,3.6 0 0,1 12,15.6Z"/>
-                            </Viewbox>
-                            <TextBlock x:Name="TxtSettingsBtn" Text="Settings" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="BtnAbout" Style="{StaticResource TopBarButton}" Click="OnOpenAbout">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Viewbox Width="13" Height="13" Margin="0,0,5,0">
-                                <Path Fill="#CBD5E1" Data="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2Zm1,15H11V11h2Zm0-8H11V7h2Z"/>
-                            </Viewbox>
-                            <TextBlock x:Name="TxtAboutBtn" Text="About" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+        <!-- Adaptive Responsive Top Corporate Header (Zero Overlap from 640px to 4K) -->
+        <Border Grid.Row="0" Background="{DynamicResource HeaderBgBrush}" Padding="18,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                <!-- Left Brand + Navigation Tabs -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="42" Height="42" CornerRadius="10" Background="{DynamicResource HeaderLogoBgBrush}" Padding="3" Margin="0,0,12,0" VerticalAlignment="Center">
-                        <Image Source="{DynamicResource BrandLogoHeader}"
-                               RenderOptions.BitmapScalingMode="HighQuality"/>
-                    </Border>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,22,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="TxtAppTitle" Text="SysBrief" Foreground="{DynamicResource HeaderTitleBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
-                            <Border Background="{DynamicResource HeaderButtonBgBrush}" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtVersion" Text="v0.9.2" Foreground="#38BDF8" FontSize="10.5" FontWeight="SemiBold"/>
-                            </Border>
-                            <Border Background="{DynamicResource DevBadgeBgBrush}" CornerRadius="10" Padding="7,2" Margin="6,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtDevBadge" Text="Active Development" Foreground="{DynamicResource DevBadgeFgBrush}" FontSize="10" FontWeight="SemiBold"/>
-                            </Border>
+                <!-- Row 0: Brand (Left) + Inline Nav (Wide Screens) + Utility Controls (Right) -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left Brand -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource HeaderLogoBgBrush}" Padding="3" Margin="0,0,11,0" VerticalAlignment="Center">
+                            <Image Source="{DynamicResource BrandLogoHeader}"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="TxtAppTitle" Text="SysBrief" Foreground="{DynamicResource HeaderTitleBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Border Background="{DynamicResource HeaderButtonBgBrush}" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtVersion" Text="v0.9.2" Foreground="#38BDF8" FontSize="10.5" FontWeight="SemiBold"/>
+                                </Border>
+                                <Border x:Name="BadgeDevStatus" Background="{DynamicResource DevBadgeBgBrush}" CornerRadius="10" Padding="7,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtDevBadge" Text="Active Development" Foreground="{DynamicResource DevBadgeFgBrush}" FontSize="10" FontWeight="SemiBold"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock x:Name="TxtSubtitle" Text="" Foreground="{DynamicResource HeaderSubtitleBrush}" FontSize="11" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" MaxWidth="370"/>
                         </StackPanel>
-                        <TextBlock x:Name="TxtSubtitle" Text="" Foreground="{DynamicResource HeaderSubtitleBrush}" FontSize="11" Margin="0,1,0,0"/>
                     </StackPanel>
 
-                    <!-- Primary Navigation Tabs with Vector Icons -->
-                    <Border Background="{DynamicResource HeaderLogoBgBrush}" CornerRadius="9" Padding="3" VerticalAlignment="Center">
+                    <!-- Center Primary Navigation Tabs (hosted here on wide screens >= 1080px, moved to Row 1 when narrow) -->
+                    <Border x:Name="NavTabsHost"
+                            Grid.Column="1"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource HeaderLogoBgBrush}"
+                            CornerRadius="9"
+                            Padding="3"
+                            Margin="10,0,10,0">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="BtnTabGenerate" Style="{StaticResource NavTabButton}" Click="OnSwitchTabGenerate" Margin="0,0,2,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -89,20 +82,58 @@
                             </Button>
                         </StackPanel>
                     </Border>
-                </StackPanel>
-            </DockPanel>
+
+                    <!-- Right Utility Controls: Theme, Lang, Settings, About -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnToggleTheme" Style="{StaticResource TopBarButton}" Click="OnToggleTheme" Margin="0,0,6,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13">
+                                    <Path x:Name="IconThemePath" Fill="#F8FAFC" Data="M12,3a9,9 0 1,0 9,9a7,7 0 0,1 -9,-9Z"/>
+                                </Viewbox>
+                                <TextBlock x:Name="TxtToggleTheme" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnToggleLang" Style="{StaticResource TopBarButton}" Content="EN" Click="OnToggleLanguage" Margin="0,0,6,0"/>
+                        <Button x:Name="BtnSettings" Style="{StaticResource TopBarButton}" Click="OnOpenSettings" Margin="0,0,6,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13">
+                                    <Path Fill="#DCE6F2" Data="M19.14,12.94a7.43,7.43 0 0,0 .05-.94a7.43,7.43 0 0,0 -.05-.94l2.03-1.58a.5.5 0 0,0 .12-.64l-1.92-3.32a.5.5 0 0,0 -.6-.22l-2.39.96a7.06,7.06 0 0,0 -1.62-.94l-.36-2.54a.48.48 0 0,0 -.48-.41h-3.84a.48.48 0 0,0 -.48.41l-.36,2.54a7.06,7.06 0 0,0 -1.62.94l-2.39-.96a.5.5 0 0,0 -.6.22L2.71,8.84a.5.5 0 0,0 .12.64l2.03,1.58a7.43,7.43 0 0,0 -.05.94a7.43,7.43 0 0,0 .05.94l-2.03,1.58a.5.5 0 0,0 -.12.64l1.92,3.32a.5.5 0 0,0 .6.22l2.39-.96a7.06,7.06 0 0,0 1.62.94l.36,2.54a.48.48 0 0,0 .48.41h3.84a.48.48 0 0,0 .48-.41l.36-2.54a7.06,7.06 0 0,0 1.62-.94l2.39.96a.5.5 0 0,0 .6-.22l1.92-3.32a.5.5 0 0,0 -.12-.64ZM12,15.6A3.6,3.6 0 1,1 15.6,12A3.6,3.6 0 0,1 12,15.6Z"/>
+                                </Viewbox>
+                                <TextBlock x:Name="TxtSettingsBtn" Text="Settings" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnAbout" Style="{StaticResource TopBarButton}" Click="OnOpenAbout">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13">
+                                    <Path Fill="#DCE6F2" Data="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2Zm1,15H11V11h2Zm0-8H11V7h2Z"/>
+                                </Viewbox>
+                                <TextBlock x:Name="TxtAboutBtn" Text="About" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Row 1: Compact Responsive Navigation Strip (shown smoothly on half-screen / narrow widths) -->
+                <Border x:Name="CompactNavRow"
+                        Grid.Row="1"
+                        Visibility="Collapsed"
+                        BorderBrush="#1E3A5F"
+                        BorderThickness="0,1,0,0"
+                        Margin="0,10,0,0"
+                        Padding="0,8,0,0"/>
+            </Grid>
         </Border>
 
-        <!-- Dismissible Update Available Notification Bar (shown only when a newer GitHub Release exists) -->
+        <!-- Dismissible Update Available Notification Bar -->
         <Border x:Name="UpdateBanner"
                 Grid.Row="1"
                 Visibility="Collapsed"
                 Background="{DynamicResource BadgeBlueBgBrush}"
                 BorderBrush="{DynamicResource PrimaryBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="20,7">
+                Padding="18,7">
             <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                     <Button x:Name="BtnUpdateDetails" Style="{StaticResource PrimaryButton}" Padding="11,4" FontSize="11.5" Click="OnOpenUpdateDialog" Margin="0,0,6,0"/>
                     <Button x:Name="BtnDismissUpdate" Style="{StaticResource SecondaryButton}" Content="✕" Padding="8,4" FontSize="11" Click="OnDismissUpdateBanner"/>
                 </StackPanel>
@@ -110,7 +141,7 @@
                     <Viewbox Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center">
                         <Path Fill="{DynamicResource PrimaryBrush}" Data="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2M11,7H13V13H11V7M11,15H13V17H11V15Z"/>
                     </Viewbox>
-                    <TextBlock x:Name="TxtUpdateBanner" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadgeBlueFgBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtUpdateBanner" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadgeBlueFgBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -122,10 +153,10 @@
         </Grid>
 
         <!-- Bottom Status & Author Attribution Footer -->
-        <Border Grid.Row="3" Background="{DynamicResource FooterBgBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="0,1,0,0" Padding="20,8">
+        <Border Grid.Row="3" Background="{DynamicResource FooterBgBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="0,1,0,0" Padding="18,8">
             <DockPanel LastChildFill="True">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtFooterCreatedBy" Text="Hazırlayan: Mustafa Gültekin" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock x:Name="TxtFooterCreatedBy" Text="Hazırlayan: Mustafa Gültekin" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
 
                     <Button Click="OnOpenGitHub" Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="4,2" Margin="0,0,4,0" ToolTip="GitHub — https://github.com/LordofWisdom">
                         <Viewbox Width="15" Height="15">
@@ -140,7 +171,7 @@
                     </Button>
                 </StackPanel>
 
-                <TextBlock x:Name="TxtFooterReadOnly" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="TxtFooterReadOnly" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
     </Grid>

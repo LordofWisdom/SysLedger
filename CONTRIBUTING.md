@@ -1,6 +1,6 @@
 # Contributing / Katkıda Bulunma
 
-Thank you for your interest in contributing to **SysBrief** (*Windows IT Device Reporting*)!
+Thank you for your interest in contributing to **SysBrief**!
 
 ## Guidelines / Kurallar
 

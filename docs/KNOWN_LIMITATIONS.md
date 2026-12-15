@@ -10,7 +10,7 @@
    - PDF generation itself is now **100% browser-independent** (uses built-in MIT-licensed `PDFsharp 6.2.4` and needs neither Edge, Chrome, nor WebView2).
    - Only the Report Center's *in-app embedded preview pane* uses Microsoft Edge WebView2 Runtime. On systems where WebView2 is absent or policy-disabled, PDF/HTML/JSON/CSV/DOCX generation and Report Center file management (external open, compare, export, rename, single/bulk delete) continue working normally.
 4. **Unsigned Executables & Installer**
-   - Release binaries (`IT-Cihaz-Raporlama-Setup-v0.9.2.exe` and `SysBrief-v0.9.2-Portable-win-x64.exe`) are not yet Authenticode code-signed. Windows SmartScreen may prompt on first run, and the startup update dialog intentionally directs users to the official GitHub Release page rather than auto-executing unsigned downloads.
+   - Release binaries (`SysBrief-v0.9.2-Setup-win-x64.exe` and `SysBrief-v0.9.2-Portable-win-x64.exe`) are not yet Authenticode code-signed. Windows SmartScreen may prompt on first run, and the startup update dialog intentionally directs users to the official GitHub Release page rather than auto-executing unsigned downloads.
 5. **Tested OS Matrix**
    - Live build, 102 automated tests, native PDF verification, silent CLI, and Setup.exe install/uninstall verification were performed on Windows 11 (x64).
    - Physical Windows 10 22H2 re-verification of `v0.9.2`, Windows 10 LTSC, GPO-locked Active Directory domain endpoints, and ARM64 devices have **not** been physically executed in this build environment and remain explicitly unverified until tested on target hardware.

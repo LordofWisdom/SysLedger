@@ -1,5 +1,8 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using ITDeviceReporting.DataCollection;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
@@ -44,6 +47,7 @@ public partial class SettingsWindow : Window
         TxtOutputLabel.Text = _loc.Get("settings.outputFolder");
         TxtOutputHint.Text = _loc.Get("settings.outputHint");
         BtnBrowse.Content = _loc.Get("settings.browse");
+        BtnOpenCurrentFolder.Content = _loc.Get("settings.openFolder");
         BtnResetDefault.Content = _loc.Get("settings.resetDefault");
 
         TxtAppearanceSection.Text = _loc.Get("settings.appearanceSection");
@@ -69,12 +73,83 @@ public partial class SettingsWindow : Window
         BtnClose.Content = _loc.Get("settings.close");
 
         TxtFolder.Text = currentOutputDirectory;
+        TxtFolder.ToolTip = currentOutputDirectory;
         CmbLanguage.SelectedIndex = _loc.LanguageCode == JsonLocalizer.EnglishCode ? 1 : 0;
         CmbTheme.SelectedIndex = currentTheme == AppTheme.Dark ? 1 : 0;
         ChkIncludeDocx.IsChecked = includeDocx;
         ChkIncludeSoftware.IsChecked = includeInstalledSoftware;
         ChkMaskSensitive.IsChecked = maskSensitiveData;
         ChkCheckUpdates.IsChecked = checkUpdatesOnStartup;
+
+        RefreshFolderStatusBadge();
+    }
+
+    private void OnFolderTextChanged(object sender, TextChangedEventArgs e)
+    {
+        TxtFolder.ToolTip = TxtFolder.Text;
+        PanelFolderFeedback.Visibility = Visibility.Collapsed;
+        RefreshFolderStatusBadge();
+    }
+
+    private void RefreshFolderStatusBadge()
+    {
+        string raw = (TxtFolder.Text ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(raw) || raw.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || raw.Contains("..", StringComparison.Ordinal))
+        {
+            SetFolderBadge("BadgeRedBgBrush", "BadgeRedFgBrush", _loc.Get("settings.folderStatus.invalid"));
+            BtnOpenCurrentFolder.IsEnabled = false;
+            return;
+        }
+
+        try
+        {
+            string full = Path.GetFullPath(raw);
+            if (Directory.Exists(full))
+            {
+                SetFolderBadge("BadgeGreenBgBrush", "BadgeGreenFgBrush", _loc.Get("settings.folderStatus.ready"));
+                BtnOpenCurrentFolder.IsEnabled = true;
+            }
+            else
+            {
+                string? root = Path.GetPathRoot(full);
+                if (!string.IsNullOrWhiteSpace(root) && Directory.Exists(root))
+                {
+                    SetFolderBadge("BadgeAmberBgBrush", "BadgeAmberFgBrush", _loc.Get("settings.folderStatus.willCreate"));
+                    BtnOpenCurrentFolder.IsEnabled = false;
+                }
+                else
+                {
+                    SetFolderBadge("BadgeRedBgBrush", "BadgeRedFgBrush", _loc.Get("settings.folderStatus.invalid"));
+                    BtnOpenCurrentFolder.IsEnabled = false;
+                }
+            }
+        }
+        catch
+        {
+            SetFolderBadge("BadgeRedBgBrush", "BadgeRedFgBrush", _loc.Get("settings.folderStatus.invalid"));
+            BtnOpenCurrentFolder.IsEnabled = false;
+        }
+    }
+
+    private void SetFolderBadge(string bgKey, string fgKey, string text)
+    {
+        if (TryFindResource(bgKey) is Brush bg) BadgeFolderStatus.Background = bg;
+        if (TryFindResource(fgKey) is Brush fg)
+        {
+            DotFolderStatus.Fill = fg;
+            TxtFolderStatus.Foreground = fg;
+        }
+        TxtFolderStatus.Text = text;
+    }
+
+    private void ShowInlineFeedback(string message, bool isError)
+    {
+        string bgKey = isError ? "BadgeRedBgBrush" : "BadgeGreenBgBrush";
+        string fgKey = isError ? "BadgeRedFgBrush" : "BadgeGreenFgBrush";
+        if (TryFindResource(bgKey) is Brush bg) PanelFolderFeedback.Background = bg;
+        if (TryFindResource(fgKey) is Brush fg) TxtFolderFeedback.Foreground = fg;
+        TxtFolderFeedback.Text = message;
+        PanelFolderFeedback.Visibility = Visibility.Visible;
     }
 
     private void OnBrowse(object sender, RoutedEventArgs e)
@@ -82,18 +157,39 @@ public partial class SettingsWindow : Window
         var dialog = new OpenFolderDialog
         {
             Title = _loc.Get("settings.outputFolder"),
-            InitialDirectory = TxtFolder.Text
+            InitialDirectory = Directory.Exists(TxtFolder.Text) ? TxtFolder.Text : ElevationHelper.ResolveDefaultReportsDirectory()
         };
 
         if (dialog.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
         {
             TxtFolder.Text = dialog.FolderName;
+            ShowInlineFeedback(_loc.Get("settings.folderUpdated"), isError: false);
+        }
+    }
+
+    private void OnOpenCurrentFolder(object sender, RoutedEventArgs e)
+    {
+        string path = (TxtFolder.Text ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+        {
+            ShowInlineFeedback(_loc.Get("settings.invalidPath"), isError: true);
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+        }
+        catch
+        {
+            ShowInlineFeedback(_loc.Get("settings.invalidPath"), isError: true);
         }
     }
 
     private void OnResetDefault(object sender, RoutedEventArgs e)
     {
         TxtFolder.Text = ElevationHelper.ResolveDefaultReportsDirectory();
+        ShowInlineFeedback(_loc.Get("settings.folderResetSuccess"), isError: false);
     }
 
     private void OnSave(object sender, RoutedEventArgs e)
@@ -121,7 +217,7 @@ public partial class SettingsWindow : Window
         }
         catch
         {
-            MessageBox.Show(_loc.Get("settings.invalidPath"), _loc.Get("settings.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowInlineFeedback(_loc.Get("settings.invalidPath"), isError: true);
         }
     }
 

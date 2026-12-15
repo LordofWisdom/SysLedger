@@ -62,8 +62,8 @@ jobs:
         with:
           name: SysBrief-win-x64
           path: |
-            dist/IT-Cihaz-Raporlama-Setup-v*.exe
-            dist/IT-Cihaz-Raporlama-Setup-v*.exe.sha256
+            dist/SysBrief-*-Setup-win-x64.exe
+            dist/SysBrief-*-Setup-win-x64.exe.sha256
             dist/SysBrief-*-Portable-win-x64.exe
             dist/SysBrief-*-Portable-win-x64.exe.sha256
             dist/SysBrief-*-Slim-win-x64.zip

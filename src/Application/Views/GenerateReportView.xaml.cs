@@ -49,6 +49,72 @@ public partial class GenerateReportView : UserControl, IDisposable
         _outputDirectory = outputDirectory;
         TxtOutputPath.Text = _outputDirectory;
         TxtOutputPath.ToolTip = _outputDirectory;
+        UpdateArchiveHealthIndicator();
+    }
+
+    private void UpdateArchiveHealthIndicator()
+    {
+        bool ok = !string.IsNullOrWhiteSpace(_outputDirectory) && Directory.Exists(_outputDirectory);
+        string brushKey = ok ? "SuccessBrush" : "WarningBrush";
+        if (TryFindResource(brushKey) is Brush b)
+        {
+            DotArchiveHealth.Fill = b;
+        }
+    }
+
+    private static List<string> ParseBullets(string raw) =>
+        raw.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim().TrimStart('•', '-', ' ').Trim())
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .ToList();
+
+    private void OnViewSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double w = e.NewSize.Width;
+
+        // Responsive mode card columns: 3 wide, 2 medium/half-screen, 1 narrow
+        int cols = w >= 960 ? 3 : (w >= 650 ? 2 : 1);
+        if (GridModeCards.Columns != cols)
+        {
+            GridModeCards.Columns = cols;
+        }
+
+        // Responsive status & archive bar: side-by-side when wide, stacked when narrow
+        bool stackStatus = w < 780;
+        if (stackStatus)
+        {
+            ColStatusLeft.Width = new GridLength(1, GridUnitType.Star);
+            ColStatusDivider.Width = new GridLength(0);
+            ColStatusRight.Width = new GridLength(0);
+            StatusVerticalDivider.Visibility = Visibility.Collapsed;
+            Grid.SetRow(PanelArchiveSummary, 1);
+            Grid.SetColumn(PanelArchiveSummary, 0);
+            PanelArchiveSummary.Margin = new Thickness(0, 10, 0, 0);
+        }
+        else
+        {
+            ColStatusLeft.Width = new GridLength(1, GridUnitType.Star);
+            ColStatusDivider.Width = GridLength.Auto;
+            ColStatusRight.Width = new GridLength(1, GridUnitType.Star);
+            StatusVerticalDivider.Visibility = Visibility.Visible;
+            Grid.SetRow(PanelArchiveSummary, 0);
+            Grid.SetColumn(PanelArchiveSummary, 2);
+            PanelArchiveSummary.Margin = new Thickness(0);
+        }
+    }
+
+    private void OnQuickOpenFolder(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_outputDirectory)) return;
+        try
+        {
+            if (!Directory.Exists(_outputDirectory)) Directory.CreateDirectory(_outputDirectory);
+            Process.Start(new ProcessStartInfo { FileName = _outputDirectory, UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error("AppLifecycle", "Failed to open archive folder.", ex);
+        }
     }
 
     public void ApplyLocalization()
@@ -62,24 +128,26 @@ public partial class GenerateReportView : UserControl, IDisposable
         TxtOutputLabel.Text = _loc.Get("home.outputPathLabel");
         TxtOutputPath.Text = _outputDirectory;
         TxtOutputPath.ToolTip = _outputDirectory;
+        BtnQuickOpenFolder.Content = _loc.Get("settings.openFolder");
         BtnQuickChangeFolder.Content = _loc.Get("home.changeFolder");
+        UpdateArchiveHealthIndicator();
 
         TxtOnePageTitle.Text = _loc.Get("mode.onePage.title");
         TxtOnePageBadge.Text = _loc.Get("mode.onePage.badge");
         TxtOnePageDesc.Text = _loc.Get("mode.onePage.desc");
-        TxtOnePageBullets.Text = _loc.Get("mode.onePage.bullets");
+        ListOnePageFeatures.ItemsSource = ParseBullets(_loc.Get("mode.onePage.bullets"));
         BtnStartOnePage.Content = _loc.Get("mode.onePage.button");
 
         TxtStandardTitle.Text = _loc.Get("mode.standard.title");
         TxtStandardBadge.Text = _loc.Get("mode.standard.badge");
         TxtStandardDesc.Text = _loc.Get("mode.standard.desc");
-        TxtStandardBullets.Text = _loc.Get("mode.standard.bullets");
+        ListStandardFeatures.ItemsSource = ParseBullets(_loc.Get("mode.standard.bullets"));
         BtnStartStandard.Content = _loc.Get("mode.standard.button");
 
         TxtAdvancedTitle.Text = _loc.Get("mode.advanced.title");
         TxtAdvancedBadge.Text = _loc.Get("mode.advanced.badge");
         TxtAdvancedDesc.Text = _loc.Get("mode.advanced.desc");
-        TxtAdvancedBullets.Text = _loc.Get("mode.advanced.bullets");
+        ListAdvancedFeatures.ItemsSource = ParseBullets(_loc.Get("mode.advanced.bullets"));
         BtnStartAdvanced.Content = _loc.Get("mode.advanced.button");
 
         TxtProgressTitle.Text = _loc.Get("progress.title");

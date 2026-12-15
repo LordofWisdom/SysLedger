@@ -2,7 +2,7 @@
 
 ## Design Security Model
 
-**SysBrief** (*IT-Cihaz-Raporlama / Windows IT Device Reporting*) is engineered as a local, read-only Windows diagnostics and reporting tool.
+**SysBrief** is engineered as a local, read-only Windows diagnostics and reporting tool.
 
 ### Implemented Controls
 
@@ -18,7 +18,7 @@
    - `PdfReportGenerator` renders A4 PDFs directly in-process via MIT-licensed `PDFsharp 6.2.4` and local TrueType system fonts — zero external browser execution, zero temporary browser profiles, and zero `--no-sandbox` exposure.
 4. **Least-Privilege Startup & Installer**
    - Application manifest requests `asInvoker` (no UAC elevation at startup).
-   - `IT-Cihaz-Raporlama-Setup-v0.9.2.exe` uses `PrivilegesRequired=lowest` with `PrivilegesRequiredOverridesAllowed=dialog`, preserving `%LocalAppData%\ITDeviceReporting` and user report archives across upgrades and uninstallation.
+   - `SysBrief-v0.9.2-Setup-win-x64.exe` uses `PrivilegesRequired=lowest` with `PrivilegesRequiredOverridesAllowed=dialog`, preserving `%LocalAppData%\ITDeviceReporting` and user report archives across upgrades and uninstallation.
    - Optional UAC relaunch uses strictly whitelisted arguments via `CommandLineGuard`.
 5. **Path Traversal, Symlink/Junction, Protected Binary & Archive Concurrency Protection**
    - `PathSecurity` validates output directories, blocks path traversal (`..`), rejects reserved Windows device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`), verifies write access, and performs atomic temporary-file moves.
@@ -36,7 +36,7 @@
 
 ### Known Remaining Risks
 
-- Distributed binaries (`IT-Cihaz-Raporlama-Setup-v0.9.2.exe` and `SysBrief-v0.9.2-Portable-win-x64.exe`) are not currently Authenticode code-signed; verify binary integrity against `SHA256SUMS.txt` published with each GitHub Release.
+- Distributed binaries (`SysBrief-v0.9.2-Setup-win-x64.exe` and `SysBrief-v0.9.2-Portable-win-x64.exe`) are not currently Authenticode code-signed; verify binary integrity against `SHA256SUMS.txt` published with each GitHub Release.
 - Crash dump files are reported by metadata only; deep kernel stack trace analysis requires local WinDbg symbols.
 
 ### Reporting a Vulnerability

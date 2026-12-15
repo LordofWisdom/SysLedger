@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Reproducible Release build, test, security audit, and distribution packaging script
-    for SysBrief (IT-Cihaz-Raporlama).
+    for SysBrief.
 
 .DESCRIPTION
     Builds the solution in Release mode (-warnaserror), executes all xUnit tests,
@@ -9,7 +9,7 @@
       1. dist/win-x64/SysBrief.exe                         - Self-contained single-file portable EXE + SHA-256
       2. dist/SysBrief-v<ver>-Portable-win-x64.exe         - Release-named portable EXE + SHA-256
       3. dist/SysBrief-v<ver>-Slim-win-x64.zip             - Compact framework-dependent archive + SHA-256
-      4. dist/IT-Cihaz-Raporlama-Setup-v<ver>.exe          - Inno Setup 6 installer (when ISCC.exe is installed)
+      4. dist/SysBrief-v<ver>-Setup-win-x64.exe            - Inno Setup 6 installer (when ISCC.exe is installed)
       5. dist/SHA256SUMS.txt                               - Unified SHA-256 checksum manifest
 
 .EXAMPLE
@@ -146,7 +146,7 @@ try {
             & $iscc "/DMyAppVersion=$ReleaseVersion" "/O$setupStage" $issPath
             if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed with exit code $LASTEXITCODE" }
 
-            $setupName = "IT-Cihaz-Raporlama-Setup-v$ReleaseVersion.exe"
+            $setupName = "SysBrief-v$ReleaseVersion-Setup-win-x64.exe"
             $setupStageFile = Join-Path $setupStage $setupName
             $setupPath = Join-Path $distRoot $setupName
             if (-not (Test-Path -LiteralPath $setupStageFile)) {

@@ -1,4 +1,4 @@
-# Release Notes — IT-Cihaz-Raporlama / SysBrief v0.9.2
+# Release Notes — SysBrief v0.9.2
 
 **Release Date:** 2026-12-15  
 **Author:** Mustafa Gültekin  
@@ -16,12 +16,13 @@
   - Clear 4-state health category (`Good` / `Needs Attention` / `Critical` / `Insufficient Data`) paired with the 0–100 score and impact factors.
 - **Windows 10 Installed Applications Fix:**
   - Enabled installed software scanning by default on fresh installs, expanded registry scanning to all 4 Uninstall views (`HKLM` 64/32-bit + `HKCU` 64/32-bit), added `QuietDisplayName` / `VersionMajor.VersionMinor` fallbacks, and added the **Architecture** column across HTML, PDF, CSV, and DOCX outputs.
-- **Report Center Bulk Selection & Deletion (`Raporlarım`):**
-  - Added per-report checkboxes, Select All / Clear Selection, selected count badge, atomic multi-report deletion, and safe confirmation prompts (`DefaultResult = No`).
-- **Redesigned Settings Window:**
-  - Modern resizable card-based layout with aligned Appearance & Language controls, Fluent toggle switches, and clear section hierarchy in Light & Dark modes.
+- **Responsive UI/UX Redesign (Generate Report, Report Center & Settings):**
+  - Rebuilt **Generate Report** cards with high-contrast WCAG AA+ typography, colored top accents, vector-checkmark feature lists, and responsive 3/2/1-column layout.
+  - Redesigned **Report Center** cards with left selection accent strips, mode pills, individual format chips (`PDF`, `HTML`, `JSON`, `CSV`, `DOCX`), bulk multi-select deletion with safe confirmation (`DefaultResult = No`), wrapping action buttons, and adaptive side-by-side / stacked split for half-screen windows.
+  - Made the **MainWindow** top header fully responsive (`MinWidth = 640px`) with zero overlap across full-screen, half-screen, compact windows, and 100%/125%/150% Windows DPI scaling.
+  - Rebuilt **Settings** with aligned Appearance & Language controls, Fluent toggle switches, and a redesigned **Central Reports Archive Folder** card featuring a DPI-safe path input, live accessibility status pill, **Open Folder** button, and inline feedback.
 - **Secure Single-Shot Startup Version Check:**
   - Optional single HTTPS check against GitHub Releases on startup (zero telemetry, 5-second timeout, disabled in `--silent` CLI). Directs users to the official GitHub Release page rather than auto-executing unsigned downloads.
-- **Windows Setup Installer (`IT-Cihaz-Raporlama-Setup-v0.9.2.exe`):**
-  - Inno Setup 6 installer with Turkish/English wizard, selectable install directory, Start Menu & optional Desktop shortcuts, least-privilege default, and zero user data loss on upgrade/uninstall, accompanied by `SHA256SUMS.txt`.
+- **Windows Setup Installer (`SysBrief-v0.9.2-Setup-win-x64.exe`):**
+  - Unified `SysBrief` branding across installer, Start Menu & Desktop shortcuts, Add/Remove Programs, and release packages (`SysBrief-v0.9.2-Setup-win-x64.exe`, `SysBrief-v0.9.2-Portable-win-x64.exe`, `SysBrief-v0.9.2-Slim-win-x64.zip`, `SHA256SUMS.txt`).
 - **Quality & Security:** **102 / 102** automated xUnit tests passing, `-warnaserror` clean build, and **0 NuGet vulnerabilities**.
