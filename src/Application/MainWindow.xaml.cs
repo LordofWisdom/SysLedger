@@ -13,12 +13,17 @@ public partial class MainWindow : Window, IDisposable
     private static readonly Geometry MoonIcon = Geometry.Parse("M12,3a9,9 0 1,0 9,9a7,7 0 0,1 -9,-9Z");
     private static readonly Geometry SunIcon = Geometry.Parse("M12,7a5,5 0 1,0 5,5A5,5 0 0,0 12,7ZM12,1V4M12,20V23M4.22,4.22L6.34,6.34M17.66,17.66L19.78,19.78M1,12H4M20,12H23M4.22,19.78L6.34,17.66M17.66,6.34L19.78,4.22");
 
+    private const string CurrentAppVersion = "0.9.2";
+
     private readonly ILocalizer _loc;
     private readonly UserPreferences _prefs;
+    private readonly UpdateCheckService _updateChecker = new();
+    private readonly CancellationTokenSource _updateCts = new();
     private readonly ReportMode? _autoRunMode;
     private readonly bool? _cliIncludeSoftware;
     private readonly bool? _cliIncludeDocx;
     private readonly bool? _cliMaskSensitive;
+    private UpdateCheckResult? _availableUpdate;
     private string _outputDirectory;
     private bool _isReportCenterActive;
 
@@ -59,7 +64,11 @@ public partial class MainWindow : Window, IDisposable
 
         ThemeManager.ThemeChanged += OnThemeChanged;
 
-        Closing += (_, _) => GenerateView.CancelIfRunning();
+        Closing += (_, _) =>
+        {
+            _updateCts.Cancel();
+            GenerateView.CancelIfRunning();
+        };
         Closed += (_, _) =>
         {
             ThemeManager.ThemeChanged -= OnThemeChanged;
@@ -68,6 +77,11 @@ public partial class MainWindow : Window, IDisposable
 
         Loaded += async (_, _) =>
         {
+            if (_prefs.CheckUpdatesOnStartup)
+            {
+                _ = CheckForUpdatesOnceAsync();
+            }
+
             if (_autoRunMode.HasValue)
             {
                 await GenerateView.ExecuteReportAsync(_autoRunMode.Value, skipUacPrompt: true, _cliIncludeSoftware, _cliIncludeDocx, _cliMaskSensitive);
@@ -77,9 +91,44 @@ public partial class MainWindow : Window, IDisposable
 
     public void Dispose()
     {
+        _updateCts.Cancel();
+        _updateCts.Dispose();
         GenerateView.Dispose();
         ReportCenterViewControl.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private async Task CheckForUpdatesOnceAsync()
+    {
+        try
+        {
+            UpdateCheckResult result = await _updateChecker.CheckOnceAsync(CurrentAppVersion, _updateCts.Token).ConfigureAwait(false);
+            if (!result.Succeeded || !result.IsUpdateAvailable) return;
+
+            _availableUpdate = result;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                TxtUpdateBanner.Text = _loc.Format("update.bannerText", result.LatestVersion);
+                BtnUpdateDetails.Content = _loc.Get("update.viewDetails");
+                UpdateBanner.Visibility = Visibility.Visible;
+            });
+        }
+        catch
+        {
+            // Never disrupt normal offline operation
+        }
+    }
+
+    private void OnOpenUpdateDialog(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate is null) return;
+        var dlg = new UpdateDialog(_loc, _availableUpdate) { Owner = this };
+        dlg.ShowDialog();
+    }
+
+    private void OnDismissUpdateBanner(object sender, RoutedEventArgs e)
+    {
+        UpdateBanner.Visibility = Visibility.Collapsed;
     }
 
     private void OnRunningStateChanged(bool running)
@@ -104,9 +153,15 @@ public partial class MainWindow : Window, IDisposable
     {
         Title = _loc.Get("app.fullTitle");
         TxtAppTitle.Text = _loc.Get("app.name");
-        TxtVersion.Text = "v0.9.1";
+        TxtVersion.Text = $"v{CurrentAppVersion}";
         TxtDevBadge.Text = _loc.Get("devStatus.badge");
         TxtSubtitle.Text = _loc.Get("app.subtitle");
+
+        if (_availableUpdate is not null)
+        {
+            TxtUpdateBanner.Text = _loc.Format("update.bannerText", _availableUpdate.LatestVersion);
+            BtnUpdateDetails.Content = _loc.Get("update.viewDetails");
+        }
 
         UpdateThemeToggleButton();
         BtnToggleLang.Content = _loc.LanguageCode == JsonLocalizer.TurkishCode ? "EN" : "TR";
@@ -176,7 +231,7 @@ public partial class MainWindow : Window, IDisposable
     private void OnOpenSettings(object sender, RoutedEventArgs e)
     {
         if (GenerateView.IsRunning) return;
-        var win = new SettingsWindow(_loc, _outputDirectory, ThemeManager.CurrentTheme, _prefs.IncludeDocx, _prefs.IncludeInstalledSoftware, _prefs.MaskSensitiveData)
+        var win = new SettingsWindow(_loc, _outputDirectory, ThemeManager.CurrentTheme, _prefs.IncludeDocx, _prefs.IncludeInstalledSoftware, _prefs.MaskSensitiveData, _prefs.CheckUpdatesOnStartup)
         {
             Owner = this
         };
@@ -189,6 +244,7 @@ public partial class MainWindow : Window, IDisposable
             _prefs.IncludeDocx = win.IncludeDocx;
             _prefs.IncludeInstalledSoftware = win.IncludeInstalledSoftware;
             _prefs.MaskSensitiveData = win.MaskSensitiveData;
+            _prefs.CheckUpdatesOnStartup = win.CheckUpdatesOnStartup;
             _prefs.Save();
 
             if (win.SelectedTheme != ThemeManager.CurrentTheme)

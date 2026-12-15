@@ -1,4 +1,4 @@
-# Release Notes — SysBrief v0.9.1 (Public Preview)
+# Release Notes — IT-Cihaz-Raporlama / SysBrief v0.9.2
 
 **Release Date:** 2026-12-15  
 **Author:** Mustafa Gültekin  
@@ -6,14 +6,22 @@
 
 ## Highlights
 
-- **6 Windows 10 Compatibility & Accuracy Fixes:**
-  1. **Standard Mode SMART Column:** Omitted the SMART column in Standard mode (where SMART telemetry is not queried) so healthy drives are never shown as `Unverified (Unavailable)`.
-  2. **Disk Manufacturer Accuracy:** Filtered generic storage bus/interface labels (`NVMe`, `SCSI`, `ATA`, `SATA`, `IDE`, `RAID`, `USB`) and expanded source-generated model-prefix inference so NVMe and prefix-coded drives resolve cleanly to their verified vendor names.
-  3. **One-Page Multi-Volume & System Disk Clarity:** Displays up to 6 fixed disk volumes (`+N` if more exist), identifies the OS (`C:`) physical disk via `MSFT_Partition.DiskNumber` (`System Disk SN (C:)`), aggregates multi-disk health summaries, and allows clean 2-line wrapping on top KPI cards.
-  4. **PDF Pagination & Narrow Cell Polish:** Replaced empty network `<code></code>` boxes with `—`, eliminated mid-word and single-digit wrapping in serials/MACs/gateways/findings chips, and grouped zero-warning notices with the footer (`closing-block`) to prevent almost-empty trailing PDF pages.
-  5. **Custom-Built Desktop vs OEM Classification:** Accurately classifies retail desktop motherboard configurations without an OEM system serial as `Custom-Built PC` while preserving serialized OEM laptops and workstations as `OEM System`.
-  6. **Quick Interactive Home Screen Option Toggles:** Always-visible pill toggles (**Installed Apps**, **Mask Sensitive Data**, **Include DOCX**) directly on the Home screen, synced with Settings.
-- **Redesigned Installed Applications Report (HTML, PDF, CSV & DOCX):**
-  - Explicit 64-bit / 32-bit HKLM + HKCU scanning, smart duplicate merging, exact `^KB\d{6,8}$` hotfix filtering, and ISO-8601 `InstallDate` normalization.
-  - Executive summary strip (Total Apps, Unique Publishers, With Version), top publisher chips, offline inline search + System/User scope filters, clean zebra-striped table layout for large software inventories, and full CSV + DOCX export parity.
-- **98/98 Automated Tests Passing:** Clean `-warnaserror` Release build and 0 NuGet vulnerabilities.
+- **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT):**
+  - Completely removed Microsoft Edge / Google Chrome dependency from PDF generation.
+  - Generates crisp A4 PDFs (both strict 1-page executive summaries and multi-page technical reports) natively in-process with embedded Unicode Turkish font support, repeating table headers, and `Page X / Y` footers — even on Edge-less, GPO-restricted, or offline systems.
+- **30-Day System Diagnostics, BSOD/Minidump, Windows Update & Pending Reboot:**
+  - Fast XPath `EventLogReader` analysis over the last 30 days covering Critical events, unexpected shutdowns (`Kernel-Power 41` / `EventLog 6008`), BSOD (`BugCheck 1001`), Disk/NTFS errors, WHEA hardware errors, Windows service crashes (`7031`/`7034`/`7023`), and display driver resets.
+  - Local read-only inspection of `C:\Windows\Minidump` and `C:\Windows\MEMORY.DMP` metadata (never transmitted externally).
+  - Offline Windows Update status (`Win32_QuickFixEngineering` + registry detect/install delta + offline WUA cache) and detailed Pending Reboot indicators (`CBS`, `Windows Update`, `UpdateExeVolatile`, `PendingFileRenameOperations`).
+  - Clear 4-state health category (`Good` / `Needs Attention` / `Critical` / `Insufficient Data`) paired with the 0–100 score and impact factors.
+- **Windows 10 Installed Applications Fix:**
+  - Enabled installed software scanning by default on fresh installs, expanded registry scanning to all 4 Uninstall views (`HKLM` 64/32-bit + `HKCU` 64/32-bit), added `QuietDisplayName` / `VersionMajor.VersionMinor` fallbacks, and added the **Architecture** column across HTML, PDF, CSV, and DOCX outputs.
+- **Report Center Bulk Selection & Deletion (`Raporlarım`):**
+  - Added per-report checkboxes, Select All / Clear Selection, selected count badge, atomic multi-report deletion, and safe confirmation prompts (`DefaultResult = No`).
+- **Redesigned Settings Window:**
+  - Modern resizable card-based layout with aligned Appearance & Language controls, Fluent toggle switches, and clear section hierarchy in Light & Dark modes.
+- **Secure Single-Shot Startup Version Check:**
+  - Optional single HTTPS check against GitHub Releases on startup (zero telemetry, 5-second timeout, disabled in `--silent` CLI). Directs users to the official GitHub Release page rather than auto-executing unsigned downloads.
+- **Windows Setup Installer (`IT-Cihaz-Raporlama-Setup-v0.9.2.exe`):**
+  - Inno Setup 6 installer with Turkish/English wizard, selectable install directory, Start Menu & optional Desktop shortcuts, least-privilege default, and zero user data loss on upgrade/uninstall, accompanied by `SHA256SUMS.txt`.
+- **Quality & Security:** **102 / 102** automated xUnit tests passing, `-warnaserror` clean build, and **0 NuGet vulnerabilities**.

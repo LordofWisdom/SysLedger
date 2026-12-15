@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Version:</strong> 0.9.1 (Public Preview) &nbsp;|&nbsp;
+  <strong>Version:</strong> 0.9.2 (Public Preview) &nbsp;|&nbsp;
   <strong>Status:</strong> Active Development &nbsp;|&nbsp;
   <strong>Platform:</strong> Windows 10 / 11 (x64) &nbsp;|&nbsp;
   <strong>Runtime:</strong> .NET 10 LTS (WPF) &nbsp;|&nbsp;
@@ -28,7 +28,7 @@
 
 **SysBrief** (*Windows IT Device Reporting*) is a local, read-only Windows desktop utility written in C# and WPF (.NET 10 LTS). It collects hardware, operating system, network, peripheral, security posture, and health telemetry directly from native Windows interfaces (WMI/CIM, Win32 `CfgMgr32`/`User32`/Shell APIs, Registry, and Windows Event Logs) and writes structured reports in **PDF, HTML, JSON, CSV**, and optional **DOCX** formats.
 
-SysBrief runs completely offline with zero external network calls and zero telemetry. Every screen, message, and generated report supports both **Turkish (`tr-TR`)** and **English (`en-US`)**.
+SysBrief operates strictly read-only and offline during normal reporting, with **browser-independent native A4 PDF generation** (`PDFsharp 6.2.4`, MIT). An optional single-shot startup version check performs at most one telemetry-free HTTPS request to GitHub Releases. Every screen, message, and generated report supports both **Turkish (`tr-TR`)** and **English (`en-US`)**.
 
 ## 2. Project Goals
 
@@ -42,11 +42,17 @@ SysBrief runs completely offline with zero external network calls and zero telem
 - **Three Reporting Modes**
   - **One-Page Summary Report:** Compact single-page A4 PDF + HTML + JSON + CSV executive summary with a technician physical inspection sign-off line.
   - **Standard Reporting:** Core hardware, OS, licensing, storage, network, and security inventory exported to PDF, HTML, JSON, CSV (and optional DOCX).
-  - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (EDID monitors, power/docking, keyboards, mice, touchpads, USB devices), health telemetry (SMART, Event Log errors, services, battery wear, GPU temperatures), deterministic 0–100 device health score with an independent **Data Coverage (%)** metric, severity-ranked findings, and optional installed software summary.
-- **Built-in Report Center (`Raporlarım`) & Two-Report Diff**
+  - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (EDID monitors, power/docking, keyboards, mice, touchpads, USB devices), 30-day system diagnostics (XPath Event Log analysis for Critical/Error/Kernel-Power/BSOD/Storage/NTFS/WHEA/Service crashes, local `Minidump` & `MEMORY.DMP` metadata inspection, offline Windows Update & KB status, detailed Pending Reboot indicators), deterministic 0–100 health score + 4-state status category (`Good` / `Needs Attention` / `Critical` / `Insufficient Data`) with independent **Data Coverage (%)**, severity-ranked findings, and installed software inventory.
+- **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT)**
+  - Generates print-ready single-page and multi-page A4 PDFs directly in-process with embedded Unicode Turkish font support — zero Microsoft Edge, Google Chrome, WebView2, or internet dependency (works on Windows 10, Windows 10 LTSC, GPO-locked endpoints, and Windows 11).
+- **Built-in Report Center (`Raporlarım`), Bulk Deletion & Two-Report Diff**
   - Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) persisted across restarts.
-  - Embedded PDF and HTML preview powered by WebView2 (with elevation-isolated profiles, loading indicator, zoom controls, search, rename, export, folder reveal, and confirmed delete).
+  - Multi-select checkboxes, **Select All / Clear Selection**, selected count badge, and atomic batch deletion with extra safeguards against accidental archive wipes (`DefaultResult = No`).
+  - Embedded PDF and HTML preview powered by WebView2 (with elevation-isolated profiles, zoom controls, search, rename, export, folder reveal, and confirmed single/bulk delete).
   - **Two-Report Comparison (Diff):** Compare any two JSON-enabled archived reports side-by-side to track RAM, disk space, battery wear, BIOS/OS, security posture, health score, findings, and installed software changes over time.
+- **Redesigned Settings UI & Secure Startup Version Check**
+  - Resizable, scrollable card-grouped Settings window with aligned Appearance & Language controls, Fluent toggle switches, and a dedicated **Updates & Network Policy** switch.
+  - Optional single-shot HTTPS startup version check against GitHub Releases (zero telemetry, 5-second timeout, disabled in `--silent` CLI) that notifies without auto-executing unsigned binaries.
 - **Headless Silent CLI (`--silent`)**
   - Run unattended fleet scans from GPO, Intune, or SCCM with zero UI windows (`SysBrief.exe --silent --mode Advanced --software --no-docx`).
 - **Light Mode & Dark Mode (with Native Windows Dark Title Bars)**
@@ -54,7 +60,7 @@ SysBrief runs completely offline with zero external network calls and zero telem
 - **Keyboard-Friendly Desktop UX & Quick Option Toggles**
   - Quick shortcuts (`Ctrl+F` search in Report Center, `Ctrl+T` toggle theme, `F5` refresh archive, `Esc` close dialogs), always-visible interactive Home screen toggles (**Installed Apps**, **Mask Sensitive Data**, **Include DOCX**) synced with Settings, and one-click output folder path copying.
 - **Redesigned Installed Software Inventory (HTML, PDF, CSV, DOCX & JSON)**
-  - Explicit 64-bit / 32-bit HKLM + HKCU registry scan with duplicate merging, ISO-8601 install dates, executive summary strip, top publisher chips, offline search + System/User scope filters, and clean print-ready table formatting across 150+ applications.
+  - Enabled by default on fresh installs; explicitly scans all 4 Windows Uninstall views (`HKLM` 64-bit, `HKLM` 32-bit, `HKCU` 64-bit, `HKCU` 32-bit) with duplicate merging, `QuietDisplayName` / `VersionMajor.VersionMinor` fallbacks, architecture (`64-bit` / `32-bit`) detection, ISO-8601 install dates, executive summary strip, top publisher chips, offline search + System/User scope filters, and full export parity across HTML, PDF, CSV, and DOCX.
 - **Bilingual Interface and Outputs (`tr-TR` / `en-US`)**
   - Startup language selection appears once on first launch and remembers your choice thereafter, with instant `TR/EN` switching in the top bar.
 - **Privacy-Safe Masked Sharing (`--mask` / Settings)**
@@ -91,16 +97,16 @@ SysBrief/
 ├── src/
 │   ├── Core/            # Domain models, HealthEvaluator (with Data Coverage), ReportOrchestrator, ReportArchiveService, ReportDiffService
 │   ├── DataCollection/  # Cached WMI/CIM client, Win32 native P/Invoke (CfgMgr32/User32/Shell), EDID, Event Logs, optional Software scan
-│   ├── Reporting/       # Offline HTML, Edge headless PDF, schema-versioned JSON, OpenXML DOCX, RFC-4180 CSV
-│   ├── Security/        # PathSecurity, SafeTextEncoder, CommandLineGuard, ExternalLinkGuard, SafeDiagnosticLogger, SensitiveDataMasker
+│   ├── Reporting/       # Offline HTML, native PDFsharp A4 PDF, schema-versioned JSON, OpenXML DOCX, RFC-4180 CSV
+│   ├── Security/        # PathSecurity, SafeTextEncoder, CommandLineGuard, ExternalLinkGuard, UpdateCheckService, SafeDiagnosticLogger, SensitiveDataMasker
 │   ├── Localization/    # Embedded tr-TR.json & en-US.json resource localizer
-│   └── Application/     # Modular WPF UI (MainWindow, Views/GenerateReportView, Views/ReportCenterView, ReportDiffWindow, Themes, Dialogs)
+│   └── Application/     # Modular WPF UI (MainWindow, Views/GenerateReportView, Views/ReportCenterView, SettingsWindow, UpdateDialog, ReportDiffWindow, Themes)
 ├── assets/
 │   ├── logo/            # SVG source + Light/Dark PNG variants
 │   └── icons/           # Multi-resolution Windows app.ico (16–256px)
-├── build/               # publish.ps1 distribution build script (Portable EXE + Slim Release ZIP)
+├── build/               # publish.ps1 + installer.iss (Inno Setup 6 Setup.exe, Portable EXE, Slim ZIP, SHA256SUMS.txt)
 ├── docs/                # Architecture, Development, Test Report, Screenshots
-└── tests/               # xUnit test suite (98 tests)
+└── tests/               # xUnit test suite (102 tests)
 ```
 
 For deeper module diagrams and data flow details, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -111,7 +117,7 @@ Every report run executes asynchronously with cancellation support and writes ou
 
 | Format | Engine | Notes |
 | --- | --- | --- |
-| **PDF** | `PdfReportGenerator` | Converts the generated offline HTML via local Microsoft Edge (or Chrome) `--headless=new --print-to-pdf`. Preserves exact HTML↔PDF visual parity, embedded Turkish Unicode fonts (`Segoe UI`), and CSS `@page` rules with Chromium's sandbox enabled. |
+| **PDF** | `PdfReportGenerator` | Native, browser-independent in-process A4 PDF generator powered by MIT-licensed `PDFsharp 6.2.4` and local TrueType Unicode fonts (`Segoe UI` / `Arial` / `Consolas`). Zero Edge/Chrome dependency, repeating table headers, orphan-heading protection, `Page X / Y` footers, and strict single-page One-Page Summary output. |
 | **HTML** | `HtmlReportGenerator` | Single-file, fully offline HTML5 document with embedded base64 PNG logo, strict `Content-Security-Policy`, inline CSS, client-side search/sort/severity filters, and print media queries (`break-after: avoid`, `break-inside: avoid`, repeating `thead`). |
 | **JSON** | `JsonReportGenerator` | Schema-versioned (`schemaVersion: 1`) machine-readable snapshot for CMDB ingestion, automation scripts, and built-in two-report diffing. |
 | **DOCX** | `DocxReportGenerator` | Optional pure `System.IO.Compression` OpenXML generator (no Word required). Opt-in via Settings or `--docx` CLI flag. |
@@ -164,14 +170,13 @@ SysBrief includes a runtime **Light Mode** and **Dark Mode** architecture (`src/
 
 ## 9. Security
 
-- **Read-only local execution:** Performs zero registry writes, zero service/configuration changes, and zero outbound network calls.
-- **No UAC required at startup:** Runs as a standard user (`asInvoker`); optional elevation is offered only after the user chooses a report mode, using whitelist-validated CLI arguments (`CommandLineGuard`).
-- **Path, symlink & concurrency safety:** `PathSecurity` blocks path traversal, rejects Windows reserved device names (`CON`, `NUL`, `COM1`, etc.), verifies destination writability, checks NTFS reparse points/symlinks (`HasReparsePointInChain`, `IsPathSafelyInsideRoot`), validates protected OS/Program Files paths before launching external binaries (`msedge.exe`, `chrome.exe`, `nvidia-smi.exe`, `dsregcmd.exe`), and uses atomic writes. `ReportArchiveService` synchronizes `Reports_Index.json` updates across processes via a named `Mutex`.
-- **Sandboxed PDF & strict WebView2 CSP:** Local PDF rendering always keeps Chromium's sandbox enabled (never passes `--no-sandbox`), adds `--do-not-de-elevate --edge-skip-compat-layer-relaunch` for elevated Windows sessions, emits strict HTML `Content-Security-Policy` headers (`default-src 'none'`), and restricts WebView2 preview navigation strictly to the validated local report URI.
-- **Stale temp cleanup & privacy masking:** `SafeTempFile.CleanupStaleTempFiles()` purges stale `%TEMP%` remnants at startup, and optional `--mask` redacts sensitive identifiers before writing shareable outputs.
-- **Output encoding:** `SafeTextEncoder` HTML-encodes all dynamic text (preventing stored XSS in HTML/PDF reports) and neutralizes CSV formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`).
-- **External link whitelist:** `ExternalLinkGuard` permits opening only the author's HTTPS GitHub and LinkedIn URLs from UI link buttons.
-- **Privacy-safe diagnostics:** `SafeDiagnosticLogger` writes rotating local logs under `%LocalAppData%\ITDeviceReporting\Logs` (512 KB cap, max 5 files) without logging serial numbers, MAC addresses, or user file contents.
+- **Read-only local execution & offline reporting:** Performs zero registry writes, zero service/configuration changes, and zero outbound network calls during data collection, PDF rendering, or crash-dump metadata inspection.
+- **Single-shot, zero-telemetry startup version check:** When enabled in Settings (never in `--silent` CLI), performs at most one HTTPS `GET` to the hardcoded GitHub Releases API (`5s` timeout, full TLS validation, no auto-redirects, zero device/user telemetry). Never auto-executes unsigned binaries — directs the user to the official GitHub Release page to verify `SHA256SUMS.txt`.
+- **Browser-independent PDF generation:** Eliminates external browser spawning and temporary browser profiles completely via in-process `PDFsharp 6.2.4` (MIT).
+- **No UAC required at startup:** Runs as a standard user (`asInvoker`); `IT-Cihaz-Raporlama-Setup-v0.9.2.exe` defaults to per-user least-privilege installation while preserving user settings and report archives across upgrades and uninstallation.
+- **Path, symlink & concurrency safety:** `PathSecurity` blocks path traversal, rejects Windows reserved device names (`CON`, `NUL`, `COM1`, etc.), verifies destination writability, checks NTFS reparse points/symlinks (`HasReparsePointInChain`, `IsPathSafelyInsideRoot`), validates protected OS/Program Files paths before launching external binaries (`nvidia-smi.exe`, `dsregcmd.exe`), and uses atomic writes. `ReportArchiveService` synchronizes `Reports_Index.json` updates across processes via a named `Mutex`.
+- **Output encoding & strict CSP:** `SafeTextEncoder` HTML-encodes all dynamic text, emits strict HTML `Content-Security-Policy` headers (`default-src 'none'`), and neutralizes CSV formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`). Optional `--mask` redacts sensitive identifiers before sharing.
+- **External link whitelist & privacy-safe logging:** `ExternalLinkGuard` permits opening only the author's HTTPS GitHub/LinkedIn URLs and official GitHub Release tag URLs. `SafeDiagnosticLogger` writes rotating local logs under `%LocalAppData%\ITDeviceReporting\Logs` (512 KB cap, max 5 files) without serials, MACs, Event Log payloads, or report contents.
 - **Dependency audit:** Verified 0 known NuGet vulnerabilities via `dotnet list package --vulnerable --include-transitive`.
 
 Full details are documented in [SECURITY.md](SECURITY.md).
@@ -180,19 +185,22 @@ Full details are documented in [SECURITY.md](SECURITY.md).
 
 ### System Requirements
 
-- **OS:** Windows 10 (64-bit) or Windows 11 (64-bit)
-- **PDF Export:** Microsoft Edge (preinstalled on Windows 10/11) or Google Chrome
-- **In-App Preview:** Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and modern Windows 10; if absent, reports still generate and open in external viewers)
-- **For Slim Build Only:** .NET 10 Desktop Runtime (`x64`)
+- **OS:** Windows 10 (64-bit, 1809+) or Windows 11 (64-bit)
+- **PDF Export:** Built-in (`PDFsharp 6.2.4` + standard Windows TrueType fonts) — **no Edge, Chrome, or internet required**
+- **In-App Preview (Optional):** Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and modern Windows 10; if absent, reports still generate and open in external viewers)
+- **For Slim ZIP Build Only:** .NET 10 Desktop Runtime (`x64`)
 
 ### Running from GitHub Releases
 
-1. Download **`SysBrief-v0.9.1-Portable-win-x64.exe`** (all-in-one, no runtime needed) or **`SysBrief-v0.9.1-Slim-win-x64.zip`** (compact, requires .NET 10 Desktop Runtime) from [GitHub Releases](https://github.com/LordofWisdom/SysBrief/releases).
-2. Optionally verify integrity against the accompanying `.sha256` file:
+Choose the distribution package that fits your workflow from [GitHub Releases](https://github.com/LordofWisdom/SysBrief/releases):
+
+1. **Windows Installer (Recommended for daily IT use):** Download **`IT-Cihaz-Raporlama-Setup-v0.9.2.exe`** (Turkish/English wizard, selectable install folder, Start Menu & optional Desktop shortcut, clean uninstall preserving your reports and settings).
+2. **Portable Single-File EXE (USB / zero-install):** Download **`SysBrief-v0.9.2-Portable-win-x64.exe`** (self-contained, no .NET runtime required).
+3. **Compact Slim ZIP:** Download **`SysBrief-v0.9.2-Slim-win-x64.zip`** (~1.6 MB; requires .NET 10 Desktop Runtime).
+4. Verify package integrity against **`SHA256SUMS.txt`**:
    ```powershell
-   Get-FileHash .\SysBrief-v0.9.1-Portable-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\IT-Cihaz-Raporlama-Setup-v0.9.2.exe -Algorithm SHA256
    ```
-3. Double-click `SysBrief.exe`. No installation wizard or administrator privileges are required to start.
 
 ## 11. Usage
 
@@ -242,9 +250,10 @@ powershell -ExecutionPolicy Bypass -File build/publish.ps1
 ```
 
 Outputs generated locally under `dist/` (excluded from Git via `.gitignore`):
-- `dist/SysBrief-v0.9.1-Portable-win-x64.exe` (+ `.sha256`) — Self-contained, compressed single-file Windows x64 executable (~63 MB).
-- `dist/SysBrief-v0.9.1-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent release archive (~1.3 MB) for systems with .NET 10 Desktop Runtime.
-- `dist/win-x64/SysBrief.exe` and `dist/framework-dependent/` — Direct local binaries.
+- `dist/IT-Cihaz-Raporlama-Setup-v0.9.2.exe` (+ `.sha256`) — Inno Setup 6 Windows x64 installer (requires Inno Setup 6 `ISCC.exe` to compile).
+- `dist/SysBrief-v0.9.2-Portable-win-x64.exe` (+ `.sha256`) — Self-contained, compressed single-file Windows x64 executable.
+- `dist/SysBrief-v0.9.2-Slim-win-x64.zip` (+ `.sha256`) — Compact framework-dependent release archive for systems with .NET 10 Desktop Runtime.
+- `dist/SHA256SUMS.txt` — Unified SHA-256 checksum manifest for all release assets.
 
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for developer workflow details.
 
@@ -252,19 +261,22 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for developer workflow details.
 
 **Development Status: Active Development** (*Geliştirme Durumu: Aktif Geliştirme Sürecinde*)
 
-`v0.9.1` builds on the initial `v0.9.0` public preview with real-world Windows 10 Pro 22H2 field fixes, a redesigned Installed Applications report across all output formats, and quick interactive Home screen option toggles. Active development continues toward `v1.0.0` (Active Directory domain-joined validation and optional handover form UI).
+`v0.9.2` removes external Edge/Chrome dependencies from PDF generation via MIT-licensed `PDFsharp 6.2.4`, introduces 30-day Event Log / BSOD / Windows Update / Pending Reboot diagnostics, resolves Windows 10 installed software visibility, adds bulk report management and a redesigned Settings UI, implements a telemetry-free startup version check, and ships a native Windows `Setup.exe` installer. Active development continues toward `v1.0.0`.
 
 ## 14. Technologies and Dependencies
 
 | Component | Version / Detail | Purpose |
 | --- | --- | --- |
 | **C# / .NET** | .NET 10 LTS (`net10.0-windows`) | Core application runtime & WPF desktop UI |
+| **PDFsharp** | `6.2.4` (MIT License) | Browser-independent in-process A4 PDF generation with Unicode Turkish fonts |
 | **System.Management** | `11.0.1` | Read-only WMI / CIM hardware, OS, and security queries |
-| **Microsoft.Web.WebView2** | `1.0.4402.50` | Embedded in-app PDF and HTML preview inside Report Center |
+| **System.Diagnostics.EventLog** | `11.0.1` | Fast XPath 30-day Windows Event Log diagnostics |
+| **System.Security.Cryptography.Pkcs** | `11.0.1` | Patched transitive dependency pinned for zero known CVEs |
+| **Microsoft.Web.WebView2** | `1.0.4402.50` | Optional embedded in-app PDF and HTML preview inside Report Center |
 | **Win32 Native P/Invoke** | `CfgMgr32`, `User32`, `Shell32`, `Propsys`, `Dwmapi` | Active-only PnP devices, per-monitor modes, non-admin BitLocker, native dark title bars |
 | **System.IO.Compression** | Built-in (.NET BCL) | Dependency-free OpenXML `.docx` report generation |
-| **Microsoft Edge / Chromium** | Local system binary (headless) | HTML-to-A4 PDF rendering with native Unicode font support |
-| **xUnit** | `2.9.3` (test project only) | Automated unit, security, localization, PDF, diff, and archive tests |
+| **Inno Setup 6** | `6.7.x` (build-time) | Compiles `build/installer.iss` into `IT-Cihaz-Raporlama-Setup-v0.9.2.exe` |
+| **xUnit** | `2.9.3` (test project only) | Automated unit, security, localization, PDF, diff, update, and archive tests |
 
 Third-party license notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -279,10 +291,11 @@ All automated test results and live Windows checks reported in [docs/TEST_REPORT
 
 ## 16. Known Limitations
 
-- **Standard user privilege boundaries:** Without UAC elevation, certain Windows providers (TPM WMI readiness details, low-level SMART reliability counters on some NVMe controllers, and restricted Security Event Logs) are inaccessible; affected fields are reported honestly as `Unverified` or `Administrator privileges required`.
-- **PDF export requires local Edge or Chrome:** On stripped Windows installations without Microsoft Edge or Google Chrome in protected `Program Files` paths, HTML, JSON, DOCX, and CSV reports still generate normally while PDF export is skipped gracefully with an info banner.
-- **Unsigned binary:** Release executables are not Authenticode code-signed yet, so Windows SmartScreen may show an unknown publisher prompt on first run.
-- **Tested OS coverage:** Live validation covers Windows 11 (x64, Standard User & Elevated Administrator) and Windows 10 22H2 (x64). ARM64, AD Domain-joined endpoints, and direct Windows 10 hardware re-verification of `v0.9.1` remain explicitly noted in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+- **Standard user privilege boundaries:** Without UAC elevation, certain Windows providers (TPM WMI readiness details, low-level SMART reliability counters on some NVMe controllers, `C:\Windows\Minidump` if ACL-restricted, and restricted Security Event Logs) are inaccessible; affected fields are reported honestly as `Unverified`, `Undetected`, or `Administrator privileges required`.
+- **Crash dump stack analysis:** Crash dump files are inspected locally for presence, timestamp, 30-day recency, and size only; deep faulting-driver symbol analysis requires local WinDbg (`!analyze -v`).
+- **WebView2 in-app preview:** PDF generation itself needs no browser at all, while the optional Report Center embedded preview pane uses Microsoft Edge WebView2 Runtime (falling back cleanly to external open if absent).
+- **Unsigned binaries:** Release executables and the Setup installer are not yet Authenticode code-signed, so Windows SmartScreen may show an unknown publisher prompt on first run.
+- **Tested OS coverage:** Live validation of `v0.9.2` binaries, native PDF generation, and `Setup.exe` install/uninstall was performed on Windows 11 (x64). Direct physical re-verification on Windows 10 22H2, Windows 10 LTSC, GPO-locked Active Directory endpoints, and ARM64 remains explicitly documented as unverified in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for the complete list.
 

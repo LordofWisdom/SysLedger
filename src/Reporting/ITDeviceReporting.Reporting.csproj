@@ -10,6 +10,10 @@
     <ProjectReference Include="..\Security\ITDeviceReporting.Security.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="..\..\assets\logo\logo-64.png" LogicalName="ITDeviceReporting.Reporting.logo-64.png" />
   </ItemGroup>
 </Project>

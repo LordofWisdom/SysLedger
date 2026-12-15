@@ -146,7 +146,8 @@ public sealed class CsvReportGenerator : IReportGenerator
                 SafeTextEncoder.CsvEscape(loc.Get("software.col.name")),
                 SafeTextEncoder.CsvEscape(loc.Get("software.col.version")),
                 SafeTextEncoder.CsvEscape(loc.Get("software.col.publisher")),
-                SafeTextEncoder.CsvEscape(loc.Get("software.col.installDate"))
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.installDate")),
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.arch"))
             ]));
 
             foreach (InstalledSoftwareInfo app in report.Core.InstalledSoftware)
@@ -155,7 +156,8 @@ public sealed class CsvReportGenerator : IReportGenerator
                     SafeTextEncoder.CsvEscape(app.Name),
                     SafeTextEncoder.CsvEscape(app.Version),
                     SafeTextEncoder.CsvEscape(app.Publisher),
-                    SafeTextEncoder.CsvEscape(app.InstallDate)
+                    SafeTextEncoder.CsvEscape(app.InstallDate),
+                    SafeTextEncoder.CsvEscape(app.Architecture)
                 ]));
             }
         }

@@ -327,7 +327,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
     {
         var byName = new Dictionary<string, InstalledSoftwareInfo>(StringComparer.OrdinalIgnoreCase);
 
-        void ScanRoot(RegistryHive hive, RegistryView view, string subKeyPath, string scope, string arch)
+        void ScanRoot(RegistryHive hive, RegistryView view, string subKeyPath, string scope, string defaultArch)
         {
             try
             {
@@ -345,22 +345,44 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                         object? sysComp = sub.GetValue("SystemComponent");
                         if (sysComp is int sc && sc == 1) continue;
 
+                        string? parentKey = sub.GetValue("ParentKeyName") as string;
                         string? releaseType = sub.GetValue("ReleaseType") as string;
                         if (!string.IsNullOrWhiteSpace(releaseType) &&
                             (releaseType.Contains("Update", StringComparison.OrdinalIgnoreCase) ||
-                             releaseType.Contains("Hotfix", StringComparison.OrdinalIgnoreCase)))
+                             releaseType.Contains("Hotfix", StringComparison.OrdinalIgnoreCase) ||
+                             releaseType.Contains("ServicePack", StringComparison.OrdinalIgnoreCase)))
                         {
                             continue;
                         }
 
-                        string rawName = sub.GetValue("DisplayName") as string ?? string.Empty;
+                        if (!string.IsNullOrWhiteSpace(parentKey) &&
+                            string.IsNullOrWhiteSpace(sub.GetValue("UninstallString") as string))
+                        {
+                            continue;
+                        }
+
+                        string rawName = sub.GetValue("DisplayName") as string
+                            ?? sub.GetValue("QuietDisplayName") as string
+                            ?? string.Empty;
                         string name = MultiSpaceRegex().Replace(rawName.Trim(), " ");
                         if (string.IsNullOrWhiteSpace(name)) continue;
                         if (KbOnlyRegex().IsMatch(name)) continue;
 
                         string version = MultiSpaceRegex().Replace((sub.GetValue("DisplayVersion") as string ?? string.Empty).Trim(), " ");
+                        if (string.IsNullOrWhiteSpace(version))
+                        {
+                            object? majorObj = sub.GetValue("VersionMajor");
+                            object? minorObj = sub.GetValue("VersionMinor");
+                            if (majorObj is int maj && maj > 0)
+                            {
+                                version = minorObj is int min ? $"{maj}.{min}" : maj.ToString(CultureInfo.InvariantCulture);
+                            }
+                        }
+
                         string publisher = MultiSpaceRegex().Replace((sub.GetValue("Publisher") as string ?? string.Empty).Trim(), " ");
                         string formattedDate = HardwareValueValidator.NormalizeInstallDate(sub.GetValue("InstallDate") as string);
+                        bool isMsi = sub.GetValue("WindowsInstaller") is int wi && wi == 1;
+                        string arch = ResolveSoftwareArchitecture(defaultArch, sub);
 
                         var candidate = new InstalledSoftwareInfo
                         {
@@ -369,14 +391,14 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                             Publisher = publisher,
                             InstallDate = formattedDate,
                             Scope = scope,
-                            Architecture = arch
+                            Architecture = arch,
+                            InstallerType = isMsi ? "MSI" : "EXE"
                         };
 
                         // Deduplicate by exact Name+Version, and merge incomplete duplicates sharing the exact same Name
                         string key = string.IsNullOrEmpty(version) ? name : $"{name}|{version}";
                         if (!byName.TryGetValue(key, out InstalledSoftwareInfo? existing))
                         {
-                            // If a versionless entry for the exact same Name already exists and this one has a version, upgrade it in place
                             if (!string.IsNullOrEmpty(version) && byName.TryGetValue(name, out InstalledSoftwareInfo? versionless))
                             {
                                 byName.Remove(name);
@@ -405,12 +427,34 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
         const string uninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
         ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry64, uninstallPath, "System", "64-bit");
         ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry32, uninstallPath, "System", "32-bit");
-        ScanRoot(RegistryHive.CurrentUser, RegistryView.Default, uninstallPath, "User", string.Empty);
+        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry64, uninstallPath, "User", string.Empty);
+        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry32, uninstallPath, "User", "32-bit");
 
         data.InstalledSoftware = byName.Values
             .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(s => s.Version, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    private static string ResolveSoftwareArchitecture(string defaultArch, RegistryKey sub)
+    {
+        if (!string.IsNullOrWhiteSpace(defaultArch)) return defaultArch;
+
+        string locPath = (sub.GetValue("InstallLocation") as string ?? string.Empty) + " " +
+                         (sub.GetValue("UninstallString") as string ?? string.Empty);
+        if (locPath.Contains("Program Files (x86)", StringComparison.OrdinalIgnoreCase) ||
+            locPath.Contains("SysWOW64", StringComparison.OrdinalIgnoreCase))
+        {
+            return "32-bit";
+        }
+
+        if (locPath.Contains("Program Files\\", StringComparison.OrdinalIgnoreCase) ||
+            locPath.Contains("System32", StringComparison.OrdinalIgnoreCase))
+        {
+            return "64-bit";
+        }
+
+        return string.Empty;
     }
 
     private static void MergeSoftwareMetadata(InstalledSoftwareInfo target, InstalledSoftwareInfo incoming)
@@ -423,6 +467,8 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             target.InstallDate = incoming.InstallDate;
         if (string.IsNullOrWhiteSpace(target.Architecture) && !string.IsNullOrWhiteSpace(incoming.Architecture))
             target.Architecture = incoming.Architecture;
+        if (string.IsNullOrWhiteSpace(target.InstallerType) && !string.IsNullOrWhiteSpace(incoming.InstallerType))
+            target.InstallerType = incoming.InstallerType;
     }
 
     [GeneratedRegex(@"^KB\d{6,8}$", RegexOptions.IgnoreCase)]

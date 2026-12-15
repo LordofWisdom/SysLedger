@@ -143,7 +143,28 @@ public sealed class HealthEvaluator
         result.OverallScore = Math.Clamp(overall, 0, 100);
         (result.ScoreBandKey, result.ScoreBandLabel) = ResolveScoreBand(result.OverallScore, loc);
         PopulateDataCoverage(core, telemetry, isAdministrator, loc, result);
+        (result.StatusCategoryKey, result.StatusCategoryLabel) = ResolveStatusCategory(result, totalWeight, loc);
         return result;
+    }
+
+    public static (string Key, string Label) ResolveStatusCategory(HealthAnalysisResult result, int measuredCategoryWeight, ILocalizer loc)
+    {
+        if (measuredCategoryWeight <= 0 || result.DataCoveragePercent < 35)
+        {
+            return ("insufficient", loc.Get("health.status.insufficient"));
+        }
+
+        if (result.CriticalCount > 0 || result.OverallScore < 55)
+        {
+            return ("critical", loc.Get("health.status.critical"));
+        }
+
+        if (result.HighCount > 0 || result.OverallScore < 80)
+        {
+            return ("attention", loc.Get("health.status.attention"));
+        }
+
+        return ("good", loc.Get("health.status.good"));
     }
 
     /// <summary>
@@ -446,6 +467,39 @@ public sealed class HealthEvaluator
             factors.Add(loc.Format("factor.license", core.Security.LicenseText));
             findings.Add(BuildFinding("OS-06", "issue.os.license", loc.Get("component.licensing"),
                 core.Security.LicenseText, loc.LanguageCode == "tr-TR" ? "Etkinleştirildi" : "Licensed", FindingSeverity.Medium, StandardsCatalog.Iso19770, loc));
+        }
+
+        // 30-day BSOD Minidump files (only penalize additionally if Event Log did not already capture the crash)
+        if (tel.CrashDumps.Last30DaysDumpCount > 0 && (tel.KernelPowerOrBugCheckCount ?? 0) == 0)
+        {
+            int dumpPenalty = tel.CrashDumps.Last30DaysDumpCount >= 2 ? 20 : 10;
+            score -= dumpPenalty;
+            factors.Add(loc.Format("factor.crashDumps", tel.CrashDumps.Last30DaysDumpCount, dumpPenalty));
+            findings.Add(BuildFinding("OS-07", "issue.os.crashDumps", loc.Get("component.crashDumps"),
+                $"{tel.CrashDumps.Last30DaysDumpCount}", "0",
+                tel.CrashDumps.Last30DaysDumpCount >= 2 ? FindingSeverity.High : FindingSeverity.Medium,
+                StandardsCatalog.NistCsf, loc));
+        }
+
+        // Repeated Windows Service Crashes (threshold >= 3 avoids penalizing a single isolated transient event)
+        if (tel.ServiceCrashEventCount is >= 3)
+        {
+            score -= 12;
+            factors.Add(loc.Format("factor.serviceCrash", tel.ServiceCrashEventCount.Value));
+            findings.Add(BuildFinding("OS-08", "issue.os.serviceCrash", loc.Get("component.services"),
+                $"{tel.ServiceCrashEventCount}", "< 3", FindingSeverity.Medium, StandardsCatalog.MsBaseline, loc));
+        }
+
+        // Stale Windows Updates (> 90 days since last verified update)
+        DateTimeOffset? lastUpd = tel.WindowsUpdateStatus.LastSuccessfulUpdateDate ?? tel.LastHotFixDate;
+        if (lastUpd.HasValue && (DateTimeOffset.Now - lastUpd.Value).TotalDays > 90)
+        {
+            int daysOld = (int)(DateTimeOffset.Now - lastUpd.Value).TotalDays;
+            score -= 12;
+            factors.Add(loc.Format("factor.staleUpdate", daysOld));
+            findings.Add(BuildFinding("OS-09", "issue.os.staleUpdate", loc.Get("component.windowsUpdate"),
+                lastUpd.Value.ToString("yyyy-MM-dd"), loc.LanguageCode == "tr-TR" ? "<= 90 gün" : "<= 90 days",
+                FindingSeverity.Medium, StandardsCatalog.CisControls, loc));
         }
 
         return Math.Clamp(score, 0, 100);

@@ -100,6 +100,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         AppendNavLink(sb, "hardware", loc.Get("nav.section.hardware"));
         if (adv) AppendNavLink(sb, "peripherals", loc.Get("nav.section.peripherals"));
         if (adv) AppendNavLink(sb, "health", loc.Get("nav.section.health"));
+        if (adv && report.Telemetry is not null) AppendNavLink(sb, "diagnostics", loc.Get("diag.navLabel"));
         AppendNavLink(sb, "security", loc.Get("nav.section.security"));
         AppendNavLink(sb, "network", loc.Get("nav.section.network"));
         if (adv) AppendNavLink(sb, "findings", loc.Get("nav.section.findings"));
@@ -130,10 +131,14 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             AppendPeripheralsSection(sb, report.Peripherals ?? new PeripheralInventoryData(), loc);
         }
 
-        // 6. HEALTH STATUS (Advanced)
+        // 6. HEALTH STATUS & 30-DAY DIAGNOSTICS (Advanced)
         if (adv && report.Health is not null)
         {
             AppendHealthSection(sb, report, loc);
+        }
+        if (adv && report.Telemetry is not null)
+        {
+            AppendDiagnosticsSection(sb, report, loc);
         }
 
         // 7. SECURITY
@@ -538,6 +543,18 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         sb.AppendLine($"        <text x=\"60\" y=\"58\" text-anchor=\"middle\" font-size=\"24\" font-weight=\"700\" fill=\"{color}\">{h.OverallScore}</text>");
         sb.AppendLine($"        <text x=\"60\" y=\"76\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\">{SafeTextEncoder.HtmlEncode(h.ScoreBandLabel)}</text>");
         sb.AppendLine("      </svg>");
+        if (!string.IsNullOrWhiteSpace(h.StatusCategoryLabel))
+        {
+            string catPillCls = h.StatusCategoryKey switch
+            {
+                "good" => "pill-ok",
+                "attention" => "pill-warn",
+                "critical" => "pill-err",
+                _ => "pill-muted"
+            };
+            sb.AppendLine($"      <div style=\"margin-top:8px\"><span class=\"pill {catPillCls}\">{SafeTextEncoder.HtmlEncode(h.StatusCategoryLabel)}</span></div>");
+        }
+        sb.AppendLine($"      <div class=\"muted\" style=\"font-size:11px;margin-top:6px\">{SafeTextEncoder.HtmlEncode(loc.Get("health.dataCoverage"))}: {SafeTextEncoder.HtmlEncode(h.DataCoverageSummary)}</div>");
         sb.AppendLine("    </div>");
 
         // Category Bars Card
@@ -572,6 +589,143 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine("    </ul>");
         }
         sb.AppendLine("  </div>");
+        sb.AppendLine("</section>");
+    }
+
+    private static void AppendDiagnosticsSection(StringBuilder sb, FullDeviceReport report, ILocalizer loc)
+    {
+        HealthTelemetryData t = report.Telemetry!;
+        CrashDumpSummary cd = t.CrashDumps;
+        WindowsUpdateStatusInfo wu = t.WindowsUpdateStatus;
+        PendingRebootDetail pr = t.PendingRebootInfo;
+
+        string FmtCount(int? v) => v.HasValue ? v.Value.ToString(CultureInfo.InvariantCulture) : loc.Get("diag.undetected");
+
+        sb.AppendLine("<section id=\"diagnostics\" class=\"section\">");
+        sb.AppendLine($"  <h2 class=\"section-title\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.sectionTitle"))}</h2>");
+
+        // 4 KPI Cards for 30-day diagnostics
+        sb.AppendLine("  <div class=\"kpi-grid\" style=\"margin-bottom:14px\">");
+        sb.AppendLine($"    <div class=\"kpi-card\"><div class=\"kpi-label\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.kpi.critical"))}</div><div class=\"kpi-value\">{SafeTextEncoder.HtmlEncode(FmtCount(t.CriticalEventCount30d))}</div><div class=\"kpi-sub\">{SafeTextEncoder.HtmlEncode(loc.Format("diag.windowDays", t.EventLogWindowDays))}</div></div>");
+        sb.AppendLine($"    <div class=\"kpi-card\"><div class=\"kpi-label\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.kpi.shutdowns"))}</div><div class=\"kpi-value\">{SafeTextEncoder.HtmlEncode(FmtCount(t.KernelPowerOrBugCheckCount))}</div><div class=\"kpi-sub\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.bsodEvents"))}: {SafeTextEncoder.HtmlEncode(FmtCount(t.BsodEventCount))}</div></div>");
+        sb.AppendLine($"    <div class=\"kpi-card\"><div class=\"kpi-label\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.kpi.storage"))}</div><div class=\"kpi-value\">{SafeTextEncoder.HtmlEncode(FmtCount(t.DiskErrorEventCount))}</div><div class=\"kpi-sub\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.wheaEvents"))}: {SafeTextEncoder.HtmlEncode(FmtCount(t.WheaErrorEventCount))}</div></div>");
+        sb.AppendLine($"    <div class=\"kpi-card\"><div class=\"kpi-label\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.kpi.services"))}</div><div class=\"kpi-value\">{SafeTextEncoder.HtmlEncode(FmtCount(t.ServiceCrashEventCount))}</div><div class=\"kpi-sub\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.displayResets"))}: {SafeTextEncoder.HtmlEncode(FmtCount(t.DisplayDriverResetCount))}</div></div>");
+        sb.AppendLine("  </div>");
+
+        // BSOD/Minidump, Windows Update & Pending Reboot KV summary
+        string dumpSummary = !cd.MinidumpFolderAccessible
+            ? loc.Get("diag.dumpAccessDenied")
+            : (cd.TotalDumpCount == 0 && !cd.HasMemoryDmp
+                ? loc.Get("diag.dumpNone")
+                : loc.Format("diag.dumpCountSummary", cd.TotalDumpCount, cd.Last30DaysDumpCount)
+                  + (cd.LatestDumpTime.HasValue ? $" · {loc.Get("diag.latest")}: {cd.LatestDumpTime.Value.ToLocalTime():yyyy-MM-dd HH:mm}" : string.Empty)
+                  + (cd.HasMemoryDmp ? $" · MEMORY.DMP ({cd.MemoryDmpSizeMb:0.#} MB)" : string.Empty));
+
+        string pendingUpdText = wu.PendingUpdatesReliability == DataReliability.Verified && wu.PendingUpdateCount.HasValue
+            ? (wu.PendingUpdateCount.Value == 0 ? loc.Get("diag.wuNonePending") : loc.Format("diag.wuPendingCount", wu.PendingUpdateCount.Value))
+            : loc.Get("diag.undetected");
+
+        string wuLastText = wu.LastSuccessfulUpdateDate.HasValue
+            ? $"{wu.LastSuccessfulUpdateDate.Value.ToLocalTime():yyyy-MM-dd}" + (string.IsNullOrWhiteSpace(wu.LastSuccessfulUpdateTitle) ? string.Empty : $" ({wu.LastSuccessfulUpdateTitle})")
+            : (string.IsNullOrWhiteSpace(t.WindowsUpdateSummaryText) ? loc.Get("diag.undetected") : t.WindowsUpdateSummaryText);
+
+        string wuDeltaText = wu.DaysBetweenCheckAndInstall.HasValue
+            ? loc.Format("diag.wuCheckInstallDelta", wu.DaysBetweenCheckAndInstall.Value)
+            : loc.Get("diag.undetected");
+
+        string rebootText = pr.IsRebootPending
+            ? $"{loc.Get("common.yes")} ({string.Join(", ", pr.Reasons)})"
+            : loc.Get("common.no");
+        if (pr.PendingFileRenameCount > 0)
+        {
+            rebootText += $" · PendingFileRenameOperations: {pr.PendingFileRenameCount}";
+        }
+
+        AppendKvTable(sb,
+        [
+            (loc.Get("diag.bsodMinidump"), dumpSummary),
+            (loc.Get("diag.wuLastSuccess"), wuLastText),
+            (loc.Get("diag.wuCurrentBuild"), string.IsNullOrWhiteSpace(report.Core.OsBuildNumber) ? loc.Get("diag.undetected") : report.Core.OsBuildNumber),
+            (loc.Get("diag.wuInstalledKbCount"), wu.TotalInstalledKbCount > 0 ? wu.TotalInstalledKbCount.ToString(CultureInfo.InvariantCulture) : loc.Get("diag.undetected")),
+            (loc.Get("diag.wuPending"), pendingUpdText),
+            (loc.Get("diag.wuCheckDelta"), wuDeltaText),
+            (loc.Get("diag.pendingRebootDetail"), rebootText)
+        ], loc);
+
+        if (!string.IsNullOrWhiteSpace(cd.Note))
+        {
+            sb.AppendLine($"  <p class=\"muted\" style=\"font-size:12px;margin-top:8px\">{SafeTextEncoder.HtmlEncode(cd.Note)}</p>");
+        }
+
+        // Dump files table
+        if (cd.DumpFiles.Count > 0)
+        {
+            sb.AppendLine($"  <h3 class=\"sub-title\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.dumpTableTitle"))}</h3>");
+            sb.AppendLine("  <div class=\"table-wrap\"><table class=\"data-table\"><thead><tr>");
+            foreach (string h in new[] { loc.Get("diag.dump.col.file"), loc.Get("diag.dump.col.type"), loc.Get("diag.dump.col.date"), loc.Get("diag.dump.col.size"), loc.Get("diag.dump.col.last30"), loc.Get("diag.dump.col.status") })
+                sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(h)}</th>");
+            sb.AppendLine("  </tr></thead><tbody>");
+            foreach (CrashDumpFileInfo d in cd.DumpFiles)
+            {
+                sb.AppendLine("  <tr>");
+                sb.AppendLine($"    <td><code class=\"code-nowrap\">{SafeTextEncoder.HtmlEncode(d.FileName)}</code></td>");
+                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(d.Kind)}</td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{d.Timestamp.ToLocalTime():yyyy-MM-dd HH:mm}</td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{d.SizeMb:0.##} MB</td>");
+                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(d.WithinLast30Days ? loc.Get("common.yes") : loc.Get("common.no"))}</td>");
+                sb.AppendLine($"    <td class=\"muted\">{SafeTextEncoder.HtmlEncode(d.AnalysisNote)}</td>");
+                sb.AppendLine("  </tr>");
+            }
+            sb.AppendLine("  </tbody></table></div>");
+        }
+
+        // Recent Installed KBs
+        if (wu.RecentInstalledUpdates.Count > 0)
+        {
+            sb.AppendLine($"  <h3 class=\"sub-title\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.kbTableTitle"))}</h3>");
+            sb.AppendLine("  <div class=\"table-wrap\"><table class=\"data-table\"><thead><tr>");
+            sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(loc.Get("diag.kb.col.id"))}</th>");
+            sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(loc.Get("diag.kb.col.desc"))}</th>");
+            sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(loc.Get("diag.kb.col.date"))}</th>");
+            sb.AppendLine("  </tr></thead><tbody>");
+            foreach (InstalledUpdateInfo kb in wu.RecentInstalledUpdates.Take(10))
+            {
+                sb.AppendLine("  <tr>");
+                sb.AppendLine($"    <td><code class=\"code-nowrap\">{SafeTextEncoder.HtmlEncode(kb.HotFixId)}</code></td>");
+                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(kb.Description) ? "—" : kb.Description)}</td>");
+                sb.AppendLine($"    <td class=\"nowrap\">{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(kb.InstalledOn) ? "—" : kb.InstalledOn)}</td>");
+                sb.AppendLine("  </tr>");
+            }
+            sb.AppendLine("  </tbody></table></div>");
+        }
+
+        // Recent Important 30-Day Events
+        sb.AppendLine($"  <h3 class=\"sub-title\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.eventsTableTitle"))} ({t.RecentImportantEvents.Count})</h3>");
+        if (t.RecentImportantEvents.Count == 0)
+        {
+            sb.AppendLine($"  <p class=\"muted\">{SafeTextEncoder.HtmlEncode(loc.Get("diag.noImportantEvents"))}</p>");
+        }
+        else
+        {
+            sb.AppendLine("  <div class=\"table-wrap\"><table class=\"data-table sortable\"><thead><tr>");
+            foreach (string h in new[] { loc.Get("diag.ev.col.time"), loc.Get("diag.ev.col.level"), loc.Get("diag.ev.col.category"), loc.Get("diag.ev.col.source"), loc.Get("diag.ev.col.summary") })
+                sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(h)}</th>");
+            sb.AppendLine("  </tr></thead><tbody>");
+            foreach (SystemEventRecord ev in t.RecentImportantEvents)
+            {
+                string lvlCls = ev.Level.Equals(loc.Get("diag.level.critical"), StringComparison.OrdinalIgnoreCase) ? "sev-critical"
+                    : (ev.Level.Equals(loc.Get("diag.level.error"), StringComparison.OrdinalIgnoreCase) ? "sev-high" : "sev-medium");
+                sb.AppendLine("  <tr>");
+                sb.AppendLine($"    <td class=\"nowrap\">{ev.Timestamp.ToLocalTime():yyyy-MM-dd HH:mm}</td>");
+                sb.AppendLine($"    <td><span class=\"sev {lvlCls}\">{SafeTextEncoder.HtmlEncode(ev.Level)}</span></td>");
+                sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(ev.Category)}</strong></td>");
+                sb.AppendLine($"    <td><code class=\"code-wrap\">{SafeTextEncoder.HtmlEncode(ev.Source)} (#{ev.EventId})</code></td>");
+                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(string.IsNullOrWhiteSpace(ev.MessageSummary) ? "—" : ev.MessageSummary)}</td>");
+                sb.AppendLine("  </tr>");
+            }
+            sb.AppendLine("  </tbody></table></div>");
+        }
+
         sb.AppendLine("</section>");
     }
 
@@ -688,6 +842,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         sb.AppendLine($"    <th class=\"sw-col-ver\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.version"))}</th>");
         sb.AppendLine($"    <th class=\"sw-col-pub\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.publisher"))}</th>");
         sb.AppendLine($"    <th class=\"sw-col-date\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.installDate"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-arch\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.arch"))}</th>");
         sb.AppendLine("  </tr></thead><tbody>");
 
         for (int i = 0; i < software.Count; i++)
@@ -703,6 +858,9 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             string dateCell = string.IsNullOrWhiteSpace(app.InstallDate)
                 ? "<span class=\"muted\">—</span>"
                 : $"<span class=\"nowrap\">{SafeTextEncoder.HtmlEncode(app.InstallDate)}</span>";
+            string archCell = string.IsNullOrWhiteSpace(app.Architecture)
+                ? "<span class=\"muted\">—</span>"
+                : $"<span class=\"pill pill-muted\">{SafeTextEncoder.HtmlEncode(app.Architecture)}</span>";
 
             sb.AppendLine($"  <tr data-scope=\"{scopeKey}\">");
             sb.AppendLine($"    <td class=\"sw-idx muted\">{i + 1}</td>");
@@ -710,6 +868,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine($"    <td>{verCell}</td>");
             sb.AppendLine($"    <td>{pubCell}</td>");
             sb.AppendLine($"    <td>{dateCell}</td>");
+            sb.AppendLine($"    <td>{archCell}</td>");
             sb.AppendLine("  </tr>");
         }
         sb.AppendLine("  </tbody></table></div>");
@@ -1048,11 +1207,12 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         .sw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
         .sw-table { table-layout: fixed; }
         .sw-table tbody tr:nth-child(even) { background: #FAFBFD; }
-        .sw-col-idx { width: 42px; text-align: right; }
-        .sw-col-name { width: 40%; }
-        .sw-col-ver { width: 17%; }
-        .sw-col-pub { width: 27%; }
+        .sw-col-idx { width: 40px; text-align: right; }
+        .sw-col-name { width: 35%; }
+        .sw-col-ver { width: 15%; }
+        .sw-col-pub { width: 24%; }
         .sw-col-date { width: 12%; }
+        .sw-col-arch { width: 10%; }
         .sw-idx { text-align: right; font-variant-numeric: tabular-nums; }
         .muted { color: var(--muted); }
         .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
@@ -1144,8 +1304,8 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sections.forEach(s => obs.observe(s));
           }
 
-          // Severity filter for findings table
-          const filterBtns = document.querySelectorAll('.filter-btn');
+          // Severity filter for findings table (scoped strictly to #findings to avoid affecting software filters)
+          const filterBtns = document.querySelectorAll('#findings .filter-btn');
           const findingRows = document.querySelectorAll('#findingsTable tbody tr');
           filterBtns.forEach(btn => {
             btn.addEventListener('click', () => {

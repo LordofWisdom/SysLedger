@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -8,8 +9,8 @@ using ITDeviceReporting.Localization;
 namespace ITDeviceReporting.App.Views;
 
 /// <summary>
-/// Lightweight ViewModel separating Report Center archive projection, filtering, and status badge logic
-/// from WPF WebView2 and dialog code-behind.
+/// Lightweight ViewModel separating Report Center archive projection, filtering, multi-select state,
+/// and status badge logic from WPF WebView2 and dialog code-behind.
 /// </summary>
 public sealed class ReportCenterViewModel
 {
@@ -32,7 +33,11 @@ public sealed class ReportCenterViewModel
         _allEntries = _archiveService.LoadIndex(outputDirectory).Reports;
     }
 
-    public List<ArchiveListItemViewModel> BuildFilteredItems(string query, ILocalizer loc, FrameworkElement resourceScope)
+    public List<ArchiveListItemViewModel> BuildFilteredItems(
+        string query,
+        ILocalizer loc,
+        FrameworkElement resourceScope,
+        ISet<string>? checkedIds = null)
     {
         string q = (query ?? string.Empty).Trim();
 
@@ -42,7 +47,7 @@ public sealed class ReportCenterViewModel
             e.ComputerName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
             e.Mode.ToString().Contains(q, StringComparison.OrdinalIgnoreCase) ||
             GetModeDisplay(e.Mode, loc).Contains(q, StringComparison.OrdinalIgnoreCase))
-            .Select(e => ProjectItem(e, loc, resourceScope))
+            .Select(e => ProjectItem(e, loc, resourceScope, checkedIds?.Contains(e.Id) == true))
             .ToList();
     }
 
@@ -55,7 +60,14 @@ public sealed class ReportCenterViewModel
     public bool Delete(string outputDirectory, string reportId) =>
         _archiveService.DeleteReport(outputDirectory, reportId);
 
-    private static ArchiveListItemViewModel ProjectItem(ReportArchiveEntry entry, ILocalizer loc, FrameworkElement scope)
+    public (int DeletedCount, int NotFoundCount) DeleteBatch(string outputDirectory, IEnumerable<string> reportIds) =>
+        _archiveService.DeleteReports(outputDirectory, reportIds);
+
+    private static ArchiveListItemViewModel ProjectItem(
+        ReportArchiveEntry entry,
+        ILocalizer loc,
+        FrameworkElement scope,
+        bool isChecked)
     {
         ReportArchiveStatus status = entry.ResolveStatus();
         string statusLabel = status switch
@@ -89,7 +101,8 @@ public sealed class ReportCenterViewModel
             StatusBg = (scope.TryFindResource(bgKey) as Brush) ?? Brushes.LightGreen,
             StatusFg = (scope.TryFindResource(fgKey) as Brush) ?? Brushes.DarkGreen,
             LocationTooltip = !string.IsNullOrWhiteSpace(entry.PdfPath) ? entry.PdfPath
-                : (!string.IsNullOrWhiteSpace(entry.HtmlPath) ? entry.HtmlPath : entry.OutputDirectory)
+                : (!string.IsNullOrWhiteSpace(entry.HtmlPath) ? entry.HtmlPath : entry.OutputDirectory),
+            IsChecked = isChecked
         };
     }
 
@@ -101,8 +114,10 @@ public sealed class ReportCenterViewModel
     };
 }
 
-public sealed class ArchiveListItemViewModel
+public sealed class ArchiveListItemViewModel : INotifyPropertyChanged
 {
+    private bool _isChecked;
+
     public required ReportArchiveEntry Entry { get; init; }
     public required string DisplayName { get; init; }
     public required string DeviceAndTypeText { get; init; }
@@ -112,4 +127,17 @@ public sealed class ArchiveListItemViewModel
     public required Brush StatusBg { get; init; }
     public required Brush StatusFg { get; init; }
     public required string LocationTooltip { get; init; }
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (_isChecked == value) return;
+            _isChecked = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }

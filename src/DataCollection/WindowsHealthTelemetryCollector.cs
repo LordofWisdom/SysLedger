@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -12,6 +13,7 @@ namespace ITDeviceReporting.DataCollection;
 
 public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
 {
+    private const int DiagnosticWindowDays = 30;
     private readonly WmiClient _wmi;
 
     // (ServiceName, DisplayName, IsCritical, IsTriggerOrManualByDefault)
@@ -83,7 +85,10 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         IList<CollectionWarning> warnings,
         CancellationToken ct)
     {
-        var data = new HealthTelemetryData();
+        var data = new HealthTelemetryData
+        {
+            EventLogWindowDays = DiagnosticWindowDays
+        };
 
         // 1. CPU / ACPI Thermal Zone temperature (optional; many OEMs do not expose or require admin)
         WmiRow? tz = _wmi.Query(@"root\wmi", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature", "Health", "CpuTemperature", warnings, false).FirstOrDefault();
@@ -102,26 +107,29 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         // 2. SMART FailurePredictStatus + StorageReliabilityCounter (never declare SMART Healthy if unreadable)
         CollectDiskTelemetry(core, data, options.IsAdministrator, loc, warnings);
 
-        // 3. Authoritative Pending Reboot checks (read-only registry; ignores harmless temp file rename cleanup)
+        // 3. Pending Reboot checks (read-only registry: CBS, WU, UpdateExeVolatile, PendingFileRenameOperations)
         CheckPendingReboot(data);
 
-        // 4. Last HotFix (Windows Update)
-        CollectLastHotFix(data, loc, warnings);
+        // 4. Windows Update & Patch Status (strictly local / offline: WMI QFE + Registry + offline WUA COM)
+        CollectWindowsUpdateStatus(data, loc, warnings);
 
         // 5. Critical Services (read-only ServiceController + StartType from registry)
         CollectServices(data, warnings);
 
         ct.ThrowIfCancellationRequested();
 
-        // 6. Event Viewer (strictly filtered by provider + severity to eliminate false positives)
-        CollectEventLogMetrics(data, warnings);
+        // 6. 30-Day Event Viewer Diagnostics (fast XPath EventLogReader, strictly filtered by provider + severity)
+        CollectEventLogMetrics(data, loc, warnings);
 
-        // 7. Defender, Firewall, UAC
+        // 7. BSOD & Minidump Local Metadata Inspection (read-only, never uploaded)
+        CollectCrashDumps(data, loc);
+
+        // 8. Defender, Firewall, UAC
         CollectSecurityTelemetry(data, loc, warnings);
 
         ct.ThrowIfCancellationRequested();
 
-        // 8. Network diagnostics (Gateway Ping + DNS TCP 53)
+        // 9. Network diagnostics (Gateway Ping + DNS TCP 53 — local LAN/gateway only)
         CollectNetworkDiagnostics(core, data);
 
         return data;
@@ -149,7 +157,7 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
 
             bool? predictFail = smart?.GetBool("PredictFailure");
             int? temp = rel?.GetInt("Temperature");
-            if (temp is <= 0 or >= 120) temp = null; // Reject 0 °C or impossible sensor values
+            if (temp is <= 0 or >= 120) temp = null;
             int? wear = rel?.GetInt("Wear");
             long? readErr = rel?.GetLong("ReadErrorsTotal");
             long? writeErr = rel?.GetLong("WriteErrorsTotal");
@@ -192,57 +200,230 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
 
     private static void CheckPendingReboot(HealthTelemetryData data)
     {
+        var info = new PendingRebootDetail();
         try
         {
             using RegistryKey? cbs = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
-            if (cbs is not null) data.PendingRebootReasons.Add("Component Based Servicing");
+            if (cbs is not null)
+            {
+                info.ComponentBasedServicing = true;
+                info.Reasons.Add("Component Based Servicing");
+            }
 
             using RegistryKey? wu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
-            if (wu is not null) data.PendingRebootReasons.Add("Windows Update");
+            if (wu is not null)
+            {
+                info.WindowsUpdate = true;
+                info.Reasons.Add("Windows Update");
+            }
 
             using RegistryKey? updates = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Updates");
             object? volatileVal = updates?.GetValue("UpdateExeVolatile");
             if (volatileVal is not null && Convert.ToInt32(volatileVal) != 0)
             {
-                data.PendingRebootReasons.Add("Windows Updates (UpdateExeVolatile)");
+                info.UpdateExeVolatile = true;
+                info.Reasons.Add("Windows Updates (UpdateExeVolatile)");
             }
 
-            // Note: PendingFileRenameOperations routinely holds temp-file deletions from installers/updaters
-            // and is intentionally NOT treated as a pending OS servicing reboot to avoid false positives.
-            data.PendingReboot = data.PendingRebootReasons.Count > 0;
+            using RegistryKey? sm = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
+            if (sm?.GetValue("PendingFileRenameOperations") is string[] pfr && pfr.Length > 0)
+            {
+                // Pairs of (source, target); count non-empty source entries transparently without falsely penalizing health score
+                int pairCount = 0;
+                for (int i = 0; i < pfr.Length; i += 2)
+                {
+                    if (!string.IsNullOrWhiteSpace(pfr[i])) pairCount++;
+                }
+                info.PendingFileRenameCount = pairCount;
+            }
+
+            info.IsRebootPending = info.Reasons.Count > 0;
+            data.PendingRebootInfo = info;
+            data.PendingRebootReasons = [.. info.Reasons];
+            data.PendingReboot = info.IsRebootPending;
         }
         catch
         {
-            // Ignore registry permission errors
+            data.PendingRebootInfo = info;
         }
     }
 
-    private void CollectLastHotFix(HealthTelemetryData data, ILocalizer loc, IList<CollectionWarning> warnings)
+    private void CollectWindowsUpdateStatus(HealthTelemetryData data, ILocalizer loc, IList<CollectionWarning> warnings)
     {
-        IReadOnlyList<WmiRow> fixes = _wmi.Query(@"root\cimv2", "SELECT HotFixID, InstalledOn FROM Win32_QuickFixEngineering", "OS", "WindowsUpdate", warnings, false);
-        DateTimeOffset? latest = null;
+        var wu = new WindowsUpdateStatusInfo();
+
+        // 1. WMI Win32_QuickFixEngineering (installed KBs)
+        IReadOnlyList<WmiRow> fixes = _wmi.Query(@"root\cimv2", "SELECT HotFixID, Description, InstalledOn FROM Win32_QuickFixEngineering", "OS", "WindowsUpdate", warnings, false);
+        var parsedUpdates = new List<(DateTimeOffset? Date, InstalledUpdateInfo Info)>();
+        DateTimeOffset? latestQfe = null;
         string latestId = string.Empty;
 
         foreach (WmiRow f in fixes)
         {
+            string id = f.GetString("HotFixID");
+            if (string.IsNullOrWhiteSpace(id)) continue;
+            string desc = f.GetString("Description");
             string rawDate = f.GetString("InstalledOn");
-            if (DateTimeOffset.TryParse(rawDate, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTimeOffset dt) ||
-                DateTimeOffset.TryParse(rawDate, out dt))
+
+            DateTimeOffset? dt = null;
+            if (DateTimeOffset.TryParse(rawDate, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTimeOffset parsed) ||
+                DateTimeOffset.TryParse(rawDate, out parsed))
             {
-                if (!latest.HasValue || dt > latest.Value)
+                dt = parsed;
+                if (!latestQfe.HasValue || parsed > latestQfe.Value)
                 {
-                    latest = dt;
-                    latestId = f.GetString("HotFixID");
+                    latestQfe = parsed;
+                    latestId = id;
                 }
             }
+
+            parsedUpdates.Add((dt, new InstalledUpdateInfo
+            {
+                HotFixId = id,
+                Description = desc,
+                InstalledOn = dt.HasValue ? dt.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty
+            }));
         }
 
+        wu.TotalInstalledKbCount = parsedUpdates.Count;
+        wu.RecentInstalledUpdates = parsedUpdates
+            .OrderByDescending(x => x.Date ?? DateTimeOffset.MinValue)
+            .ThenByDescending(x => x.Info.HotFixId, StringComparer.OrdinalIgnoreCase)
+            .Take(10)
+            .Select(x => x.Info)
+            .ToList();
+
+        // 2. Local Registry: Last Detect & Last Install timestamps (read-only)
+        wu.LastDetectionDate = ReadWuResultTimestamp(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\Results\Detect");
+        DateTimeOffset? regInstallDate = ReadWuResultTimestamp(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\Results\Install");
+
+        DateTimeOffset? bestSuccessDate = latestQfe;
+        string bestSuccessTitle = latestId;
+        if (regInstallDate.HasValue && (!bestSuccessDate.HasValue || regInstallDate.Value > bestSuccessDate.Value))
+        {
+            bestSuccessDate = regInstallDate;
+        }
+
+        // 3. Offline Windows Update Agent COM (strictly Online = false — ZERO network traffic!)
+        TryReadOfflineWuaMetadata(wu, ref bestSuccessDate, ref bestSuccessTitle);
+
+        wu.LastSuccessfulUpdateDate = bestSuccessDate;
+        wu.LastSuccessfulUpdateTitle = bestSuccessTitle;
+        if (wu.LastDetectionDate.HasValue && wu.LastSuccessfulUpdateDate.HasValue)
+        {
+            int diffDays = Math.Max(0, (int)Math.Round(Math.Abs((wu.LastDetectionDate.Value - wu.LastSuccessfulUpdateDate.Value).TotalDays)));
+            wu.DaysBetweenCheckAndInstall = diffDays;
+        }
+
+        wu.Reliability = bestSuccessDate.HasValue || wu.TotalInstalledKbCount > 0
+            ? DataReliability.Verified
+            : DataReliability.Unavailable;
+
         data.LastHotFixId = latestId;
-        data.LastHotFixDate = latest;
-        data.WindowsUpdateReliability = latest.HasValue ? DataReliability.Verified : DataReliability.Unavailable;
-        data.WindowsUpdateSummaryText = latest.HasValue
-            ? $"{latestId} ({latest.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)})"
-            : loc.Get("common.unavailable");
+        data.LastHotFixDate = bestSuccessDate;
+        data.WindowsUpdateReliability = wu.Reliability;
+        data.WindowsUpdateSummaryText = bestSuccessDate.HasValue
+            ? (string.IsNullOrWhiteSpace(bestSuccessTitle)
+                ? bestSuccessDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : $"{bestSuccessTitle} ({bestSuccessDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)})")
+            : loc.Get("diag.undetected");
+        wu.SummaryText = data.WindowsUpdateSummaryText;
+        data.WindowsUpdateStatus = wu;
+    }
+
+    private static DateTimeOffset? ReadWuResultTimestamp(string subKey)
+    {
+        try
+        {
+            using RegistryKey? key = Registry.LocalMachine.OpenSubKey(subKey);
+            string? raw = key?.GetValue("LastSuccessTime") as string;
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            if (DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset dt))
+            {
+                return dt.ToLocalTime();
+            }
+        }
+        catch
+        {
+            // Ignore restricted registry key
+        }
+        return null;
+    }
+
+    private static void TryReadOfflineWuaMetadata(
+        WindowsUpdateStatusInfo wu,
+        ref DateTimeOffset? bestSuccessDate,
+        ref string bestSuccessTitle)
+    {
+        try
+        {
+            Type? sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session", throwOnError: false);
+            if (sessionType is null) return;
+
+            dynamic? session = Activator.CreateInstance(sessionType);
+            if (session is null) return;
+
+            dynamic searcher = session.CreateUpdateSearcher();
+            // CRITICAL: Keep strictly offline so Windows Update NEVER hits the network!
+            searcher.Online = false;
+
+            // Read recent local update history
+            try
+            {
+                int totalHistory = searcher.GetTotalHistoryCount();
+                if (totalHistory > 0)
+                {
+                    int take = Math.Min(totalHistory, 20);
+                    dynamic history = searcher.QueryHistory(0, take);
+                    foreach (dynamic entry in history)
+                    {
+                        int resultCode = Convert.ToInt32(entry.ResultCode); // 2 = Succeeded
+                        if (resultCode != 2) continue;
+                        DateTime dtUtc = DateTime.SpecifyKind(Convert.ToDateTime(entry.Date), DateTimeKind.Utc);
+                        DateTimeOffset dto = new DateTimeOffset(dtUtc).ToLocalTime();
+                        string title = Convert.ToString(entry.Title) ?? string.Empty;
+                        if (title.Length > 96) title = title[..93] + "...";
+
+                        if (!bestSuccessDate.HasValue || dto > bestSuccessDate.Value)
+                        {
+                            bestSuccessDate = dto;
+                            if (!string.IsNullOrWhiteSpace(title)) bestSuccessTitle = title;
+                        }
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                // Local WUA history may be unavailable on some LTSC/stripped editions
+            }
+
+            // Read offline cached pending updates (strictly Online = false)
+            try
+            {
+                dynamic searchResult = searcher.Search("IsInstalled=0 and Type='Software' and IsHidden=0");
+                int pendingCount = Convert.ToInt32(searchResult.Updates.Count);
+                wu.PendingUpdateCount = pendingCount;
+                wu.PendingUpdatesReliability = DataReliability.Verified;
+                int limit = Math.Min(pendingCount, 8);
+                for (int i = 0; i < limit; i++)
+                {
+                    string title = Convert.ToString(searchResult.Updates.Item(i).Title) ?? string.Empty;
+                    if (!string.IsNullOrWhiteSpace(title))
+                    {
+                        wu.PendingUpdateTitles.Add(title.Length > 100 ? title[..97] + "..." : title);
+                    }
+                }
+            }
+            catch
+            {
+                wu.PendingUpdatesReliability = DataReliability.Unavailable;
+            }
+        }
+        catch
+        {
+            wu.PendingUpdatesReliability = DataReliability.Unavailable;
+        }
     }
 
     private static void CollectServices(HealthTelemetryData data, IList<CollectionWarning> warnings)
@@ -297,86 +478,143 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         }
     }
 
-    private static void CollectEventLogMetrics(HealthTelemetryData data, IList<CollectionWarning> warnings)
+    private static void CollectEventLogMetrics(HealthTelemetryData data, ILocalizer loc, IList<CollectionWarning> warnings)
     {
-        DateTime cutoff14 = DateTime.Now.AddDays(-14);
-        DateTime cutoff7 = DateTime.Now.AddDays(-7);
+        long windowMs = (long)DiagnosticWindowDays * 24L * 60L * 60L * 1000L;
 
+        // 1. System Log (30-day XPath query — server-side filtered for speed and Critical vs Error accuracy)
         try
         {
-            var crashTimestamps = new List<DateTime>();
-            int diskErr = 0, whea = 0, displayReset = 0;
-
-            using var sysLog = new EventLog("System");
-            int count = sysLog.Entries.Count;
-            // Scan backwards from newest for performance; stop once older than 14 days
-            for (int i = count - 1; i >= 0; i--)
+            string xpath = $"*[System[(Level=1 or Level=2 or (Level=3 and EventID=4101)) and TimeCreated[timediff(@SystemTime) <= {windowMs}]]]";
+            var query = new EventLogQuery("System", PathType.LogName, xpath)
             {
-                EventLogEntry e = sysLog.Entries[i];
-                if (e.TimeGenerated < cutoff14) break;
+                ReverseDirection = true
+            };
 
-                long id = e.InstanceId & 0xFFFF;
-                string source = e.Source ?? string.Empty;
-                bool isErrorOrWarn = e.EntryType is EventLogEntryType.Error or EventLogEntryType.Warning or EventLogEntryType.FailureAudit;
+            var shutdownTimestamps = new List<DateTime>();
+            int criticalTotal = 0;
+            int importantErrors = 0;
+            int bsodCount = 0;
+            int diskErr = 0;
+            int whea = 0;
+            int serviceCrash = 0;
+            int displayReset = 0;
+            var recentEvents = new List<SystemEventRecord>();
 
-                if (!isErrorOrWarn) continue;
+            using var reader = new EventLogReader(query);
+            int scanned = 0;
+            while (scanned < 2500)
+            {
+                using EventRecord? rec = reader.ReadEvent();
+                if (rec is null) break;
+                scanned++;
 
-                // 1. Unexpected shutdown (Kernel-Power 41) or BugCheck (1001) — deduplicate paired events within 3 minutes
-                if ((id == 41 && source.Contains("Kernel-Power", StringComparison.OrdinalIgnoreCase)) ||
-                    (id == 1001 && (source.Contains("BugCheck", StringComparison.OrdinalIgnoreCase) ||
-                                    source.Contains("WER-SystemErrorReporting", StringComparison.OrdinalIgnoreCase))))
+                byte level = rec.Level ?? 0; // 1=Critical, 2=Error, 3=Warning
+                long id = rec.Id;
+                string source = rec.ProviderName ?? string.Empty;
+                DateTime ts = rec.TimeCreated ?? DateTime.Now;
+
+                string? category = null;
+                bool isCritical = level == 1;
+                if (isCritical) criticalTotal++;
+
+                // BSOD / BugCheck (Event 1001)
+                if (id == 1001 && (source.Contains("BugCheck", StringComparison.OrdinalIgnoreCase) ||
+                                   source.Contains("WER-SystemErrorReporting", StringComparison.OrdinalIgnoreCase)))
                 {
-                    bool alreadyCounted = crashTimestamps.Any(t => Math.Abs((t - e.TimeGenerated).TotalMinutes) <= 3.0);
-                    if (!alreadyCounted)
-                    {
-                        crashTimestamps.Add(e.TimeGenerated);
-                    }
+                    bsodCount++;
+                    category = loc.Get("diag.cat.bsod");
+                    AddDeduplicatedTimestamp(shutdownTimestamps, ts);
                 }
-                // 2. Disk / Storage errors ONLY from genuine storage providers (never Kernel-Processor-Power or GPU nvlddmkm!)
-                else if (id is 7 or 11 or 51 or 55 or 129 or 153 or 157 &&
-                         StorageEventProviders.Contains(source))
+                // Unexpected Shutdown / Kernel-Power 41 / EventLog 6008
+                else if ((id == 41 && source.Contains("Kernel-Power", StringComparison.OrdinalIgnoreCase)) ||
+                         (id == 6008 && source.Equals("EventLog", StringComparison.OrdinalIgnoreCase)))
+                {
+                    category = loc.Get("diag.cat.unexpectedShutdown");
+                    AddDeduplicatedTimestamp(shutdownTimestamps, ts);
+                }
+                // Disk / Storage / NTFS errors ONLY from genuine storage providers
+                else if (id is 7 or 11 or 51 or 55 or 129 or 153 or 157 && StorageEventProviders.Contains(source))
                 {
                     diskErr++;
+                    category = loc.Get("diag.cat.storage");
                 }
-                // 3. WHEA Hardware errors
-                else if (id is 17 or 18 or 19 or 20 or 47 &&
-                         source.Contains("WHEA", StringComparison.OrdinalIgnoreCase))
+                // WHEA Hardware errors
+                else if (id is 17 or 18 or 19 or 20 or 47 && source.Contains("WHEA", StringComparison.OrdinalIgnoreCase))
                 {
                     whea++;
+                    category = loc.Get("diag.cat.hardware");
                 }
-                // 4. Display driver reset / TDR / GPU error
+                // Windows Service Crashes (Service Control Manager 7031/7034/7023)
+                else if (id is 7031 or 7034 or 7023 && source.Equals("Service Control Manager", StringComparison.OrdinalIgnoreCase))
+                {
+                    serviceCrash++;
+                    category = loc.Get("diag.cat.serviceCrash");
+                }
+                // Display driver reset / TDR / GPU error
                 else if ((id == 4101 && source.Equals("Display", StringComparison.OrdinalIgnoreCase)) ||
-                         (id is 14 or 153 && DisplayDriverProviders.Contains(source) && e.EntryType == EventLogEntryType.Error))
+                         (id is 14 or 153 && DisplayDriverProviders.Contains(source) && level == 2))
                 {
                     displayReset++;
+                    category = loc.Get("diag.cat.displayDriver");
+                }
+                // Any other Critical (Level 1) System event
+                else if (isCritical)
+                {
+                    category = loc.Get("diag.cat.criticalSystem");
+                }
+
+                if (category is not null)
+                {
+                    if (!isCritical) importantErrors++;
+
+                    if (recentEvents.Count < 25)
+                    {
+                        string msg = SafeFormatEventMessage(rec);
+                        recentEvents.Add(new SystemEventRecord
+                        {
+                            Timestamp = new DateTimeOffset(ts),
+                            Level = isCritical ? loc.Get("diag.level.critical") : (level == 2 ? loc.Get("diag.level.error") : loc.Get("diag.level.warning")),
+                            Source = source,
+                            EventId = id,
+                            Category = category,
+                            MessageSummary = msg
+                        });
+                    }
                 }
             }
 
-            data.KernelPowerOrBugCheckCount = crashTimestamps.Count;
+            data.CriticalEventCount30d = criticalTotal;
+            data.ImportantErrorEventCount30d = importantErrors;
+            data.KernelPowerOrBugCheckCount = shutdownTimestamps.Count;
+            data.BsodEventCount = bsodCount;
             data.DiskErrorEventCount = diskErr;
             data.WheaErrorEventCount = whea;
+            data.ServiceCrashEventCount = serviceCrash;
             data.DisplayDriverResetCount = displayReset;
+            data.RecentImportantEvents = recentEvents;
         }
         catch (Exception ex)
         {
             warnings.Add(new CollectionWarning { Category = "OS", FieldName = "EventLog:System", Reason = ex.Message });
         }
 
+        // 2. Application Crash count (last 30 days, Application Error 1000)
         try
         {
-            int appCrash = 0;
-            using var appLog = new EventLog("Application");
-            int count = appLog.Entries.Count;
-            for (int i = count - 1; i >= 0; i--)
+            string appXpath = $"*[System[Provider[@Name='Application Error'] and EventID=1000 and Level=2 and TimeCreated[timediff(@SystemTime) <= {windowMs}]]]";
+            var appQuery = new EventLogQuery("Application", PathType.LogName, appXpath)
             {
-                EventLogEntry e = appLog.Entries[i];
-                if (e.TimeGenerated < cutoff7) break;
-                if ((e.InstanceId & 0xFFFF) == 1000 &&
-                    e.EntryType == EventLogEntryType.Error &&
-                    string.Equals(e.Source, "Application Error", StringComparison.OrdinalIgnoreCase))
-                {
-                    appCrash++;
-                }
+                ReverseDirection = true
+            };
+
+            int appCrash = 0;
+            using var reader = new EventLogReader(appQuery);
+            while (appCrash < 500)
+            {
+                using EventRecord? rec = reader.ReadEvent();
+                if (rec is null) break;
+                appCrash++;
             }
 
             data.ApplicationCrashCount = appCrash;
@@ -387,9 +625,134 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         }
     }
 
+    private static void AddDeduplicatedTimestamp(List<DateTime> list, DateTime ts)
+    {
+        if (!list.Any(t => Math.Abs((t - ts).TotalMinutes) <= 3.0))
+        {
+            list.Add(ts);
+        }
+    }
+
+    private static string SafeFormatEventMessage(EventRecord rec)
+    {
+        try
+        {
+            string? raw = rec.FormatDescription();
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+            string single = string.Join(" ", raw.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)).Trim();
+            return single.Length > 175 ? single[..172] + "..." : single;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static void CollectCrashDumps(HealthTelemetryData data, ILocalizer loc)
+    {
+        var summary = new CrashDumpSummary();
+        DateTimeOffset cutoff30 = DateTimeOffset.Now.AddDays(-DiagnosticWindowDays);
+        string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if (string.IsNullOrWhiteSpace(winDir)) winDir = @"C:\Windows";
+
+        string minidumpDir = Path.Combine(winDir, "Minidump");
+        string memoryDmpPath = Path.Combine(winDir, "MEMORY.DMP");
+        string unanalyzedNote = loc.Get("diag.dumpManualNote");
+
+        try
+        {
+            summary.MinidumpFolderExists = Directory.Exists(minidumpDir);
+            if (summary.MinidumpFolderExists)
+            {
+                var di = new DirectoryInfo(minidumpDir);
+                FileInfo[] files = di.GetFiles("*.dmp", SearchOption.TopDirectoryOnly);
+                Array.Sort(files, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+
+                summary.TotalDumpCount = files.Length;
+                foreach (FileInfo fi in files)
+                {
+                    DateTimeOffset ts = new DateTimeOffset(fi.LastWriteTimeUtc, TimeSpan.Zero).ToLocalTime();
+                    bool within30 = ts >= cutoff30;
+                    if (within30) summary.Last30DaysDumpCount++;
+                    if (!summary.LatestDumpTime.HasValue || ts > summary.LatestDumpTime.Value)
+                    {
+                        summary.LatestDumpTime = ts;
+                    }
+
+                    if (summary.DumpFiles.Count < 12)
+                    {
+                        summary.DumpFiles.Add(new CrashDumpFileInfo
+                        {
+                            FileName = fi.Name,
+                            Kind = "Minidump",
+                            Timestamp = ts,
+                            SizeMb = Math.Round(fi.Length / (1024.0 * 1024.0), 2),
+                            WithinLast30Days = within30,
+                            AnalysisNote = unanalyzedNote
+                        });
+                    }
+                }
+            }
+
+            summary.MinidumpFolderAccessible = true;
+            summary.Reliability = DataReliability.Verified;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            summary.MinidumpFolderExists = true;
+            summary.MinidumpFolderAccessible = false;
+            summary.Reliability = DataReliability.Unavailable;
+            summary.Note = loc.Get("diag.dumpAccessDenied");
+        }
+        catch
+        {
+            summary.MinidumpFolderAccessible = false;
+            summary.Reliability = DataReliability.Unavailable;
+        }
+
+        // Check C:\Windows\MEMORY.DMP (metadata only)
+        try
+        {
+            if (File.Exists(memoryDmpPath))
+            {
+                var fi = new FileInfo(memoryDmpPath);
+                DateTimeOffset ts = new DateTimeOffset(fi.LastWriteTimeUtc, TimeSpan.Zero).ToLocalTime();
+                bool within30 = ts >= cutoff30;
+                summary.HasMemoryDmp = true;
+                summary.MemoryDmpTime = ts;
+                summary.MemoryDmpSizeMb = Math.Round(fi.Length / (1024.0 * 1024.0), 1);
+                if (!summary.LatestDumpTime.HasValue || ts > summary.LatestDumpTime.Value)
+                {
+                    summary.LatestDumpTime = ts;
+                }
+                if (within30) summary.Last30DaysDumpCount++;
+
+                summary.DumpFiles.Insert(0, new CrashDumpFileInfo
+                {
+                    FileName = fi.Name,
+                    Kind = "Kernel/Full Dump",
+                    Timestamp = ts,
+                    SizeMb = summary.MemoryDmpSizeMb.Value,
+                    WithinLast30Days = within30,
+                    AnalysisNote = unanalyzedNote
+                });
+            }
+        }
+        catch
+        {
+            // Ignore restricted MEMORY.DMP
+        }
+
+        if (string.IsNullOrWhiteSpace(summary.Note) && (summary.TotalDumpCount > 0 || summary.HasMemoryDmp))
+        {
+            summary.Note = loc.Get("diag.dumpPrivacyNotice");
+        }
+
+        data.CrashDumps = summary;
+    }
+
     private void CollectSecurityTelemetry(HealthTelemetryData data, ILocalizer loc, IList<CollectionWarning> warnings)
     {
-        // Defender
         WmiRow? mp = _wmi.Query(@"root\Microsoft\Windows\Defender", "SELECT RealTimeProtectionEnabled, AntivirusEnabled FROM MSFT_MpComputerStatus", "Security", "WindowsDefender", warnings, false).FirstOrDefault();
         if (mp is not null)
         {
@@ -406,7 +769,6 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
             data.DefenderStatusText = loc.Get("common.unavailable");
         }
 
-        // Firewall profiles via Registry (read-only, works without admin)
         data.FirewallDomainEnabled = ReadFirewallProfileEnabled(@"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile");
         data.FirewallPrivateEnabled = ReadFirewallProfileEnabled(@"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile");
         data.FirewallPublicEnabled = ReadFirewallProfileEnabled(@"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile");
@@ -417,7 +779,6 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         string Fmt(bool? b) => b.HasValue ? (b.Value ? loc.Get("common.enabled") : loc.Get("common.disabled")) : loc.Get("common.unknown");
         data.FirewallSummaryText = $"{loc.Get("security.fw.domain")}: {Fmt(data.FirewallDomainEnabled)} | {loc.Get("security.fw.private")}: {Fmt(data.FirewallPrivateEnabled)} | {loc.Get("security.fw.public")}: {Fmt(data.FirewallPublicEnabled)}";
 
-        // UAC EnableLUA
         try
         {
             using RegistryKey? key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System");

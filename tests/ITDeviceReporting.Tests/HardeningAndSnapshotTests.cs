@@ -104,8 +104,6 @@ public sealed class HardeningAndSnapshotTests
     [Fact]
     public void OnePageStressTestWithLongNamesAndFourPartitionsStillFitsSingleA4Page()
     {
-        if (PdfReportGenerator.FindBrowserExecutable() is null) return;
-
         var loc = new JsonLocalizer("tr-TR");
         FullDeviceReport report = CreateStressReport(ReportMode.OnePageSummary);
         string tempDir = Path.Combine(Path.GetTempPath(), "ITR_Stress1P_" + Guid.NewGuid().ToString("N"));
@@ -382,5 +380,230 @@ public sealed class HardeningAndSnapshotTests
         Assert.Equal("2026-09-15", HardwareValueValidator.NormalizeInstallDate("09/15/2026"));
         Assert.Equal(string.Empty, HardwareValueValidator.NormalizeInstallDate("not-a-date"));
         Assert.Equal(string.Empty, HardwareValueValidator.NormalizeInstallDate("20269999"));
+    }
+
+    [Fact]
+    public void BrowserIndependentAdvancedPdfRendersDiagnosticsAndTurkishSoftwareCleanly()
+    {
+        var loc = new JsonLocalizer("tr-TR");
+        FullDeviceReport rpt = CreateStressReport(ReportMode.Advanced);
+        rpt.SoftwareScanEnabled = true;
+        rpt.Telemetry = new HealthTelemetryData
+        {
+            EventLogWindowDays = 30,
+            CriticalEventCount30d = 1,
+            ImportantErrorEventCount30d = 2,
+            KernelPowerOrBugCheckCount = 1,
+            BsodEventCount = 1,
+            DiskErrorEventCount = 0,
+            WheaErrorEventCount = 0,
+            ServiceCrashEventCount = 3,
+            DisplayDriverResetCount = 0,
+            PendingReboot = true,
+            PendingRebootReasons = ["Windows Update"],
+            PendingRebootInfo = new PendingRebootDetail
+            {
+                IsRebootPending = true,
+                WindowsUpdate = true,
+                PendingFileRenameCount = 2,
+                Reasons = ["Windows Update"]
+            },
+            CrashDumps = new CrashDumpSummary
+            {
+                MinidumpFolderExists = true,
+                MinidumpFolderAccessible = true,
+                TotalDumpCount = 1,
+                Last30DaysDumpCount = 1,
+                LatestDumpTime = DateTimeOffset.Now.AddDays(-5),
+                DumpFiles =
+                [
+                    new CrashDumpFileInfo
+                    {
+                        FileName = "DEMO-010126-01.dmp",
+                        Kind = "Minidump",
+                        Timestamp = DateTimeOffset.Now.AddDays(-5),
+                        SizeMb = 1.45,
+                        WithinLast30Days = true,
+                        AnalysisNote = loc.Get("diag.dumpManualNote")
+                    }
+                ]
+            },
+            WindowsUpdateStatus = new WindowsUpdateStatusInfo
+            {
+                LastSuccessfulUpdateDate = DateTimeOffset.Now.AddDays(-12),
+                LastSuccessfulUpdateTitle = "KB5000001",
+                TotalInstalledKbCount = 4,
+                PendingUpdateCount = 0,
+                PendingUpdatesReliability = DataReliability.Verified,
+                Reliability = DataReliability.Verified,
+                RecentInstalledUpdates =
+                [
+                    new InstalledUpdateInfo { HotFixId = "KB5000001", Description = "Security Update", InstalledOn = "2026-12-01" }
+                ]
+            },
+            RecentImportantEvents =
+            [
+                new SystemEventRecord
+                {
+                    Timestamp = DateTimeOffset.Now.AddDays(-5),
+                    Level = loc.Get("diag.level.critical"),
+                    Source = "Microsoft-Windows-Kernel-Power",
+                    EventId = 41,
+                    Category = loc.Get("diag.cat.unexpectedShutdown"),
+                    MessageSummary = "Synthetic test shutdown event for PDF rendering."
+                }
+            ]
+        };
+        rpt.Health = new HealthEvaluator().Evaluate(rpt.Core, rpt.Telemetry, isAdministrator: true, loc);
+        rpt.Core.InstalledSoftware =
+        [
+            new InstalledSoftwareInfo
+            {
+                Name = "Örnek Kurumsal Uygulama ŞĞÜİÖÇ",
+                Version = "2.4.1",
+                Publisher = "Sentetik Yazılım A.Ş.",
+                InstallDate = "2026-10-01",
+                Scope = "System",
+                Architecture = "64-bit",
+                InstallerType = "MSI"
+            }
+        ];
+
+        string tempDir = Path.Combine(Path.GetTempPath(), "ITR_AdvNativePdf_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string pdfPath = Path.Combine(tempDir, "advanced.pdf");
+            string htmlPath = Path.Combine(tempDir, "advanced.html");
+
+            new HtmlReportGenerator().Generate(rpt, loc, htmlPath);
+            new PdfReportGenerator().Generate(rpt, loc, pdfPath);
+
+            Assert.True(PdfReportGenerator.IsValidPdfFile(pdfPath));
+            Assert.True(PdfReportGenerator.CountPdfPages(pdfPath) >= 2);
+
+            string html = File.ReadAllText(htmlPath);
+            Assert.Contains("id=\"diagnostics\"", html, StringComparison.Ordinal);
+            Assert.Contains("DEMO-010126-01.dmp", html, StringComparison.Ordinal);
+            Assert.Contains("KB5000001", html, StringComparison.Ordinal);
+            Assert.Contains("64-bit", html, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ReportArchiveBatchDeleteRemovesSelectedPreservesUnselectedAndProtectsOutsideFiles()
+    {
+        string archiveRoot = Path.Combine(Path.GetTempPath(), "ITR_BatchDel_" + Guid.NewGuid().ToString("N"));
+        string outsideFile = Path.Combine(Path.GetTempPath(), "ITR_BatchOut_" + Guid.NewGuid().ToString("N") + ".txt");
+        Directory.CreateDirectory(archiveRoot);
+        File.WriteAllText(outsideFile, "KEEP");
+
+        try
+        {
+            ReportArchiveService.EnsureStructure(archiveRoot);
+            var svc = new ReportArchiveService();
+
+            for (int i = 1; i <= 3; i++)
+            {
+                string pdf = Path.Combine(ReportArchiveService.GetPdfDirectory(archiveRoot), $"demo_{i}.pdf");
+                string html = Path.Combine(ReportArchiveService.GetHtmlDirectory(archiveRoot), $"demo_{i}.html");
+                File.WriteAllText(pdf, "%PDF-1.4\n" + new string('X', 150));
+                File.WriteAllText(html, "<html></html>");
+
+                FullDeviceReport r = CreateStressReport(ReportMode.Standard);
+                r.Files.ReportId = $"r{i}";
+                r.Files.BaseFileName = $"demo_{i}";
+                r.Files.PdfPath = pdf;
+                r.Files.HtmlPath = i == 2 ? outsideFile : html;
+                svc.RegisterReport(archiveRoot, r);
+            }
+
+            (int deleted, int notFound) = svc.DeleteReports(archiveRoot, ["r1", "r2", "missing_id"]);
+            Assert.Equal(2, deleted);
+            Assert.Equal(1, notFound);
+            Assert.True(File.Exists(outsideFile));
+
+            ReportArchiveIndex idx = svc.LoadIndex(archiveRoot);
+            Assert.Single(idx.Reports);
+            Assert.Equal("r3", idx.Reports[0].Id);
+        }
+        finally
+        {
+            if (Directory.Exists(archiveRoot)) Directory.Delete(archiveRoot, recursive: true);
+            if (File.Exists(outsideFile)) File.Delete(outsideFile);
+        }
+    }
+
+    [Fact]
+    public void UpdateCheckServiceParsesSemVerRejectsUntrustedUrlsAndIgnoresDrafts()
+    {
+        Assert.True(UpdateCheckService.IsNewerVersion("0.9.2", "v0.9.3"));
+        Assert.True(UpdateCheckService.IsNewerVersion("0.9.2", "1.0.0"));
+        Assert.False(UpdateCheckService.IsNewerVersion("0.9.2", "v0.9.2"));
+        Assert.False(UpdateCheckService.IsNewerVersion("0.9.2", "v0.9.1"));
+
+        string maliciousJson = """
+            {
+              "tag_name": "v0.9.5",
+              "draft": false,
+              "published_at": "2026-12-20T12:00:00Z",
+              "html_url": "https://evil.example.invalid/phishing",
+              "body": "Bug fixes and improvements."
+            }
+            """;
+
+        UpdateCheckResult res = UpdateCheckService.ParseGitHubReleaseJson(maliciousJson, "0.9.2");
+        Assert.True(res.Succeeded);
+        Assert.True(res.IsUpdateAvailable);
+        Assert.Equal("0.9.5", res.LatestVersion);
+        // Must NEVER use untrusted html_url from JSON; always pins official repo
+        Assert.Equal("https://github.com/LordofWisdom/SysBrief/releases/tag/v0.9.5", res.ReleasePageUrl);
+        Assert.True(ExternalLinkGuard.IsAllowedExternalUrl(res.ReleasePageUrl));
+        Assert.False(ExternalLinkGuard.IsAllowedExternalUrl("https://evil.example.invalid/phishing"));
+
+        string draftJson = """{ "tag_name": "v9.9.9", "draft": true }""";
+        UpdateCheckResult draftRes = UpdateCheckService.ParseGitHubReleaseJson(draftJson, "0.9.2");
+        Assert.True(draftRes.Succeeded);
+        Assert.False(draftRes.IsUpdateAvailable);
+    }
+
+    [Fact]
+    public void HealthEvaluatorCategorizesInsufficientDataAndNewDiagnosticFindings()
+    {
+        var loc = new JsonLocalizer("tr-TR");
+        var evaluator = new HealthEvaluator();
+
+        // 1. Insufficient telemetry coverage -> status category must be "insufficient"
+        HealthAnalysisResult emptyRes = evaluator.Evaluate(new CoreInventoryData(), new HealthTelemetryData(), isAdministrator: false, loc);
+        Assert.Equal("insufficient", emptyRes.StatusCategoryKey);
+        Assert.Equal(loc.Get("health.status.insufficient"), emptyRes.StatusCategoryLabel);
+
+        // 2. Repeated service crashes + stale update (>90d) + recent minidump -> transparent findings
+        FullDeviceReport sample = CreateStressReport(ReportMode.Advanced);
+        var tel = new HealthTelemetryData
+        {
+            ServiceCrashEventCount = 4,
+            DiskErrorEventCount = 0,
+            KernelPowerOrBugCheckCount = 0,
+            CrashDumps = new CrashDumpSummary { Last30DaysDumpCount = 2, TotalDumpCount = 2 },
+            WindowsUpdateStatus = new WindowsUpdateStatusInfo
+            {
+                LastSuccessfulUpdateDate = DateTimeOffset.Now.AddDays(-120),
+                Reliability = DataReliability.Verified
+            },
+            UacEnabled = true,
+            FirewallDomainEnabled = true,
+            FirewallPrivateEnabled = true,
+            FirewallPublicEnabled = true
+        };
+        HealthAnalysisResult diagRes = evaluator.Evaluate(sample.Core, tel, isAdministrator: true, loc);
+        Assert.Contains(diagRes.Findings, f => f.Id == "OS-07");
+        Assert.Contains(diagRes.Findings, f => f.Id == "OS-08");
+        Assert.Contains(diagRes.Findings, f => f.Id == "OS-09");
+        Assert.NotEqual("insufficient", diagRes.StatusCategoryKey);
     }
 }

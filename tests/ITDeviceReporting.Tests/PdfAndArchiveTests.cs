@@ -120,11 +120,6 @@ public sealed class PdfAndArchiveTests
     [Fact]
     public void PdfGeneratorOnePageSummaryProducesStrictlySingleA4Page()
     {
-        if (PdfReportGenerator.FindBrowserExecutable() is null)
-        {
-            return; // Skip gracefully on headless build agents without Edge/Chrome
-        }
-
         var loc = new JsonLocalizer("tr-TR");
         FullDeviceReport report = CreateSampleReport(ReportMode.OnePageSummary, "tr-TR");
         string tempDir = Path.Combine(Path.GetTempPath(), "ITR_OnePagePdf_" + Guid.NewGuid().ToString("N"));
@@ -132,11 +127,7 @@ public sealed class PdfAndArchiveTests
 
         try
         {
-            string htmlPath = Path.Combine(tempDir, "onepage.html");
             string pdfPath = Path.Combine(tempDir, "onepage.pdf");
-            report.Files.HtmlPath = htmlPath;
-
-            new HtmlReportGenerator().Generate(report, loc, htmlPath);
             new PdfReportGenerator().Generate(report, loc, pdfPath);
 
             Assert.True(PdfReportGenerator.IsValidPdfFile(pdfPath));
@@ -152,11 +143,6 @@ public sealed class PdfAndArchiveTests
     [Fact]
     public void PdfGeneratorStandardReportProducesValidPdf()
     {
-        if (PdfReportGenerator.FindBrowserExecutable() is null)
-        {
-            return;
-        }
-
         var loc = new JsonLocalizer("tr-TR");
         FullDeviceReport report = CreateSampleReport(ReportMode.Standard, "tr-TR");
         string tempDir = Path.Combine(Path.GetTempPath(), "ITR_StdPdf_" + Guid.NewGuid().ToString("N"));
@@ -164,11 +150,7 @@ public sealed class PdfAndArchiveTests
 
         try
         {
-            string htmlPath = Path.Combine(tempDir, "standard.html");
             string pdfPath = Path.Combine(tempDir, "standard.pdf");
-            report.Files.HtmlPath = htmlPath;
-
-            new HtmlReportGenerator().Generate(report, loc, htmlPath);
             new PdfReportGenerator().Generate(report, loc, pdfPath);
 
             Assert.True(PdfReportGenerator.IsValidPdfFile(pdfPath));

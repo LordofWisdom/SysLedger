@@ -1,14 +1,16 @@
 <#
 .SYNOPSIS
     Reproducible Release build, test, security audit, and distribution packaging script
-    for SysBrief (Windows IT Device Reporting).
+    for SysBrief (IT-Cihaz-Raporlama).
 
 .DESCRIPTION
     Builds the solution in Release mode (-warnaserror), executes all xUnit tests,
     checks NuGet packages for known vulnerabilities, and publishes:
-      1. dist/win-x64/SysBrief.exe                     - Self-contained single-file portable EXE + SHA-256
-      2. dist/SysBrief-v0.9.1-Portable-win-x64.exe     - Release-named portable EXE + SHA-256
-      3. dist/SysBrief-v0.9.1-Slim-win-x64.zip         - Compact framework-dependent archive + SHA-256
+      1. dist/win-x64/SysBrief.exe                         - Self-contained single-file portable EXE + SHA-256
+      2. dist/SysBrief-v<ver>-Portable-win-x64.exe         - Release-named portable EXE + SHA-256
+      3. dist/SysBrief-v<ver>-Slim-win-x64.zip             - Compact framework-dependent archive + SHA-256
+      4. dist/IT-Cihaz-Raporlama-Setup-v<ver>.exe          - Inno Setup 6 installer (when ISCC.exe is installed)
+      5. dist/SHA256SUMS.txt                               - Unified SHA-256 checksum manifest
 
 .EXAMPLE
     pwsh -File build/publish.ps1
@@ -18,29 +20,45 @@
 param(
     [switch]$SkipTests,
     [switch]$SkipVulnerabilityCheck,
-    [string]$ReleaseVersion = '0.9.1'
+    [switch]$SkipInstaller,
+    [string]$ReleaseVersion = '0.9.2'
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+function Find-InnoSetupCompiler {
+    $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'),
+        'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+        'C:\Program Files\Inno Setup 6\ISCC.exe'
+    )
+    foreach ($c in $candidates) {
+        if (Test-Path -LiteralPath $c) { return $c }
+    }
+    return $null
+}
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $publishTempRoot = $null
 Push-Location $repoRoot
 
 try {
-    Write-Host '==> [1/5] Restoring and building solution (Release, -warnaserror)...' -ForegroundColor Cyan
-    dotnet build IT-Device-Reporting.sln -c Release -warnaserror
+    Write-Host '==> [1/6] Restoring and building solution (Release, -warnaserror)...' -ForegroundColor Cyan
+    dotnet build IT-Device-Reporting.sln -c Release -warnaserror -m:1 -nr:false -p:UseSharedCompilation=false
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
 
     if (-not $SkipTests) {
-        Write-Host '==> [2/5] Running automated xUnit test suite...' -ForegroundColor Cyan
+        Write-Host '==> [2/6] Running automated xUnit test suite...' -ForegroundColor Cyan
         dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build
         if ($LASTEXITCODE -ne 0) { throw "Tests failed with exit code $LASTEXITCODE" }
     }
 
     if (-not $SkipVulnerabilityCheck) {
-        Write-Host '==> [3/5] Checking NuGet dependencies for known vulnerabilities...' -ForegroundColor Cyan
+        Write-Host '==> [3/6] Checking NuGet dependencies for known vulnerabilities...' -ForegroundColor Cyan
         dotnet list IT-Device-Reporting.sln package --vulnerable --include-transitive
         if ($LASTEXITCODE -ne 0) { throw "Vulnerability scan command failed with exit code $LASTEXITCODE" }
     }
@@ -59,7 +77,7 @@ try {
     $portableArtifacts = Join-Path $publishTempRoot 'portable'
     $slimArtifacts = Join-Path $publishTempRoot 'slim'
 
-    Write-Host '==> [4/5] Publishing self-contained portable single-file EXE (dist/win-x64)...' -ForegroundColor Cyan
+    Write-Host '==> [4/6] Publishing self-contained portable single-file EXE (dist/win-x64)...' -ForegroundColor Cyan
     dotnet build-server shutdown | Out-Null
     dotnet publish src/Application/ITDeviceReporting.App.csproj `
         -c Release -r win-x64 -m:1 -nr:false -p:UseSharedCompilation=false `
@@ -75,14 +93,13 @@ try {
     Get-ChildItem -LiteralPath $distPortable -Filter '*.xml' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 
     $portableExe = Join-Path $distPortable 'SysBrief.exe'
-    $hash = (Get-FileHash -LiteralPath $portableExe -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  SysBrief.exe" | Out-File -FilePath (Join-Path $distPortable 'SysBrief.exe.sha256') -Encoding ascii
+    $portableHash = (Get-FileHash -LiteralPath $portableExe -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$portableHash  SysBrief.exe" | Out-File -FilePath (Join-Path $distPortable 'SysBrief.exe.sha256') -Encoding ascii
 
-    # Copy release-named portable artifact to dist/ root for direct GitHub Releases upload
     $releasePortableName = "SysBrief-v$ReleaseVersion-Portable-win-x64.exe"
     $releasePortablePath = Join-Path $distRoot $releasePortableName
     Copy-Item -LiteralPath $portableExe -Destination $releasePortablePath -Force
-    "$hash  $releasePortableName" | Out-File -FilePath ($releasePortablePath + '.sha256') -Encoding ascii
+    "$portableHash  $releasePortableName" | Out-File -FilePath ($releasePortablePath + '.sha256') -Encoding ascii
 
     foreach ($doc in @('LICENSE', 'README.md', 'THIRD_PARTY_NOTICES.md', 'SECURITY.md')) {
         $src = Join-Path $repoRoot $doc
@@ -91,7 +108,7 @@ try {
         }
     }
 
-    Write-Host '==> [5/5] Publishing framework-dependent distribution (dist/framework-dependent)...' -ForegroundColor Cyan
+    Write-Host '==> [5/6] Publishing framework-dependent distribution (dist/framework-dependent)...' -ForegroundColor Cyan
     dotnet build-server shutdown | Out-Null
     $slimStage = Join-Path $publishTempRoot 'slim-out'
     New-Item -ItemType Directory -Force -Path $slimStage | Out-Null
@@ -115,14 +132,56 @@ try {
     $slimHash = (Get-FileHash -LiteralPath $slimZip -Algorithm SHA256).Hash.ToLowerInvariant()
     "$slimHash  $slimZipName" | Out-File -FilePath ($slimZip + '.sha256') -Encoding ascii
 
+    $checksumLines = [System.Collections.Generic.List[string]]::new()
+
+    $setupPath = $null
+    $setupHash = $null
+    if (-not $SkipInstaller) {
+        $iscc = Find-InnoSetupCompiler
+        $issPath = Join-Path $repoRoot 'build\installer.iss'
+        if ($iscc -and (Test-Path -LiteralPath $issPath)) {
+            Write-Host "==> [6/6] Building Setup installer via Inno Setup ($iscc)..." -ForegroundColor Cyan
+            $setupStage = Join-Path $publishTempRoot 'setup-out'
+            New-Item -ItemType Directory -Force -Path $setupStage | Out-Null
+            & $iscc "/DMyAppVersion=$ReleaseVersion" "/O$setupStage" $issPath
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed with exit code $LASTEXITCODE" }
+
+            $setupName = "IT-Cihaz-Raporlama-Setup-v$ReleaseVersion.exe"
+            $setupStageFile = Join-Path $setupStage $setupName
+            $setupPath = Join-Path $distRoot $setupName
+            if (-not (Test-Path -LiteralPath $setupStageFile)) {
+                throw "Expected installer output not found: $setupStageFile"
+            }
+
+            Copy-Item -LiteralPath $setupStageFile -Destination $setupPath -Force
+            $setupHash = (Get-FileHash -LiteralPath $setupPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$setupHash  $setupName" | Out-File -FilePath ($setupPath + '.sha256') -Encoding ascii
+            $checksumLines.Add("$setupHash  $setupName")
+        }
+        else {
+            Write-Warning 'Inno Setup (ISCC.exe) not found; skipping Setup.exe generation.'
+        }
+    }
+
+    $checksumLines.Add("$portableHash  $releasePortableName")
+    $checksumLines.Add("$slimHash  $slimZipName")
+    $checksumManifest = Join-Path $distRoot 'SHA256SUMS.txt'
+    $checksumLines | Out-File -FilePath $checksumManifest -Encoding ascii
+
     $sizeMb = [Math]::Round((Get-Item -LiteralPath $portableExe).Length / 1MB, 2)
     $slimSizeMb = [Math]::Round((Get-Item -LiteralPath $slimZip).Length / 1MB, 2)
     Write-Host ''
-    Write-Host "Build & packaging complete!" -ForegroundColor Green
+    Write-Host 'Build & packaging complete!' -ForegroundColor Green
+    if ($setupPath) {
+        $setupSizeMb = [Math]::Round((Get-Item -LiteralPath $setupPath).Length / 1MB, 2)
+        Write-Host "  Setup EXE    : $setupPath ($setupSizeMb MB)"
+        Write-Host "  Setup SHA256 : $setupHash"
+    }
     Write-Host "  Portable EXE : $releasePortablePath ($sizeMb MB)"
-    Write-Host "  SHA-256      : $hash"
+    Write-Host "  SHA-256      : $portableHash"
     Write-Host "  Slim ZIP     : $slimZip ($slimSizeMb MB)"
     Write-Host "  Slim SHA-256 : $slimHash"
+    Write-Host "  Manifest     : $checksumManifest"
 }
 finally {
     if ($publishTempRoot -and (Test-Path -LiteralPath $publishTempRoot)) {

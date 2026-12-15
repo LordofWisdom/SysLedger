@@ -226,4 +226,5 @@ public sealed class InstalledSoftwareInfo
     public string InstallDate { get; set; } = string.Empty;
     public string Scope { get; set; } = string.Empty;
     public string Architecture { get; set; } = string.Empty;
+    public string InstallerType { get; set; } = string.Empty;
 }

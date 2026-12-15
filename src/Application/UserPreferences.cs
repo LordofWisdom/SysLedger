@@ -17,8 +17,9 @@ public sealed class UserPreferences
     public string? OutputDirectory { get; set; }
     public string Theme { get; set; } = "Light";
     public bool IncludeDocx { get; set; }
-    public bool IncludeInstalledSoftware { get; set; }
+    public bool IncludeInstalledSoftware { get; set; } = true;
     public bool MaskSensitiveData { get; set; }
+    public bool CheckUpdatesOnStartup { get; set; } = true;
 
     private static string PreferencesFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

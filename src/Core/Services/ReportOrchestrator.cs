@@ -188,19 +188,9 @@ public sealed class ReportOrchestrator
             {
                 throw;
             }
-            catch (FileNotFoundException ex)
-            {
-                pdfSkippedReason = localizer.Get("result.pdfUnavailableNotice");
-                report.Warnings.Add(new CollectionWarning
-                {
-                    Category = "PDF",
-                    FieldName = "PdfExport",
-                    Reason = ex.Message
-                });
-            }
             catch (Exception ex)
             {
-                pdfSkippedReason = localizer.Get("result.pdfRenderFailedNotice");
+                pdfSkippedReason = $"{localizer.Get("result.pdfRenderFailedNotice")} ({ex.Message})";
                 report.Warnings.Add(new CollectionWarning
                 {
                     Category = "PDF",

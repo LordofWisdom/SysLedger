@@ -1,6 +1,42 @@
 # Changelog
 
-All notable changes to **SysBrief** (*Windows IT Device Reporting*) are documented in this file.
+All notable changes to **SysBrief** (*IT-Cihaz-Raporlama / Windows IT Device Reporting*) are documented in this file.
+
+## [0.9.2] - 2026-12-15 (Browser-Independent PDF, 30-Day Diagnostics, Bulk Management & Setup Installer · Active Development)
+
+Major reliability, diagnostics, UX, and distribution milestone removing all external browser dependencies from PDF generation and introducing an Inno Setup Windows installer.
+
+### Added
+- **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT License):**
+  - Completely removed external Microsoft Edge / Google Chrome headless execution and temp browser profiles from `PdfReportGenerator`.
+  - Added `PdfFontResolver` loading local TrueType Unicode system fonts (`Segoe UI` / `Arial` / `Tahoma` / `Consolas`) with embedded Turkish glyphs, embedded logo, crisp multi-page pagination with repeating table headers, orphan-heading prevention, `Page X / Y` footers, and a strictly single-page A4 One-Page Summary layout.
+  - Works offline on Windows 10, Windows 10 LTSC, GPO-locked endpoints, Edge-less installations, and Windows 11.
+- **30-Day System Diagnostics, BSOD/Minidump, Windows Update & Pending Reboot Analysis:**
+  - Replaced 14-day classic `EventLog` scans with fast server-side XPath `EventLogReader` queries over a **30-day** window distinguishing Critical (`Level=1`) vs Error (`Level=2`) events across Kernel-Power 41 / EventLog 6008, BugCheck 1001, Storage/NTFS errors, WHEA hardware errors, Service Control Manager crashes (`7031`/`7034`/`7023`), and display driver TDR resets — listing up to 25 deduplicated high-impact events in HTML and PDF.
+  - Added read-only local metadata inspection of `C:\Windows\Minidump` and `C:\Windows\MEMORY.DMP` (total count, last 30 days count, latest timestamp, size, and clear notice that deep stack analysis requires local WinDbg; never uploaded externally).
+  - Added strictly offline (`Online = false`) Windows Update & Patch analysis combining `Win32_QuickFixEngineering` installed KBs, Auto Update registry detect/install timestamps (with check-to-install day delta), and offline WUA cache.
+  - Added detailed Pending Reboot indicator breakdown (`Component Based Servicing`, `Windows Update`, `UpdateExeVolatile`, and informational `PendingFileRenameOperations` count).
+  - Added 4-state health status classification (`Good` / `Needs Attention` / `Critical` / `Insufficient Data`) alongside the 0–100 score and explicit impact factors.
+- **Report Center Bulk Selection & Deletion (`Raporlarım`):**
+  - Added per-card checkboxes, Select All / Clear Selection tri-state control, live selected count badge, single-lock atomic batch delete (`ReportArchiveService.DeleteReports`), and double-safe confirmation warnings (`DefaultResult = No`) when deleting multiple or all reports.
+- **Redesigned Settings Window (`SettingsWindow`):**
+  - Rebuilt Settings into a resizable, scrollable, card-grouped Fluent layout with vector icons, Fluent toggle switches, and a fixed row-aligned 2-column Appearance & Language grid (eliminating the wrapped-label ComboBox misalignment).
+- **Secure Single-Shot Startup Version Check (`UpdateCheckService`, `UpdateDialog`):**
+  - Performs at most one HTTPS `GET` request on startup (controllable in Settings, disabled in `--silent` CLI) against the pinned GitHub Releases API with strict TLS validation, zero telemetry, 5-second timeout, and non-intrusive update banner.
+  - Intentionally directs users to the official GitHub Release page (`ExternalLinkGuard`) instead of auto-executing unsigned binaries without an independent Authenticode signature chain.
+- **Windows Installer (`IT-Cihaz-Raporlama-Setup-v0.9.2.exe`):**
+  - Added `build/installer.iss` (Inno Setup 6, Turkish + English wizard, selectable install directory, Start Menu + optional Desktop shortcut, least-privilege `lowest` default with admin override dialog, preserving user settings and report archives across upgrades and uninstallation) plus unified `SHA256SUMS.txt`.
+
+### Fixed
+- **Windows 10 Installed Applications Visibility & Completeness:**
+  - Changed `UserPreferences.IncludeInstalledSoftware` and `ReportOptions.IncludeInstalledSoftware` default to `true` so fresh Windows 10/11 installations capture installed apps out of the box.
+  - Extended `WindowsCoreInventoryCollector` to scan all 4 Uninstall registry views (`HKLM` 64-bit, `HKLM` 32-bit, `HKCU` 64-bit, `HKCU` 32-bit), added `QuietDisplayName` and `VersionMajor.VersionMinor` fallbacks, inferred per-user architecture (`64-bit` / `32-bit`), detected `MSI` vs `EXE`, and added the **Architecture** column to HTML, PDF, CSV, and DOCX tables.
+- **HTML Report Filter Scope Bug:** Scoped Findings severity filter buttons to `#findings .filter-btn` so clicking Installed Software scope filters no longer hides rows in the Findings table.
+- **NuGet Transitive Security Pinning:** Explicitly pinned `System.Security.Cryptography.Pkcs` to `11.0.1` alongside `PDFsharp 6.2.4`, maintaining **0 NuGet vulnerabilities** across all 7 projects.
+
+### Verified
+- Release build (`-warnaserror`): **0 Warnings, 0 Errors**.
+- Automated xUnit test suite: **102 / 102** passing.
 
 ## [0.9.1] - 2026-12-15 (Windows 10 Field Fixes & Software Report Redesign · Active Development)
 

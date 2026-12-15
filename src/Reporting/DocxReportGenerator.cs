@@ -207,13 +207,15 @@ public sealed class DocxReportGenerator : IReportGenerator
                 a.Name,
                 string.IsNullOrWhiteSpace(a.Version) ? "—" : a.Version,
                 string.IsNullOrWhiteSpace(a.Publisher) ? "—" : a.Publisher,
-                string.IsNullOrWhiteSpace(a.InstallDate) ? "—" : a.InstallDate
+                string.IsNullOrWhiteSpace(a.InstallDate) ? "—" : a.InstallDate,
+                string.IsNullOrWhiteSpace(a.Architecture) ? "—" : a.Architecture
             }).ToList();
             body.AppendLine(MakeTable([
                 loc.Get("software.col.name"),
                 loc.Get("software.col.version"),
                 loc.Get("software.col.publisher"),
-                loc.Get("software.col.installDate")], swRows));
+                loc.Get("software.col.installDate"),
+                loc.Get("software.col.arch")], swRows));
         }
 
         // Warnings

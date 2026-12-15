@@ -1,56 +1,59 @@
-# Test & Verification Report — SysBrief v0.9.1
+# Test & Verification Report — IT-Cihaz-Raporlama / SysBrief v0.9.2
 
 **Date:** 2026-12-15  
-**Environments:**
-- **Windows 11 (x64, Standard User & Elevated Administrator):** `.NET 10 SDK`, Microsoft Edge + WebView2 Runtime — direct build, automated test suite, and live `v0.9.1` Portable EXE verification.
-- **Windows 10 22H2 (x64, Elevated Administrator):** Multi-disk desktop validation with `v0.9.0` across all TR/EN reporting modes; the 6 compatibility and layout findings identified directly drove `v0.9.1`.
-
+**Primary Verification Environment:** Windows 11 (x64), `.NET 10 SDK`, Inno Setup 6.7.3 — direct build, automated test suite, live Portable EXE verification, and live `Setup.exe` install/run/uninstall verification.  
 **Development Status:** Active Development (Public Preview)
 
 ---
 
-## 1. Automated Build, Test & Security Audit Results (`v0.9.1`)
+## 1. Automated Build, Test & Security Audit Results (`v0.9.2`)
 
 | Check | Command / Target | Result |
 | --- | --- | --- |
 | **Clean Release Build** | `dotnet build IT-Device-Reporting.sln -c Release -warnaserror` | **PASS** — 0 Warnings, 0 Errors |
-| **Automated xUnit Suite** | `dotnet test IT-Device-Reporting.sln -c Release` | **PASS** — **98 / 98 passed** (0 failed, 0 skipped) |
-| **NuGet Vulnerability Scan** | `dotnet list IT-Device-Reporting.sln package --vulnerable --include-transitive` | **PASS** — 0 vulnerable packages across all 7 projects |
-| **Secret / PII / Device Data Scan** | Source, XAML, JSON, Markdown, PS1, CI workflows, screenshots | **PASS** — 0 leaked secrets, device details, or local user paths |
-| **Portable EXE & Slim ZIP** | `build/publish.ps1` | **PASS** — `SysBrief-v0.9.1-Portable-win-x64.exe` + `SysBrief-v0.9.1-Slim-win-x64.zip` + SHA-256 |
+| **Automated xUnit Suite** | `dotnet test IT-Device-Reporting.sln -c Release` | **PASS** — **102 / 102 passed** (0 failed, 0 skipped, ~330 ms) |
+| **NuGet Vulnerability Scan** | `dotnet list IT-Device-Reporting.sln package --vulnerable --include-transitive` | **PASS** — 0 vulnerable packages across all 7 projects (`PDFsharp 6.2.4` + pinned `System.Security.Cryptography.Pkcs 11.0.1`) |
+| **Privacy / Secret / Device-Data Audit** | `git diff`, working tree, docs, tests, release notes | **PASS** — 0 real hostnames, serials, MACs, IPs, dumps, event logs, tokens, or local user paths |
+| **Distribution Packaging** | `build/publish.ps1` (with Inno Setup 6) | **PASS** — `IT-Cihaz-Raporlama-Setup-v0.9.2.exe` (58.37 MB), `SysBrief-v0.9.2-Portable-win-x64.exe` (63.23 MB), `SysBrief-v0.9.2-Slim-win-x64.zip` (2.23 MB), `SHA256SUMS.txt` |
 
-### New `v0.9.1` Regression Tests Added (92 -> 98 Tests)
+### New `v0.9.2` Automated Tests Added (98 → 102 Tests)
 
-- `DiskVendorInferenceHandlesNvmePrefixAndSeagateModelCodes`: Verifies generic storage bus filtering (`NVMe`, `SCSI`) and model-prefix resolution using synthetic drive model fixtures.
-- `CustomBuiltSystemDetectionSeparatesRetailBoardsFromSerializedOemLaptops`: Verifies unserialized retail desktop boards classify as `Custom-Built PC` while serialized OEM laptops remain `OEM System`.
-- `StandardReportOmitsSmartColumnAndRendersDashForEmptyNetworkCells`: Verifies Standard HTML omits `SMART Telemetry` and renders `—` instead of empty `<code></code>` pills.
-- `OnePageReportIncludesFiveVolumesAndSelectsSystemDiskSerial`: Verifies 5+ fixed disk volumes, `System Disk SN (C:)`, and multi-disk aggregate health using synthetic storage fixtures.
-- `InstalledSoftwareRedesignRendersLargeListInHtmlCsvAndDocxWithoutErrors`: Stress-tests 150 synthetic installed applications across HTML (summary strip, inline search, appendix ordering after Findings), CSV, and DOCX.
-- `InstallDateNormalizerHandlesStandardFormatsAndRejectsGarbage`: Verifies ISO-8601 date normalization and invalid-date rejection.
+- `BrowserIndependentAdvancedPdfRendersDiagnosticsAndTurkishSoftwareCleanly`: Verifies pure in-process `PDFsharp 6.2.4` rendering of Advanced mode with 30-day events, synthetic crash dump metadata, installed KBs, Pending Reboot breakdown, and Turkish Unicode application names (`ŞĞÜİÖÇ`) without invoking any browser.
+- `ReportArchiveBatchDeleteRemovesSelectedPreservesUnselectedAndProtectsOutsideFiles`: Verifies atomic multi-report deletion (`ReportArchiveService.DeleteReports`), unselected retention, missing-ID counting, and NTFS outside-root file protection.
+- `UpdateCheckServiceParsesSemVerRejectsUntrustedUrlsAndIgnoresDrafts`: Verifies SemVer comparison, draft filtering, rejection of malicious API `html_url` values in favor of pinned official GitHub release URLs, and `ExternalLinkGuard` release-tag allowlisting.
+- `HealthEvaluatorCategorizesInsufficientDataAndNewDiagnosticFindings`: Verifies 4-state health category (`insufficient` under low telemetry coverage) and new `OS-07` (crash dumps), `OS-08` (repeated service crashes), and `OS-09` (stale Windows Updates > 90 days) findings.
 
 ---
 
-## 2. Live `v0.9.1` Portable EXE Verification (Windows 11 x64)
+## 2. Live `v0.9.2` Binary & Installer Verification (Windows 11 x64)
 
-Executed the packaged `dist/SysBrief-v0.9.1-Portable-win-x64.exe` (`FileVersion = 0.9.1.0`) in `--silent --software --mask` mode across all three reporting modes:
+### A. Live Portable EXE (`SysBrief-v0.9.2-Portable-win-x64.exe`, `FileVersion = 0.9.2.0`)
 
-| Mode | Flags | Exit Code | Outputs Verified | Visual & Data Audit |
-| --- | --- | :---: | --- | --- |
-| **OnePageSummary** | `--lang tr-TR --silent --software --mask` | `0` | PDF, HTML, JSON, CSV | **1 / 1 A4 page**, no KPI ellipsis truncation, installed software count included cleanly, `0` mojibake |
-| **Standard** | `--lang tr-TR --silent --software --mask --no-docx` | `0` | PDF, HTML, JSON, CSV | SMART column omitted, `[C:]` system disk pill shown, redesigned software table with clean pagination, no orphan trailing page, `0` mojibake |
-| **Advanced** | `--lang tr-TR --silent --software --mask --docx` | `0` | PDF, HTML, JSON, CSV, DOCX | Findings & Recommendations rendered ahead of software appendix, executive summary strip + top publishers chips verified, clean word-boundary wrapping, `0` empty `<code>` pills, `0` mojibake |
+Executed in `--silent --mask --docx` mode across all three reporting modes (with zero Edge/Chrome invocation for PDF):
+
+| Mode | Exit Code | Native PDF Output | Verification Summary |
+| --- | :---: | --- | --- |
+| **OnePageSummary** (`tr-TR`) | `0` | Valid `%PDF-`, **1 / 1 A4 page** (74.8 KB) | Strictly single page, embedded logo & Turkish fonts, 0 warnings |
+| **Standard** (`tr-TR`) | `0` | Valid `%PDF-`, 5 pages (94.1 KB) | Clean pagination, installed applications included by default with Architecture column |
+| **Advanced** (`tr-TR`) | `0` | Valid `%PDF-`, 7 pages (104.8 KB) | 30-day diagnostics (`id="diagnostics"`), software table with `64-bit`/`32-bit` architecture, `Warnings = 0`, `MojibakeHits = 0` |
+
+### B. Live Setup Installer (`IT-Cihaz-Raporlama-Setup-v0.9.2.exe`, `FileVersion = 0.9.2.0`)
+
+| Step | Command / Action | Result |
+| --- | --- | --- |
+| **Silent Per-User Install** | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR=<temp>` | **PASS** (`ExitCode = 0`, `SysBrief.exe` + `unins000.exe` created without UAC) |
+| **Run Installed Binary** | `SysBrief.exe --lang en-US --mode OnePageSummary --out <temp> --silent --mask` | **PASS** (`ExitCode = 0`, valid A4 PDF produced) |
+| **Clean Uninstallation** | `unins000.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` | **PASS** (`ExitCode = 0`, `SysBrief.exe` removed, user report archive preserved 100% intact) |
 
 ---
 
-## 3. Windows 10 22H2 Validation Notes
+## 3. Explicitly Untested Environments (Not Claimed as Verified)
 
-- `v0.9.0` was validated on Windows 10 22H2 across all TR/EN modes (`Warnings = 0`, all PDFs rendered cleanly).
-- All 6 edge cases identified (Standard SMART column, generic bus storage vendor inference, One-Page 5+ volumes & `C:` disk serial, PDF orphan footer & empty network `<code>` pills, Custom PC vs OEM classification, and quick Home screen toggles) were fixed and verified via synthetic regression tests and live `v0.9.1` execution.
+The following target environments were **not** physically available in this build environment and must be validated on real hardware before claiming full matrix certification:
 
----
-
-## 4. Explicitly Untested Scenarios (Not Claimed as Verified)
-
-- **Direct Windows 10 hardware re-test of the `v0.9.1` binary:** Automated regression tests cover the multi-disk/network/board scenarios synthetically; running the `v0.9.1` EXE directly on physical Windows 10 hardware remains to be performed by the author.
-- **ARM64, Active Directory Domain-Joined, and Edge/WebView2-absent systems** were not live-tested in this cycle.
-- **Authenticode Code Signing:** Distributed binaries remain unsigned.
+- **Physical Windows 10 22H2 re-test** of the `v0.9.2` binary and 4-view Uninstall registry scanner.
+- **Physical Windows 10 LTSC** and **physically Edge-removed** Windows installations (although `PdfReportGenerator` contains zero references to Edge/Chrome/WebView2 and executes strictly in-process via `PDFsharp 6.2.4`).
+- **GPO-restricted / Active Directory Domain-joined** enterprise endpoints.
+- **Air-gapped physical offline machine** test of startup version check timeout behavior (offline error handling is unit/code-verified with a 5-second timeout and non-blocking catch).
+- **In-place upgrade test from a previously installed `v0.9.1` Setup** (no `v0.9.1` Setup existed previously; stable Inno Setup `AppId` and user-data preservation logic are configured in `build/installer.iss`).
+- **ARM64 Windows** and **Authenticode code signing** (no code-signing certificate is configured).

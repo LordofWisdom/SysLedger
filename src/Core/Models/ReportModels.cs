@@ -48,8 +48,9 @@ public sealed class ReportOptions
 
     /// <summary>
     /// When true, collects a read-only summary of installed applications from Windows Uninstall registry keys.
+    /// Enabled by default in v0.9.2 so Windows 10/11 application inventories are captured reliably.
     /// </summary>
-    public bool IncludeInstalledSoftware { get; set; }
+    public bool IncludeInstalledSoftware { get; set; } = true;
 
     /// <summary>
     /// When true, masks sensitive identifiers (serial numbers, UUID, MAC, IPv4 host octets, username)
@@ -95,7 +96,7 @@ public sealed class ReportOutputFiles
 
 public sealed class FullDeviceReport
 {
-    public string AppVersion { get; set; } = "0.9.1";
+    public string AppVersion { get; set; } = "0.9.2";
     public bool IsMasked { get; set; }
     public bool SoftwareScanEnabled { get; set; }
     public ReportMode Mode { get; set; } = ReportMode.Standard;

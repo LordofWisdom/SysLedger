@@ -137,6 +137,46 @@ public sealed class ReportArchiveService
         });
     }
 
+    public (int DeletedCount, int NotFoundCount) DeleteReports(string archiveRoot, IEnumerable<string> reportIds)
+    {
+        ArgumentNullException.ThrowIfNull(reportIds);
+        var idSet = new HashSet<string>(reportIds.Where(id => !string.IsNullOrWhiteSpace(id)), StringComparer.OrdinalIgnoreCase);
+        if (idSet.Count == 0) return (0, 0);
+
+        return WithArchiveLock(archiveRoot, () =>
+        {
+            ReportArchiveIndex index = LoadIndex(archiveRoot);
+            int deleted = 0;
+
+            var remaining = new List<ReportArchiveEntry>(index.Reports.Count);
+            foreach (ReportArchiveEntry entry in index.Reports)
+            {
+                if (idSet.Contains(entry.Id))
+                {
+                    TrySafeDeleteFile(archiveRoot, entry.HtmlPath);
+                    TrySafeDeleteFile(archiveRoot, entry.PdfPath);
+                    TrySafeDeleteFile(archiveRoot, entry.DocxPath);
+                    TrySafeDeleteFile(archiveRoot, entry.CsvPath);
+                    TrySafeDeleteFile(archiveRoot, entry.JsonPath);
+                    deleted++;
+                }
+                else
+                {
+                    remaining.Add(entry);
+                }
+            }
+
+            if (deleted > 0)
+            {
+                index.Reports = remaining;
+                index.UpdatedAt = DateTimeOffset.Now;
+                SaveIndex(archiveRoot, index);
+            }
+
+            return (deleted, Math.Max(0, idSet.Count - deleted));
+        });
+    }
+
     public int ExportReport(ReportArchiveEntry entry, string destinationDirectory)
     {
         string dest = PathSecurity.ValidateOutputDirectory(destinationDirectory);

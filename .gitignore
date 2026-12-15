@@ -48,7 +48,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
-# Locally generated device reports (prevent accidental PII upload)
+# Locally generated device reports, dumps, event logs & local config (prevent accidental PII upload)
 *_Cihaz-*.html
 *_Cihaz-*.pdf
 *_Cihaz-*.docx
@@ -60,3 +60,8 @@ Desktop.ini
 *_Device-*.csv
 *_Device-*.json
 Reports_Index.json
+preferences.json
+*.dmp
+*.mdmp
+*.evtx
+*-Setup-*.exe

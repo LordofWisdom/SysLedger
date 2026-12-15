@@ -15,6 +15,8 @@ namespace ITDeviceReporting.App.Views;
 public partial class ReportCenterView : UserControl, IDisposable
 {
     private readonly ReportCenterViewModel _vm = new();
+    private readonly HashSet<string> _checkedReportIds = new(StringComparer.OrdinalIgnoreCase);
+    private List<ArchiveListItemViewModel> _currentItems = [];
     private ILocalizer? _loc;
     private string _outputDirectory = string.Empty;
     private ReportArchiveEntry? _selectedArchiveEntry;
@@ -102,6 +104,8 @@ public partial class ReportCenterView : UserControl, IDisposable
         BtnCenterRename.Content = _loc.Get("center.action.rename");
         BtnCenterExport.Content = _loc.Get("center.action.export");
         BtnCenterDelete.Content = _loc.Get("center.action.delete");
+        ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
+        BtnBulkDelete.Content = _loc.Get("center.bulk.deleteSelected");
         if (_selectedArchiveEntry is null)
         {
             TxtPreviewStatus.Text = _loc.Get("center.preview.placeholder");
@@ -123,9 +127,16 @@ public partial class ReportCenterView : UserControl, IDisposable
         if (_loc is null) return;
         string? keepSelectedId = selectReportId ?? _selectedArchiveEntry?.Id;
 
-        List<ArchiveListItemViewModel> filtered = _vm.BuildFilteredItems(TxtSearchReports.Text, _loc, this);
+        // Prune checked IDs that no longer exist in the archive
+        var validIds = new HashSet<string>(_vm.AllEntries.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
+        _checkedReportIds.IntersectWith(validIds);
+
+        List<ArchiveListItemViewModel> filtered = _vm.BuildFilteredItems(TxtSearchReports.Text, _loc, this, _checkedReportIds);
+        _currentItems = filtered;
         ListArchiveReports.ItemsSource = filtered;
         PanelArchiveEmpty.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BulkToolbar.Visibility = filtered.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateBulkSelectionState();
 
         if (!string.IsNullOrWhiteSpace(keepSelectedId))
         {
@@ -146,6 +157,139 @@ public partial class ReportCenterView : UserControl, IDisposable
             _selectedArchiveEntry = null;
             UpdateCenterActionButtons();
             ShowPreviewFallback(_loc.Get("center.preview.placeholder"));
+        }
+    }
+
+    private void OnItemCheckBoxClick(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is CheckBox { DataContext: ArchiveListItemViewModel item })
+        {
+            if (item.IsChecked)
+            {
+                _checkedReportIds.Add(item.Entry.Id);
+            }
+            else
+            {
+                _checkedReportIds.Remove(item.Entry.Id);
+            }
+            UpdateBulkSelectionState();
+        }
+    }
+
+    private void OnSelectAllClicked(object sender, RoutedEventArgs e)
+    {
+        if (_currentItems.Count == 0) return;
+
+        // If all visible items are already checked, clear all; otherwise check all visible items
+        bool allVisibleChecked = _currentItems.All(i => i.IsChecked);
+        bool targetState = !allVisibleChecked;
+
+        foreach (ArchiveListItemViewModel item in _currentItems)
+        {
+            item.IsChecked = targetState;
+            if (targetState)
+            {
+                _checkedReportIds.Add(item.Entry.Id);
+            }
+            else
+            {
+                _checkedReportIds.Remove(item.Entry.Id);
+            }
+        }
+
+        UpdateBulkSelectionState();
+    }
+
+    private void UpdateBulkSelectionState()
+    {
+        if (_loc is null) return;
+
+        int visibleTotal = _currentItems.Count;
+        int visibleChecked = _currentItems.Count(i => i.IsChecked);
+        int totalChecked = _checkedReportIds.Count;
+
+        if (visibleTotal == 0 || visibleChecked == 0)
+        {
+            ChkSelectAll.IsChecked = false;
+            ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
+        }
+        else if (visibleChecked == visibleTotal)
+        {
+            ChkSelectAll.IsChecked = true;
+            ChkSelectAll.Content = _loc.Get("center.bulk.clearSelection");
+        }
+        else
+        {
+            ChkSelectAll.IsChecked = null;
+            ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
+        }
+
+        BadgeSelectedCount.Visibility = totalChecked > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TxtSelectedCount.Text = _loc.Format("center.bulk.selectedCount", totalChecked);
+        BtnBulkDelete.IsEnabled = totalChecked > 0;
+    }
+
+    private async void OnBulkDelete(object sender, RoutedEventArgs e)
+    {
+        if (_loc is null || _checkedReportIds.Count == 0) return;
+
+        List<ReportArchiveEntry> targets = _vm.AllEntries
+            .Where(r => _checkedReportIds.Contains(r.Id))
+            .ToList();
+
+        if (targets.Count == 0)
+        {
+            _checkedReportIds.Clear();
+            UpdateBulkSelectionState();
+            return;
+        }
+
+        bool deletingAll = targets.Count == _vm.Count && _vm.Count > 1;
+        string sampleList = string.Join("\n• ", targets.Take(5).Select(t => t.DisplayName));
+        if (targets.Count > 5)
+        {
+            sampleList += $"\n• (+{targets.Count - 5} ...)";
+        }
+
+        string msg = deletingAll
+            ? _loc.Format("center.bulk.deleteAllConfirmMsg", targets.Count, sampleList)
+            : _loc.Format("center.bulk.deleteConfirmMsg", targets.Count, sampleList);
+
+        // Default to 'No' so accidental Enter key never deletes reports
+        MessageBoxResult confirm = MessageBox.Show(
+            msg,
+            _loc.Get("center.bulk.deleteConfirmTitle"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+
+        if (confirm != MessageBoxResult.Yes) return;
+
+        ReleasePreviewFileLock();
+        await Task.Delay(120);
+
+        try
+        {
+            (int deletedCount, int notFoundCount) = _vm.DeleteBatch(_outputDirectory, targets.Select(t => t.Id));
+            _checkedReportIds.Clear();
+            _selectedArchiveEntry = null;
+            RefreshArchiveList();
+            await LoadSelectedPreviewAsync();
+
+            if (deletedCount == 0)
+            {
+                MessageBox.Show(_loc.Get("center.bulk.deleteNoneFound"), _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else if (notFoundCount > 0)
+            {
+                MessageBox.Show(_loc.Format("center.bulk.deletePartial", deletedCount, notFoundCount), _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error("ReportCenter", "Failed to bulk delete archived reports.", ex);
+            MessageBox.Show(_loc.Get("center.bulk.deleteFailed"), _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
