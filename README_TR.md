@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="README.md"><strong>🇬🇧 English README (Main)</strong></a> &nbsp;·&nbsp;
+  <a href="llms.txt"><strong>llms.txt</strong></a> &nbsp;·&nbsp;
   <a href="AI_DISCLOSURE.md"><strong>Yapay Zekâ Şeffaflık Raporu</strong></a> &nbsp;·&nbsp;
   <a href="SECURITY.md"><strong>Güvenlik Politikası</strong></a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md"><strong>Değişiklik Günlüğü</strong></a>
@@ -27,13 +28,15 @@
 
 ---
 
-## 2. Temel Özellikler (`v0.9.3`)
+## 2. Temel Özellikler (`v0.9.4`)
 
 - **Üç Raporlama Modu:**
-  1. **Tek Sayfalık Özet Rapor:** Kesin 1 A4 sayfasına sığan yönetici/zimmet özeti (PDF, HTML, JSON, CSV) ve teknisyen fiziksel kontrol imza satırı.
-  2. **Standart Raporlama:** Anakart/BIOS, CPU, RAM modülleri, GPU, diskler, işletim sistemi, lisans, Domain/Entra ID, ağ, güvenlik (Secure Boot, TPM, BitLocker, Antivirüs) ve yüklü uygulamalar envanteri.
+  1. **Tek Sayfalık Özet Rapor:** Kesin 1 A4 sayfasına sığan yönetici/zimmet özeti (PDF, HTML, JSON, CSV) ile yapılandırılmış **Fiziksel Durum** (`İyi / Hafif İz / Hasarlı`), **Not**, **Teknisyen Adı**, **İmza** ve **Tarih** alanı.
+  2. **Standart Raporlama:** Anakart/BIOS, çok kaynaklı doğrulanmış seri numarası, CPU, RAM modülleri, GPU, diskler, işletim sistemi, lisans, Entra ID / Domain / Workgroup, Fiziksel/Sanal/VPN/VLAN ağ adaptörleri, güvenlik (Secure Boot, TPM, BitLocker, Antivirüs) ve 11 kategorili 32-bit/64-bit yüklü yazılım envanteri.
   3. **Gelişmiş Raporlama:** Standart kapsam + aktif çevre birimleri (`CfgMgr32`, EDID monitörler, dock/güç, HID, USB), 30 günlük Windows Olay Günlüğü teşhisi (`Level=1` Kritik + `Level=2`/`Level=3` Disk/WHEA/Ekran/Servis çökmesi), yerel `Minidump`/`MEMORY.DMP` üstveri kontrolü, çevrimdışı Windows Update/KB analizi, detaylı Pending Reboot göstergeleri, 0–100 sağlık skoru + 4 kademeli durum (`İyi`, `Dikkat Gerekiyor`, `Kritik`, `Veri Yetersiz`) ve bağımsız **Veri Kapsama Oranı (%)**.
-- **Raporlarım (Rapor Merkezi) ve İki Rapor Karşılaştırma (Diff):** Kalıcı yerel arşiv (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`), sıkılaştırılmış WebView2 uygulama içi önizleme, güvenli yeniden adlandırma (geri alma/rollback destekli), kök dizin doğrulamalı dışa aktarma, görünür öğelerle sınırlı toplu silme ve iki JSON raporunu yan yana karşılaştırma.
+- **Çok Kaynaklı Seri Numarası Doğrulaması (`SerialNumberVerifier`):** `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure` ve `Win32_BaseBoard` kaynaklarını çapraz kontrol eder; OEM yer tutucularını (`To Be Filled By O.E.M.`, `Default string`) eler, çelişkileri ve durumları (`Doğrulandı`, `Tespit Edildi`, `Çelişkili`, `Geçersiz / Yer Tutucu`, `Eksik`, `Erişilemedi`) açıkça raporlar.
+- **Geliştirici Modu ve Tanılama Dışa Aktarma Merkezi (Diagnostic Export Center):** Ayarlar altındaki isteğe bağlı **Geliştirici Seçenekleri** ile yapısal JSONL günlükleri, WMI/CIM süre ve hata kodlarını, envanter JSON/CSV çıktılarını ve 14 bölümlük `DEVELOPER_SUMMARY.md` özetini varsayılan olarak maskeli `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` paketi hâlinde tek tıkla dışa aktarır.
+- **Raporlarım (Rapor Merkezi) ve İki Rapor Karşılaştırma (Diff):** Kalıcı yerel arşiv (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`), sıkılaştırılmış WebView2 uygulama içi önizleme, düzeltilmiş arama kutusu odak/temizleme deneyimi, silme sonrası kesintisiz yeni rapor akışı, güvenli yeniden adlandırma (geri alma/rollback destekli), kök dizin doğrulamalı dışa aktarma, görünür öğelerle sınırlı toplu silme ve iki JSON raporunu yan yana karşılaştırma.
 - **Sıfır Sızıntılı Maskeli Paylaşım (`--mask`):** Sistem/disk/RAM/çevre birimi/monitör seri numaraları, UUID, MAC, IPv4/IPv6, USB/PnP örnek kimlikleri, kullanıcı adları, bulgu/uyarı metinleri ve JSON içindeki yerel kullanıcı yolları maskelenir.
 - **Sessiz CLI (`--silent`):** GPO, Intune ve SCCM otomasyonu için penceresiz ve modal diyalogsuz çalışma (`0`/`1` çıkış kodları).
 - **Açık/Koyu Tema (`Ctrl+T`) ve Çift Dil (`tr-TR`/`en-US`).**
@@ -48,9 +51,9 @@ Kişisel veri içermeyen gerçek `SysLedger v0.9.3` çıktıları [examples/](ex
 ## 3. Kurulum ve Çalıştırma
 
 ### Hazır Dağıtım Paketleri
-- **Kurulum Sihirbazı (Önerilen):** `SysLedger-v0.9.3-Setup-win-x64.exe` (Türkçe/İngilizce, standart kullanıcı dostu kurulum, ayar ve rapor arşivini korur).
-- **Taşınabilir Tek Dosya EXE:** `SysLedger-v0.9.3-Portable-win-x64.exe` (kurulum ve harici `.NET` gerektirmez).
-- **Slim ZIP:** `SysLedger-v0.9.3-Slim-win-x64.zip` (`.NET 10 Desktop Runtime x64` gerektirir).
+- **Kurulum Sihirbazı (Önerilen):** `SysLedger-v0.9.4-Setup-win-x64.exe` (Türkçe/İngilizce, standart kullanıcı dostu kurulum, ayar ve rapor arşivini korur).
+- **Taşınabilir Tek Dosya EXE:** `SysLedger-v0.9.4-Portable-win-x64.exe` (kurulum ve harici `.NET` gerektirmez).
+- **Slim ZIP:** `SysLedger-v0.9.4-Slim-win-x64.zip` (`.NET 10 Desktop Runtime x64` gerektirir).
 
 ### Kaynak Koddan Derleme ve Test
 ```powershell
@@ -73,7 +76,7 @@ dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
 ## 4. Güvenlik ve Şeffaflık
 
 - **Güvenlik Sertleştirmeleri (`v0.9.3`):** Kurcalanmış `Reports_Index.json` engellemesi, sıkılaştırılmış WebView2 önizleme sandbox'ı (`WebResourceRequested` + frame/indirme/izin bloklama), deterministik `script-src 'sha256-...'` HTML CSP, OneDrive `ReparsePoint` uyumu, `SafeProcessRunner` asenkron timeout/kill ve OWASP CSV formül koruması. Ayrıntılar: [SECURITY.md](SECURITY.md) ve [docs/CODE_REVIEW_FINDINGS.md](docs/CODE_REVIEW_FINDINGS.md).
-- **Test Durumu (Dürüst Özet):** Windows 11 (x64) üzerinde `-warnaserror` Release derleme (0 uyarı), **109 / 109** xUnit testi (5 format PII sızıntı testi dahil), 0 NuGet zafiyeti ve sıfır-ağ sandbox içinde canlı `--silent --mask` CLI testleri **BAŞARILI** oldu. Fiziksel Windows 10 22H2 / LTSC, fiziksel `%125`/`%150` OS DPI, GPO kısıtlı AD domain, ARM64 ve Authenticode imzalı çalıştırma henüz **TEST EDİLMEDİ**. Ayrıntılar: [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+- **Test Durumu (Dürüst Özet):** Windows 11 (x64) üzerinde `-warnaserror` Release derleme (0 uyarı), **138 / 138** xUnit testi (yazılım kategorileme, çok kaynaklı seri doğrulama, ağ sınıflandırma, 1 sayfalık teknisyen imza PDF'i, gizli anahtar maskeleme ve Entra ID/Domain/Workgroup Diagnostic ZIP testleri dahil), 0 NuGet zafiyeti ve sıfır-ağ sandbox içinde canlı `--silent --mask` CLI testleri **BAŞARILI** oldu. Fiziksel Windows 10 22H2 / LTSC, fiziksel `%125`/`%150` OS DPI, GPO kısıtlı AD domain, ARM64 ve Authenticode imzalı çalıştırma henüz **GERÇEK CİHAZLARDA TEST EDİLMEDİ**. Ayrıntılar: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) ve [docs/TESTING_ENTERPRISE_SCENARIOS.md](docs/TESTING_ENTERPRISE_SCENARIOS.md).
 - **Yapay Zekâ ve Araç Şeffaflığı:** Projenin sahibi ve karar vericisi **Mustafa Gültekin**'dir. Geliştirme ve inceleme sürecinde kullanılan araç ve modeller (`ChatGPT Free`, `Claude Code` + `DeepSeek-V4.1-Flash`, `Claude` statik inceleme ve `Antigravity` / `Gemini 4 Neon`) rolleriyle birlikte [AI_DISCLOSURE.md](AI_DISCLOSURE.md) dosyasında açıkça belgelenmiştir.
 
 ---

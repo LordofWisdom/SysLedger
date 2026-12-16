@@ -21,6 +21,8 @@ public sealed class UserPreferences
     public bool MaskSensitiveData { get; set; }
     public bool CheckUpdatesOnStartup { get; set; } = true;
     public bool EnableNetworkProbe { get; set; }
+    public bool DeveloperModeEnabled { get; set; }
+    public bool VerboseDiagnosticLogging { get; set; }
 
     private static string PreferencesFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

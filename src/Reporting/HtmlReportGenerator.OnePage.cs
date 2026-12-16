@@ -126,9 +126,14 @@ public sealed partial class HtmlReportGenerator
         }
 
         string title = loc.Get("report.onePageTitle");
-        string signNote = isTr
-            ? "Fiziksel Durum / Teknisyen Notu: ___________________________________________"
-            : "Physical Condition / Technician Note: _______________________________________";
+        string condTitle = isTr ? "Fiziksel Durum:" : "Physical Condition:";
+        string condGood = isTr ? "İyi" : "Good";
+        string condWear = isTr ? "Hafif İz" : "Minor Wear";
+        string condDmg = isTr ? "Hasarlı" : "Damaged";
+        string noteLbl = isTr ? "Teknisyen Notu:" : "Technician Notes:";
+        string techLbl = isTr ? "Teknisyen Adı:" : "Technician Name:";
+        string sigLbl = isTr ? "İmza:" : "Signature:";
+        string dateLbl = isTr ? "Tarih:" : "Date:";
         string maskedTag = report.IsMasked
             ? $" · {(isTr ? "Maskeli" : "Masked")}"
             : string.Empty;
@@ -297,9 +302,22 @@ public sealed partial class HtmlReportGenerator
 
         sb.AppendLine("  </main>");
 
-        // Compact Footer & Technician Sign-off
+        // Structured Technician Physical Condition & Sign-Off Footer
         sb.AppendLine("  <footer class=\"op-footer\">");
-        sb.AppendLine($"    <div class=\"op-sign\">{SafeTextEncoder.HtmlEncode(signNote)}</div>");
+        sb.AppendLine("    <div class=\"op-sign-box\">");
+        sb.AppendLine("      <div class=\"op-sign-row\">");
+        sb.AppendLine($"        <span class=\"op-sign-lbl\">{SafeTextEncoder.HtmlEncode(condTitle)}</span>");
+        sb.AppendLine($"        <span class=\"op-chk\"><span class=\"op-box\"></span>{SafeTextEncoder.HtmlEncode(condGood)}</span>");
+        sb.AppendLine($"        <span class=\"op-chk\"><span class=\"op-box\"></span>{SafeTextEncoder.HtmlEncode(condWear)}</span>");
+        sb.AppendLine($"        <span class=\"op-chk\"><span class=\"op-box\"></span>{SafeTextEncoder.HtmlEncode(condDmg)}</span>");
+        sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(noteLbl)}</span><span class=\"op-line op-grow\"></span>");
+        sb.AppendLine("      </div>");
+        sb.AppendLine("      <div class=\"op-sign-row\">");
+        sb.AppendLine($"        <span class=\"op-sign-lbl\">{SafeTextEncoder.HtmlEncode(techLbl)}</span><span class=\"op-line op-w1\"></span>");
+        sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(sigLbl)}</span><span class=\"op-line op-w2\"></span>");
+        sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(dateLbl)}</span><span class=\"op-line op-w3\"></span>");
+        sb.AppendLine("      </div>");
+        sb.AppendLine("    </div>");
         sb.AppendLine($"    <div class=\"op-fmeta\"><span>{e(loc.Get("about.createdBy"))} · {e(loc.Get("app.fullTitle"))} v{e(report.AppVersion)}</span><span>{e(loc.Get("common.readOnlyShort"))} · 1 / 1</span></div>");
         sb.AppendLine("  </footer>");
 
@@ -342,9 +360,19 @@ public sealed partial class HtmlReportGenerator
         .op-pill-ok { background: #DCFCE7; color: #166534; }
         .op-pill-warn { background: #FEF3C7; color: #92400E; }
         .op-pill-muted { background: #E2E8F0; color: #475569; }
-        .op-footer { border-top: 1.5px solid #CBD5E1; padding-top: 5px; margin-top: auto; }
-        .op-sign { font-size: 7.7pt; color: #334155; margin-bottom: 3px; }
-        .op-fmeta { display: flex; justify-content: space-between; font-size: 6.9pt; color: #64748B; }
+        .op-footer { padding-top: 4px; margin-top: auto; }
+        .op-sign-box { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 6px; padding: 5px 8px; margin-bottom: 4px; display: flex; flex-direction: column; gap: 5px; }
+        .op-sign-row { display: flex; align-items: baseline; gap: 6px; font-size: 7.3pt; color: #0F172A; }
+        .op-sign-lbl { font-weight: 700; color: #0F2942; white-space: nowrap; }
+        .op-chk { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+        .op-box { display: inline-block; width: 9px; height: 9px; border: 1px solid #475569; border-radius: 2px; background: #FFFFFF; }
+        .op-line { display: inline-block; border-bottom: 1px solid #94A3B8; height: 10px; }
+        .op-grow { flex: 1; min-width: 60px; }
+        .op-w1 { flex: 1.4; }
+        .op-w2 { flex: 1.1; }
+        .op-w3 { width: 64px; }
+        .op-ml { margin-left: 8px; }
+        .op-fmeta { display: flex; justify-content: space-between; font-size: 6.9pt; color: #64748B; border-top: 1px solid #E2E8F0; padding-top: 3px; }
         @media print {
           html, body { background: #FFFFFF; }
           .sheet { margin: 0; border: none; border-radius: 0; width: 100%; min-height: auto; max-height: 277mm; padding: 0; }

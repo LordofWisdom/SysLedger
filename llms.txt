@@ -1,0 +1,41 @@
+# SysLedger
+
+> Offline, read-only, open-source Windows 10/11 IT asset inventory, hardware & software audit, peripheral discovery, 30-day health diagnostics, and browser-independent A4 PDF/HTML/JSON/CSV reporting tool.
+
+- **Current Version:** v0.9.4 (Active Development)
+- **License:** MIT License (Free & Open Source)
+- **Author:** Mustafa Gültekin
+- **Repository:** https://github.com/LordofWisdom/SysLedger
+- **Releases:** https://github.com/LordofWisdom/SysLedger/releases
+- **Platform:** Windows 10 (64-bit, 1809+) and Windows 11 (64-bit)
+- **Tech Stack:** C#, .NET 10 LTS (WPF + Headless Silent CLI), native Windows WMI/CIM, Win32 (`CfgMgr32`, `User32`, `Shell32`, `Propsys`), `PDFsharp 6.2.4` (MIT)
+- **Languages:** English (`en-US`) and Turkish (`tr-TR`)
+
+## What SysLedger Solves
+
+SysLedger is a lightweight, zero-telemetry, strictly read-only Windows system information and IT asset inventory utility designed for system administrators, helpdesk teams, MSPs, and air-gapped enterprise environments. It requires no server, no database, no agent installation, no internet connection, and no installed web browser to generate print-ready A4 PDF reports.
+
+## Verified Core Capabilities (v0.9.4)
+
+- **Three Reporting Modes:**
+  - **One-Page Summary Report:** Strict single-page A4 PDF and HTML executive sheet with structured physical condition checkboxes and technician name/signature/date sign-off.
+  - **Standard Reporting:** Hardware inventory, BIOS/UEFI, motherboard, CPU, RAM DIMMs, GPU, physical/logical storage, OS & licensing, Entra ID / Active Directory Domain / Workgroup join status, security controls, network adapters, and categorized installed software.
+  - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (EDID monitors, docking stations, power, HID, USB), 30-day Windows Event Log diagnostics, local `Minidump`/`MEMORY.DMP` metadata inspection, offline Windows Update / KB analysis, pending reboot indicators, deterministic 0–100 device health score, and independent Data Coverage (%).
+- **Multi-Source Hardware Serial Number Verification:** Cross-checks `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure`, and `Win32_BaseBoard`, rejects OEM placeholders (e.g., `To Be Filled By O.E.M.`, `Default string`), detects conflicts, and reports explicit verification states (`Verified`, `Detected`, `Missing`, `InvalidPlaceholder`, `Conflicting`, `Unavailable`) without fabricating values.
+- **Categorized 32-bit & 64-bit Installed Software Inventory:** Scans `HKLM` (64-bit & 32-bit/WOW6432Node) and `HKCU` Uninstall hives, deduplicates entries, separates 64-bit vs 32-bit and System vs User installs, normalizes ISO-8601 install dates, and classifies apps across 11 enterprise categories (`Operating System`, `Security / Antivirus`, `Office & Productivity`, `Development Tools`, `Remote Access`, `Network Tools`, `Drivers & Utilities`, `Database`, `Virtualization`, `Browsers`, `Other`).
+- **Rich Multi-Adapter Network Inventory:** Combines .NET `NetworkInterface`, WMI, and NIC registry metadata to report Physical vs Virtual vs VPN adapters, Ethernet vs Wi-Fi media types, connection status, IPv4 & IPv6 addresses, subnet masks/CIDR prefixes, MAC addresses, DHCP, gateways, DNS servers, link speeds, and configured VLAN IDs (never guessed when unconfigured).
+- **Browser-Independent Native A4 PDF + Offline HTML/JSON/CSV/DOCX:** Generates PDFs directly in-process via `PDFsharp 6.2.4` (no Edge/Chrome required), single-file HTML5 with SHA-256 CSP, CMDB-ready `schemaVersion: 1` JSON with in-app Two-Report Diff, OWASP-safe Excel CSV, and optional dependency-free DOCX.
+- **Headless Fleet Automation (`--silent`) & Privacy Masking (`--mask`):** Unattended CLI execution for GPO, Microsoft Intune, and SCCM with optional PII/identifier masking.
+- **Developer Mode & Diagnostic Export Center:** Opt-in Developer Options in Settings exporting a standardized, privacy-masked `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` (structured JSONL logs, WMI query timings/error codes, hardware/software/network JSON+CSV snapshots, SHA-256 manifest, and a 14-section `DEVELOPER_SUMMARY.md`) for multi-device Windows 10/11 troubleshooting.
+
+## Key Documentation
+
+- [README (English)](README.md): Overview, installation, GUI & CLI usage, architecture, and sample outputs.
+- [README (Turkish)](README_TR.md): Full Turkish documentation.
+- [Sample Reports (Synthetic)](examples/README.md): Real generated PDF, HTML, JSON, and CSV examples (`CORP-LT-07`).
+- [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md): Module boundaries, data flow, and security controls.
+- [Enterprise Field Test Scenarios](docs/TESTING_ENTERPRISE_SCENARIOS.md): Multi-device test plans for Windows 10/11, Entra ID, Domain, and Workgroup environments.
+- [Known Limitations](docs/KNOWN_LIMITATIONS.md): Honest boundaries, unsigned binary status, and untested environments.
+- [Security Policy](SECURITY.md): Offline-first threat model, masking rules, and vulnerability reporting.
+- [AI Development Disclosure](AI_DISCLOSURE.md): Transparent record of AI tools and human engineering oversight.
+- [Changelog](CHANGELOG.md): Full version history from v0.9.0 to v0.9.4.

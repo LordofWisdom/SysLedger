@@ -13,7 +13,7 @@ public partial class MainWindow : Window, IDisposable
     private static readonly Geometry MoonIcon = Geometry.Parse("M12,3a9,9 0 1,0 9,9a7,7 0 0,1 -9,-9Z");
     private static readonly Geometry SunIcon = Geometry.Parse("M12,7a5,5 0 1,0 5,5A5,5 0 0,0 12,7ZM12,1V4M12,20V23M4.22,4.22L6.34,6.34M17.66,17.66L19.78,19.78M1,12H4M20,12H23M4.22,19.78L6.34,17.66M17.66,6.34L19.78,4.22");
 
-    private const string CurrentAppVersion = "0.9.3";
+    private const string CurrentAppVersion = "0.9.4";
 
     private readonly ILocalizer _loc;
     private readonly UserPreferences _prefs;
@@ -69,6 +69,8 @@ public partial class MainWindow : Window, IDisposable
         };
         GenerateView.RequestHostWindowClose += Close;
         ReportCenterViewControl.ArchiveCountChanged += _ => UpdateNavTabLabels();
+        ReportCenterViewControl.ReportsDeleted += ids => GenerateView.OnArchivedReportsDeleted(ids);
+        ReportCenterViewControl.NewReportRequested += SwitchToGenerateHome;
 
         ApplyLocalization();
         UpdateActiveTabStyles();
@@ -271,7 +273,10 @@ public partial class MainWindow : Window, IDisposable
             _prefs.IncludeInstalledSoftware,
             _prefs.MaskSensitiveData,
             _prefs.CheckUpdatesOnStartup,
-            _prefs.EnableNetworkProbe)
+            _prefs.EnableNetworkProbe,
+            _prefs.DeveloperModeEnabled,
+            _prefs.VerboseDiagnosticLogging,
+            GenerateView.LastGeneratedReport)
         {
             Owner = this
         };
@@ -286,7 +291,10 @@ public partial class MainWindow : Window, IDisposable
             _prefs.MaskSensitiveData = win.MaskSensitiveData;
             _prefs.CheckUpdatesOnStartup = win.CheckUpdatesOnStartup;
             _prefs.EnableNetworkProbe = win.EnableNetworkProbe;
+            _prefs.DeveloperModeEnabled = win.DeveloperModeEnabled;
+            _prefs.VerboseDiagnosticLogging = win.VerboseDiagnosticLogging;
             _prefs.Save();
+            App.Logger.DebugLoggingEnabled = _prefs.DeveloperModeEnabled && _prefs.VerboseDiagnosticLogging;
 
             if (win.SelectedTheme != ThemeManager.CurrentTheme)
             {
@@ -312,10 +320,16 @@ public partial class MainWindow : Window, IDisposable
     private void OnOpenLinkedIn(object sender, RoutedEventArgs e) =>
         ExternalLinkGuard.TryOpenWhitelistedUrl(ExternalLinkGuard.LinkedInProfileUrl);
 
-    private void OnSwitchTabGenerate(object sender, RoutedEventArgs e)
+    private void OnSwitchTabGenerate(object sender, RoutedEventArgs e) => SwitchToGenerateHome();
+
+    private void SwitchToGenerateHome()
     {
         _isReportCenterActive = false;
         GenerateView.Visibility = Visibility.Visible;
+        if (!GenerateView.IsRunning)
+        {
+            GenerateView.ShowHome();
+        }
         ReportCenterViewControl.Visibility = Visibility.Collapsed;
         ReportCenterViewControl.SetActive(false);
         UpdateActiveTabStyles();

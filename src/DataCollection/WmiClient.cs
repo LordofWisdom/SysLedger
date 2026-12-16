@@ -72,11 +72,18 @@ public sealed class WmiRow
 }
 
 /// <summary>
-/// Read-only, cached WMI/CIM query client. Prevents duplicate queries and isolates failures per query.
+/// Read-only, cached WMI/CIM query client. Prevents duplicate queries, isolates failures per query,
+/// and optionally reports query timings and HResult error codes to SafeDiagnosticLogger.
 /// </summary>
 public sealed class WmiClient
 {
     private readonly ConcurrentDictionary<string, List<WmiRow>> _cache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SafeDiagnosticLogger? _logger;
+
+    public WmiClient(SafeDiagnosticLogger? logger = null)
+    {
+        _logger = logger;
+    }
 
     public IReadOnlyList<WmiRow> Query(
         string wmiNamespace,
@@ -92,8 +99,11 @@ public sealed class WmiClient
             return cached;
         }
 
+        var sw = Stopwatch.StartNew();
         var rows = new List<WmiRow>();
         bool succeeded = false;
+        string? errCode = null;
+        string? errMsg = null;
         try
         {
             var scope = new ManagementScope(wmiNamespace);
@@ -113,6 +123,8 @@ public sealed class WmiClient
         }
         catch (Exception ex)
         {
+            errCode = $"0x{ex.HResult:X8}";
+            errMsg = ex.Message;
             if (recordWarningOnError)
             {
                 warnings.Add(new CollectionWarning
@@ -122,6 +134,11 @@ public sealed class WmiClient
                     Reason = ex.Message
                 });
             }
+        }
+        finally
+        {
+            sw.Stop();
+            _logger?.RecordWmiQuery(wmiNamespace, wqlQuery, category, fieldName, succeeded, sw.ElapsedMilliseconds, rows.Count, errCode, errMsg);
         }
 
         if (succeeded)

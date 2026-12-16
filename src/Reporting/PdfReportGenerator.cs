@@ -159,18 +159,29 @@ public sealed partial class PdfReportGenerator : IReportGenerator
 
         // 3. Device & Identity
         ctx.DrawSectionHeading(loc.Get("nav.section.device"));
-        ctx.DrawKeyValueGrid(
-        [
+        string serialVal = string.IsNullOrWhiteSpace(c.SerialNumber)
+            ? HtmlReportGenerator.FormatSerialStatusFallback(c.SerialVerification, loc)
+            : (c.SerialVerification is { Sources.Count: > 0 } sv && !string.IsNullOrWhiteSpace(sv.PrimarySource)
+                ? $"{c.SerialNumber} [{HtmlReportGenerator.FormatSerialStatusBadge(sv.Status, loc)} · {sv.PrimarySource}]"
+                : c.SerialNumber);
+
+        var deviceRows = new List<(string K, string V)>
+        {
             (loc.Get("field.deviceType"), OrDash(c.DeviceType)),
             (loc.Get("field.hardwareBuildType"), OrFallback(c.HardwareBuildType, loc.Get("common.unknown"))),
             (loc.Get("field.computerName"), OrDash(c.ComputerName)),
             (loc.Get("field.activeUser"), OrDash(c.ActiveUser)),
             (loc.Get("field.manufacturerModel"), OrFallback(c.ManufacturerModel, loc.Get("common.unverified"))),
-            (loc.Get("field.serialNumber"), OrFallback(c.SerialNumber, loc.Get("common.unverified"))),
+            (loc.Get("field.serialNumber"), serialVal),
             (loc.Get("field.systemUuid"), OrFallback(c.SystemUuid, loc.Get("common.unverified"))),
             (loc.Get("field.motherboard"), OrFallback(c.Motherboard, loc.Get("common.unverified"))),
             (loc.Get("field.bios"), OrFallback(c.BiosSummary, loc.Get("common.unavailable")))
-        ]);
+        };
+        if (c.SerialVerification is { Status: SerialVerificationStatus.Conflicting } svC && !string.IsNullOrWhiteSpace(svC.ConflictSummary))
+        {
+            deviceRows.Add((loc.Get("serial.conflictDetail"), svC.ConflictSummary));
+        }
+        ctx.DrawKeyValueGrid(deviceRows);
 
         // 4. Hardware
         ctx.DrawSectionHeading(loc.Get("nav.section.hardware"));
@@ -292,20 +303,32 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         }
         else
         {
-            var netRows = c.NetworkAdapters.Select(n => new[]
+            var netRows = c.NetworkAdapters.Select(n =>
             {
-                OrDash(n.Description),
-                OrDash(n.IpAddresses),
-                OrDash(n.MacAddress),
-                OrDash(n.DefaultGateway),
-                OrDash(n.DnsServers),
-                string.IsNullOrWhiteSpace(n.LinkSpeed) ? "—" : n.LinkSpeed,
-                n.DhcpEnabled ? loc.Get("common.yes") : loc.Get("common.no")
+                string adapterLabel = !string.IsNullOrWhiteSpace(n.Name) && !n.Name.Equals(n.Description, StringComparison.OrdinalIgnoreCase)
+                    ? $"{n.Name} ({n.Description})"
+                    : n.Description;
+                string typeStatus = $"{(n.IsUp ? loc.Get("common.connected") : loc.Get("common.disconnected"))} · {n.AdapterCategory}/{OrDash(n.MediaKind)}";
+                if (!string.IsNullOrWhiteSpace(n.VlanId)) typeStatus += $" · VLAN {n.VlanId}";
+                string ipText = !string.IsNullOrWhiteSpace(n.Ipv4Addresses)
+                    ? (string.IsNullOrWhiteSpace(n.SubnetMasks) ? n.Ipv4Addresses : $"{n.Ipv4Addresses} ({n.SubnetMasks})")
+                    : OrDash(n.IpAddresses);
+                return new[]
+                {
+                    OrDash(adapterLabel),
+                    typeStatus,
+                    ipText,
+                    OrDash(n.MacAddress),
+                    OrDash(n.DefaultGateway),
+                    OrDash(n.DnsServers),
+                    string.IsNullOrWhiteSpace(n.LinkSpeed) ? "—" : n.LinkSpeed,
+                    n.DhcpEnabled ? loc.Get("common.yes") : loc.Get("common.no")
+                };
             }).ToList();
 
             ctx.DrawTable(
-                [loc.Get("net.col.adapter"), loc.Get("net.col.ip"), loc.Get("net.col.mac"), loc.Get("net.col.gateway"), loc.Get("net.col.dns"), loc.Get("net.col.linkSpeed"), loc.Get("net.col.dhcp")],
-                [0.24, 0.16, 0.14, 0.12, 0.15, 0.11, 0.08],
+                [loc.Get("net.col.adapter"), loc.Get("net.col.typeStatus"), loc.Get("net.col.ip"), loc.Get("net.col.mac"), loc.Get("net.col.gateway"), loc.Get("net.col.dns"), loc.Get("net.col.linkSpeed"), loc.Get("net.col.dhcp")],
+                [0.21, 0.14, 0.16, 0.12, 0.11, 0.12, 0.08, 0.06],
                 netRows,
                 compact: true);
         }
@@ -662,27 +685,32 @@ public sealed partial class PdfReportGenerator : IReportGenerator
             return;
         }
 
-        int uniquePubs = software.Where(s => !string.IsNullOrWhiteSpace(s.Publisher))
-            .Select(s => s.Publisher)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Count();
-        int withVer = software.Count(s => !string.IsNullOrWhiteSpace(s.Version));
+        SoftwareInventorySummary swSummary = Core.Services.SoftwareCategorizer.BuildSummary(software);
 
         ctx.DrawKpiCards(
         [
-            (loc.Get("software.summary.total"), software.Count.ToString(CultureInfo.InvariantCulture), string.Empty, AccentColor),
-            (loc.Get("software.summary.publishers"), uniquePubs.ToString(CultureInfo.InvariantCulture), string.Empty, null),
-            (loc.Get("software.summary.withVersion"), $"{withVer} / {software.Count}", string.Empty, null)
-        ], columns: 3);
+            (loc.Get("software.summary.total"), swSummary.TotalCount.ToString(CultureInfo.InvariantCulture), $"{swSummary.SystemScopeCount} Sys / {swSummary.UserScopeCount} User", AccentColor),
+            ("64-bit / 32-bit", $"{swSummary.Count64Bit} / {swSummary.Count32Bit}", swSummary.CountUnknownArch > 0 ? $"+{swSummary.CountUnknownArch} N/A" : string.Empty, null),
+            (loc.Get("software.summary.publishers"), swSummary.UniquePublisherCount.ToString(CultureInfo.InvariantCulture), string.Empty, null),
+            (loc.Get("software.summary.withVersion"), $"{swSummary.WithVersionCount} / {swSummary.TotalCount}", string.Empty, null)
+        ], columns: 4);
+
+        if (swSummary.CategoryCounts.Count > 0)
+        {
+            string catSummaryLine = string.Join("  ·  ", swSummary.CategoryCounts.Select(kv => $"{kv.Key}: {kv.Value}"));
+            ctx.DrawNoticeStrip($"{loc.Get("software.summary.categories")}: {catSummaryLine}");
+        }
 
         var rows = new List<string[]>(software.Count);
         for (int i = 0; i < software.Count; i++)
         {
             InstalledSoftwareInfo app = software[i];
+            string category = string.IsNullOrWhiteSpace(app.Category) ? Core.Services.SoftwareCategorizer.Categorize(app.Name, app.Publisher) : app.Category;
             rows.Add(
             [
                 (i + 1).ToString(CultureInfo.InvariantCulture),
                 app.Name,
+                category,
                 OrDash(app.Version),
                 OrDash(app.Publisher),
                 OrDash(app.InstallDate),
@@ -691,8 +719,8 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         }
 
         ctx.DrawTable(
-            ["#", loc.Get("software.col.name"), loc.Get("software.col.version"), loc.Get("software.col.publisher"), loc.Get("software.col.installDate"), loc.Get("software.col.arch")],
-            [0.05, 0.34, 0.15, 0.24, 0.12, 0.10],
+            ["#", loc.Get("software.col.name"), loc.Get("software.col.category"), loc.Get("software.col.version"), loc.Get("software.col.publisher"), loc.Get("software.col.installDate"), loc.Get("software.col.arch")],
+            [0.04, 0.28, 0.16, 0.13, 0.20, 0.10, 0.09],
             rows,
             compact: true);
     }

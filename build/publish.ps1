@@ -21,7 +21,7 @@ param(
     [switch]$SkipTests,
     [switch]$SkipVulnerabilityCheck,
     [switch]$SkipInstaller,
-    [string]$ReleaseVersion = '0.9.3'
+    [string]$ReleaseVersion = '0.9.4'
 )
 
 Set-StrictMode -Version Latest

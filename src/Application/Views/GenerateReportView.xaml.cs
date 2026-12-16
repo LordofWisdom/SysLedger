@@ -23,6 +23,7 @@ public partial class GenerateReportView : UserControl, IDisposable
     private bool _isRunning;
 
     public bool IsRunning => _isRunning;
+    public FullDeviceReport? LastGeneratedReport => _lastReport;
 
     public event Action? OpenSettingsRequested;
     public event Action<bool>? RunningStateChanged;
@@ -283,7 +284,8 @@ public partial class GenerateReportView : UserControl, IDisposable
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
 
-        var wmi = new WmiClient();
+        var wmi = new WmiClient(App.Logger);
+        var runStopwatch = Stopwatch.StartNew();
         var htmlGen = new HtmlReportGenerator();
         var orchestrator = new ReportOrchestrator(
             new WindowsCoreInventoryCollector(wmi),
@@ -337,7 +339,9 @@ public partial class GenerateReportView : UserControl, IDisposable
                 }
             }
 
-            App.Logger.Info("ReportGeneration", $"Report generation completed successfully (Warnings={report.Warnings.Count}, SoftwareCount={report.Core.InstalledSoftware.Count}).");
+            runStopwatch.Stop();
+            App.Logger.RecordMetric($"ReportGeneration:{mode}", runStopwatch.ElapsedMilliseconds, succeeded: true, context: $"Warnings={report.Warnings.Count}");
+            App.Logger.Info("ReportGeneration", $"Report generation completed successfully (Warnings={report.Warnings.Count}, SoftwareCount={report.Core.InstalledSoftware.Count}).", eventId: "REPORT_GEN_OK");
             DisplayResult(report);
             ReportGenerated?.Invoke(report);
         }
@@ -444,7 +448,27 @@ public partial class GenerateReportView : UserControl, IDisposable
     private void OnOpenDocx(object sender, RoutedEventArgs e) => TryOpenFile(_lastReport?.Files.DocxPath);
     private void OnOpenCsv(object sender, RoutedEventArgs e) => TryOpenFile(_lastReport?.Files.CsvPath);
     private void OnViewLastInCenter(object sender, RoutedEventArgs e) => OpenReportInCenterRequested?.Invoke(_lastReport?.Files.ReportId);
-    private void OnBackHome(object sender, RoutedEventArgs e) => ShowPanel(PanelHome);
+    private void OnBackHome(object sender, RoutedEventArgs e) => ShowHome();
+
+    public void ShowHome()
+    {
+        if (_isRunning) return;
+        ShowPanel(PanelHome);
+    }
+
+    public void OnArchivedReportsDeleted(IReadOnlyCollection<string> deletedReportIds)
+    {
+        if (deletedReportIds is null || deletedReportIds.Count == 0) return;
+        if (_lastReport is not null &&
+            deletedReportIds.Any(id => string.Equals(id, _lastReport.Files.ReportId, StringComparison.OrdinalIgnoreCase)))
+        {
+            _lastReport = null;
+            if (!_isRunning)
+            {
+                ShowPanel(PanelHome);
+            }
+        }
+    }
 
     private async void OnCopyFolderPath(object sender, RoutedEventArgs e)
     {

@@ -114,14 +114,17 @@ public sealed partial class PdfReportGenerator
 
         y += kpiH + 9;
 
-        // 3. Two-Column Balanced Card Grid (fits cleanly above footer at y = 805)
+        // 3. Two-Column Balanced Card Grid (reserves dedicated bottom space for Technician Physical Condition & Sign-Off box)
         const double colGap = 10;
         double colW = (contentW - colGap) / 2.0;
         double leftX = margin;
         double rightX = margin + colW + colGap;
         double leftY = y;
         double rightY = y;
-        const double maxCardBottom = pageH - 42;
+        const double footY = pageH - 25;
+        const double signBoxH = 46;
+        const double signBoxY = footY - signBoxH - 6;
+        const double maxCardBottom = signBoxY - 8;
 
         // --- LEFT COLUMN ---
         // Card L1: Device & Identity
@@ -229,14 +232,75 @@ public sealed partial class PdfReportGenerator
         }
         DrawOnePageCard(gfx, rightX, rightY, colW, loc.Get("nav.section.os"), sysRows, maxCardBottom);
 
-        // 4. Crisp Single-Page Footer
-        double footY = pageH - 28;
+        // 4. Technician Physical Condition & Sign-Off Block (Guaranteed on Page 1 for Win10/11 handovers)
+        DrawOnePageSignOffBox(gfx, margin, signBoxY, contentW, signBoxH, loc);
+
+        // 5. Crisp Single-Page Footer
         gfx.DrawLine(new XPen(BorderSoftColor, 0.7), margin, footY, pageW - margin, footY);
         var fFoot = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Regular);
         string leftFoot = $"{loc.Get("common.readOnlyNotice")} · {loc.Get("about.createdBy")}";
         string pageLabel = loc.LanguageCode == "tr-TR" ? "Sayfa 1 / 1" : "Page 1 / 1";
         gfx.DrawString(WrapText(gfx, leftFoot, fFoot, contentW - 65, maxLines: 1)[0], fFoot, new XSolidBrush(MutedColor), margin, footY + 12);
         gfx.DrawString(pageLabel, fFoot, new XSolidBrush(MutedColor), new XRect(margin, footY + 3, contentW, 14), XStringFormats.CenterRight);
+    }
+
+    private static void DrawOnePageSignOffBox(XGraphics gfx, double x, double y, double w, double h, ILocalizer loc)
+    {
+        bool isTr = loc.LanguageCode.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
+        DrawRoundedRect(gfx, x, y, w, h, 6, new XSolidBrush(SurfaceAltColor), new XPen(BorderColor, 0.75));
+
+        var fLbl = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Bold);
+        var fTxt = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Regular);
+        var boxPen = new XPen(MutedColor, 0.8);
+        var linePen = new XPen(BorderColor, 0.8);
+
+        // Row 1: Physical Condition checkboxes + Notes line
+        double r1Y = y + 14;
+        string condLabel = isTr ? "Fiziksel Durum:" : "Physical Condition:";
+        gfx.DrawString(condLabel, fLbl, new XSolidBrush(NavyColor), x + 8, r1Y);
+
+        double cx = x + (isTr ? 78 : 88);
+        string[] states = isTr ? ["İyi", "Hafif İz", "Hasarlı"] : ["Good", "Minor Wear", "Damaged"];
+        foreach (string st in states)
+        {
+            gfx.DrawRectangle(boxPen, XBrushes.White, cx, r1Y - 7.5, 8, 8);
+            gfx.DrawString(st, fTxt, new XSolidBrush(TextColor), cx + 11, r1Y);
+            cx += gfx.MeasureString(st, fTxt).Width + 22;
+        }
+
+        string noteLbl = isTr ? "Not:" : "Notes:";
+        gfx.DrawString(noteLbl, fLbl, new XSolidBrush(MutedColor), cx + 4, r1Y);
+        double noteLineX = cx + 4 + gfx.MeasureString(noteLbl, fLbl).Width + 5;
+        if (noteLineX < x + w - 20)
+        {
+            gfx.DrawLine(linePen, noteLineX, r1Y + 1, x + w - 10, r1Y + 1);
+        }
+
+        // Subtle horizontal divider
+        gfx.DrawLine(new XPen(BorderSoftColor, 0.5), x + 8, y + 23, x + w - 8, y + 23);
+
+        // Row 2: Technician Name, Signature & Date
+        double r2Y = y + 36;
+        string techLbl = isTr ? "Teknisyen Adı:" : "Technician Name:";
+        string sigLbl = isTr ? "İmza:" : "Signature:";
+        string dateLbl = isTr ? "Tarih:" : "Date:";
+
+        double seg1End = x + w * 0.42;
+        double seg2Start = seg1End + 10;
+        double seg2End = x + w * 0.76;
+        double seg3Start = seg2End + 10;
+
+        gfx.DrawString(techLbl, fLbl, new XSolidBrush(NavyColor), x + 8, r2Y);
+        double l1 = x + 8 + gfx.MeasureString(techLbl, fLbl).Width + 5;
+        gfx.DrawLine(linePen, l1, r2Y + 1, seg1End, r2Y + 1);
+
+        gfx.DrawString(sigLbl, fLbl, new XSolidBrush(NavyColor), seg2Start, r2Y);
+        double l2 = seg2Start + gfx.MeasureString(sigLbl, fLbl).Width + 5;
+        gfx.DrawLine(linePen, l2, r2Y + 1, seg2End, r2Y + 1);
+
+        gfx.DrawString(dateLbl, fLbl, new XSolidBrush(NavyColor), seg3Start, r2Y);
+        double l3 = seg3Start + gfx.MeasureString(dateLbl, fLbl).Width + 5;
+        gfx.DrawLine(linePen, l3, r2Y + 1, x + w - 10, r2Y + 1);
     }
 
     private static double DrawOnePageCard(

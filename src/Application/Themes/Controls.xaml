@@ -232,14 +232,16 @@
         </Setter>
     </Style>
 
-    <!-- Fixed DPI-Safe ThemedTextBox (prevents vertical text clipping at 100%, 125%, and 150% scaling) -->
+    <!-- Fixed DPI-Safe ThemedTextBox (prevents vertical text clipping and focus border jitter at 100%, 125%, and 150% scaling) -->
     <Style x:Key="ThemedTextBox" TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource InputFgBrush}"/>
         <Setter Property="CaretBrush" Value="{DynamicResource InputFgBrush}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="SelectionOpacity" Value="0.32"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="Padding" Value="10,6"/>
         <Setter Property="MinHeight" Value="36"/>
         <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -264,7 +266,6 @@
                         </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-                            <Setter TargetName="border" Property="BorderThickness" Value="1.5"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="border" Property="Opacity" Value="0.5"/>

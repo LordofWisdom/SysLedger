@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
 
@@ -256,6 +257,12 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         CoreInventoryData c = report.Core;
         sb.AppendLine("<section id=\"device\" class=\"section\">");
         sb.AppendLine($"  <h2 class=\"section-title\">{SafeTextEncoder.HtmlEncode(loc.Get("nav.section.device"))}</h2>");
+        string serialDisplay = string.IsNullOrWhiteSpace(c.SerialNumber)
+            ? FormatSerialStatusFallback(c.SerialVerification, loc)
+            : (c.SerialVerification is { Sources.Count: > 0 } sv && !string.IsNullOrWhiteSpace(sv.PrimarySource)
+                ? $"{c.SerialNumber} [{FormatSerialStatusBadge(sv.Status, loc)} · {sv.PrimarySource}]"
+                : c.SerialNumber);
+
         var rows = new List<(string Key, string Value, DataReliability? Rel)>
         {
             (loc.Get("field.deviceType"), c.DeviceType, DataReliability.Verified),
@@ -263,11 +270,16 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             (loc.Get("field.computerName"), c.ComputerName, DataReliability.Verified),
             (loc.Get("field.activeUser"), c.ActiveUser, DataReliability.Verified),
             (loc.Get("field.manufacturerModel"), c.ManufacturerModel, GetRel(c, "manufacturerModel")),
-            (loc.Get("field.serialNumber"), c.SerialNumber, GetRel(c, "serialNumber")),
+            (loc.Get("field.serialNumber"), serialDisplay, GetRel(c, "serialNumber")),
             (loc.Get("field.systemUuid"), c.SystemUuid, GetRel(c, "systemUuid")),
             (loc.Get("field.motherboard"), c.Motherboard, GetRel(c, "motherboard")),
             (loc.Get("field.bios"), c.BiosSummary, GetRel(c, "bios"))
         };
+        if (c.SerialVerification is { Status: SerialVerificationStatus.Conflicting } svConflict &&
+            !string.IsNullOrWhiteSpace(svConflict.ConflictSummary))
+        {
+            rows.Add((loc.Get("serial.conflictDetail"), svConflict.ConflictSummary, DataReliability.Conflicting));
+        }
         if (report.Handover is { HasAnyValue: true } h)
         {
             if (!string.IsNullOrWhiteSpace(h.OrganizationName)) rows.Add((loc.Get("handover.organization"), h.OrganizationName, DataReliability.Verified));
@@ -798,14 +810,11 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             return;
         }
 
-        int uniquePublishers = software
-            .Where(a => !string.IsNullOrWhiteSpace(a.Publisher))
-            .Select(a => a.Publisher.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Count();
-        int withVersion = software.Count(a => !string.IsNullOrWhiteSpace(a.Version));
-        int systemCount = software.Count(a => !a.Scope.Equals("User", StringComparison.OrdinalIgnoreCase));
-        int userCount = software.Count(a => a.Scope.Equals("User", StringComparison.OrdinalIgnoreCase));
+        SoftwareInventorySummary swSummary = SoftwareCategorizer.BuildSummary(software);
+        int uniquePublishers = swSummary.UniquePublisherCount;
+        int withVersion = swSummary.WithVersionCount;
+        int systemCount = swSummary.SystemScopeCount;
+        int userCount = swSummary.UserScopeCount;
 
         List<(string Publisher, int Count)> topPublishers = software
             .Where(a => !string.IsNullOrWhiteSpace(a.Publisher))
@@ -816,12 +825,24 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             .Take(5)
             .ToList();
 
-        // Compact Executive Summary Strip
+        // Compact Executive Summary Strip (Total, Architecture 64/32-bit, Scope, Publishers)
         sb.AppendLine("  <div class=\"sw-summary\">");
-        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.total"))}</span><strong class=\"sw-stat-v\">{software.Count}</strong></div>");
+        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.total"))}</span><strong class=\"sw-stat-v\">{swSummary.TotalCount}</strong></div>");
+        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">64-bit / 32-bit</span><strong class=\"sw-stat-v\">{swSummary.Count64Bit} / {swSummary.Count32Bit}</strong></div>");
         sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.publishers"))}</span><strong class=\"sw-stat-v\">{uniquePublishers}</strong></div>");
-        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.withVersion"))}</span><strong class=\"sw-stat-v\">{withVersion} / {software.Count}</strong></div>");
+        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.withVersion"))}</span><strong class=\"sw-stat-v\">{withVersion} / {swSummary.TotalCount}</strong></div>");
         sb.AppendLine("  </div>");
+
+        if (swSummary.CategoryCounts.Count > 0)
+        {
+            sb.AppendLine("  <div class=\"sw-pubs\">");
+            sb.AppendLine($"    <span class=\"sw-pubs-label\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.categories"))}:</span>");
+            foreach (KeyValuePair<string, int> kv in swSummary.CategoryCounts)
+            {
+                sb.AppendLine($"    <span class=\"sw-pub-chip\">{SafeTextEncoder.HtmlEncode(kv.Key)} <em>({kv.Value})</em></span>");
+            }
+            sb.AppendLine("  </div>");
+        }
 
         if (topPublishers.Count > 0)
         {
@@ -850,16 +871,19 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         sb.AppendLine("  <div class=\"table-wrap\"><table id=\"softwareTable\" class=\"data-table sw-table sortable\"><thead><tr>");
         sb.AppendLine("    <th class=\"sw-col-idx\">#</th>");
         sb.AppendLine($"    <th class=\"sw-col-name\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.name"))}</th>");
+        sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(loc.Get("software.col.category"))}</th>");
         sb.AppendLine($"    <th class=\"sw-col-ver\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.version"))}</th>");
         sb.AppendLine($"    <th class=\"sw-col-pub\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.publisher"))}</th>");
         sb.AppendLine($"    <th class=\"sw-col-date\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.installDate"))}</th>");
         sb.AppendLine($"    <th class=\"sw-col-arch\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.arch"))}</th>");
+        sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(loc.Get("software.col.scope"))}</th>");
         sb.AppendLine("  </tr></thead><tbody>");
 
         for (int i = 0; i < software.Count; i++)
         {
             InstalledSoftwareInfo app = software[i];
             string scopeKey = app.Scope.Equals("User", StringComparison.OrdinalIgnoreCase) ? "user" : "system";
+            string category = string.IsNullOrWhiteSpace(app.Category) ? SoftwareCategorizer.Categorize(app.Name, app.Publisher) : app.Category;
             string verCell = string.IsNullOrWhiteSpace(app.Version)
                 ? "<span class=\"muted\">—</span>"
                 : $"<code class=\"{(app.Version.Length > 18 ? "code-wrap" : "code-nowrap")}\">{SafeTextEncoder.HtmlEncode(app.Version)}</code>";
@@ -872,14 +896,20 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             string archCell = string.IsNullOrWhiteSpace(app.Architecture)
                 ? "<span class=\"muted\">—</span>"
                 : $"<span class=\"pill pill-muted\">{SafeTextEncoder.HtmlEncode(app.Architecture)}</span>";
+            string scopeDisplay = !string.IsNullOrWhiteSpace(app.InstallSource) ? app.InstallSource : app.Scope;
+            string scopeCell = string.IsNullOrWhiteSpace(scopeDisplay)
+                ? "<span class=\"muted\">—</span>"
+                : $"<span class=\"muted\">{SafeTextEncoder.HtmlEncode(scopeDisplay)}</span>";
 
             sb.AppendLine($"  <tr data-scope=\"{scopeKey}\">");
             sb.AppendLine($"    <td class=\"sw-idx muted\">{i + 1}</td>");
             sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(app.Name)}</strong></td>");
+            sb.AppendLine($"    <td><span class=\"pill pill-info\">{SafeTextEncoder.HtmlEncode(category)}</span></td>");
             sb.AppendLine($"    <td>{verCell}</td>");
             sb.AppendLine($"    <td>{pubCell}</td>");
             sb.AppendLine($"    <td>{dateCell}</td>");
             sb.AppendLine($"    <td>{archCell}</td>");
+            sb.AppendLine($"    <td>{scopeCell}</td>");
             sb.AppendLine("  </tr>");
         }
         sb.AppendLine("  </tbody></table></div>");
@@ -898,17 +928,46 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         {
             sb.AppendLine("  <div class=\"table-wrap\"><table class=\"data-table sortable\"><thead><tr>");
             foreach (string h in new[] {
-                loc.Get("net.col.adapter"), loc.Get("net.col.ip"), loc.Get("net.col.mac"),
-                loc.Get("net.col.gateway"), loc.Get("net.col.dns"), loc.Get("net.col.linkSpeed"), loc.Get("net.col.dhcp") })
+                loc.Get("net.col.adapter"), loc.Get("net.col.typeStatus"), loc.Get("net.col.ip"),
+                loc.Get("net.col.mac"), loc.Get("net.col.gateway"), loc.Get("net.col.dns"),
+                loc.Get("net.col.linkSpeed"), loc.Get("net.col.dhcp") })
             {
                 sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(h)}</th>");
             }
             sb.AppendLine("  </tr></thead><tbody>");
             foreach (NetworkAdapterInfo n in report.Core.NetworkAdapters)
             {
+                string adapterTitle = !string.IsNullOrWhiteSpace(n.Name) && !n.Name.Equals(n.Description, StringComparison.OrdinalIgnoreCase)
+                    ? $"<strong>{SafeTextEncoder.HtmlEncode(n.Name)}</strong><div class=\"muted\" style=\"font-size:11.5px\">{SafeTextEncoder.HtmlEncode(n.Description)}</div>"
+                    : $"<strong>{SafeTextEncoder.HtmlEncode(n.Description)}</strong>";
+
+                string typeTag = !string.IsNullOrWhiteSpace(n.MediaKind)
+                    ? $"{n.AdapterCategory} · {n.MediaKind}"
+                    : n.AdapterCategory;
+                string statusPillCls = n.IsUp ? "pill-ok" : "pill-muted";
+                string statusLabel = n.IsUp ? loc.Get("common.connected") : loc.Get("common.disconnected");
+                string vlanNote = !string.IsNullOrWhiteSpace(n.VlanId)
+                    ? $" <span class=\"pill pill-info\">VLAN {SafeTextEncoder.HtmlEncode(n.VlanId)}</span>"
+                    : string.Empty;
+
+                string ipBlock;
+                if (!string.IsNullOrWhiteSpace(n.Ipv4Addresses) || !string.IsNullOrWhiteSpace(n.Ipv6Addresses))
+                {
+                    var ipParts = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(n.Ipv4Addresses)) ipParts.Add($"<div><strong>IPv4:</strong> {RenderCodeOrDash(n.Ipv4Addresses, allowWrap: true)}</div>");
+                    if (!string.IsNullOrWhiteSpace(n.SubnetMasks)) ipParts.Add($"<div class=\"muted\" style=\"font-size:11px\">Mask: {SafeTextEncoder.HtmlEncode(n.SubnetMasks)}</div>");
+                    if (!string.IsNullOrWhiteSpace(n.Ipv6Addresses)) ipParts.Add($"<div><strong>IPv6:</strong> {RenderCodeOrDash(n.Ipv6Addresses, allowWrap: true)}</div>");
+                    ipBlock = string.Join(string.Empty, ipParts);
+                }
+                else
+                {
+                    ipBlock = RenderCodeOrDash(n.IpAddresses, allowWrap: true);
+                }
+
                 sb.AppendLine("  <tr>");
-                sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(n.Description)}</td>");
-                sb.AppendLine($"    <td>{RenderCodeOrDash(n.IpAddresses, allowWrap: true)}</td>");
+                sb.AppendLine($"    <td>{adapterTitle}</td>");
+                sb.AppendLine($"    <td><div><span class=\"pill {statusPillCls}\">{SafeTextEncoder.HtmlEncode(statusLabel)}</span>{vlanNote}</div><div class=\"muted\" style=\"font-size:11.5px;margin-top:2px\">{SafeTextEncoder.HtmlEncode(typeTag)}</div></td>");
+                sb.AppendLine($"    <td>{ipBlock}</td>");
                 sb.AppendLine($"    <td>{RenderCodeOrDash(n.MacAddress, allowWrap: false)}</td>");
                 sb.AppendLine($"    <td>{RenderCodeOrDash(n.DefaultGateway, allowWrap: n.DefaultGateway.Length > 18)}</td>");
                 sb.AppendLine($"    <td>{RenderCodeOrDash(n.DnsServers, allowWrap: n.DnsServers.Length > 20)}</td>");
@@ -1099,6 +1158,22 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         DataReliability.Conflicting => loc.Get("reliability.conflicting"),
         _ => loc.Get("reliability.unavailable")
     };
+
+    internal static string FormatSerialStatusBadge(SerialVerificationStatus status, ILocalizer loc) => status switch
+    {
+        SerialVerificationStatus.Verified => loc.Get("serial.status.verified"),
+        SerialVerificationStatus.Detected => loc.Get("serial.status.detected"),
+        SerialVerificationStatus.Conflicting => loc.Get("serial.status.conflicting"),
+        SerialVerificationStatus.InvalidPlaceholder => loc.Get("serial.status.placeholder"),
+        SerialVerificationStatus.Missing => loc.Get("serial.status.missing"),
+        _ => loc.Get("serial.status.unavailable")
+    };
+
+    internal static string FormatSerialStatusFallback(SerialVerificationResult? sv, ILocalizer loc)
+    {
+        if (sv is null || sv.Sources.Count == 0) return loc.Get("common.unverified");
+        return FormatSerialStatusBadge(sv.Status, loc);
+    }
 
     private static string RenderReliabilityPill(DataReliability rel, ILocalizer loc)
     {

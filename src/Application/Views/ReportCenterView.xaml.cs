@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.DataCollection;
@@ -34,6 +35,8 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     public int ArchiveCount => _vm.Count;
     public event Action<int>? ArchiveCountChanged;
+    public event Action<IReadOnlyCollection<string>>? ReportsDeleted;
+    public event Action? NewReportRequested;
 
     public ReportCenterView()
     {
@@ -59,8 +62,78 @@ public partial class ReportCenterView : UserControl, IDisposable
     public void FocusSearchBox()
     {
         TxtSearchReports.Focus();
-        TxtSearchReports.SelectAll();
+        if (TxtSearchReports.Text.Length > 0)
+        {
+            TxtSearchReports.CaretIndex = TxtSearchReports.Text.Length;
+            TxtSearchReports.SelectionLength = 0;
+        }
+        else
+        {
+            TxtSearchReports.CaretIndex = 0;
+            TxtSearchReports.SelectionLength = 0;
+        }
+        UpdateSearchPlaceholderState();
     }
+
+    private void UpdateSearchPlaceholderState()
+    {
+        bool hasText = !string.IsNullOrEmpty(TxtSearchReports.Text);
+        bool isFocused = TxtSearchReports.IsKeyboardFocused;
+        // Hide placeholder cleanly when text is present OR while focused for typing so caret never overlaps placeholder text
+        TxtSearchPlaceholder.Visibility = (hasText || isFocused) ? Visibility.Collapsed : Visibility.Visible;
+        BtnClearSearch.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnSearchGotFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(TxtSearchReports.Text))
+        {
+            TxtSearchReports.SelectionLength = 0;
+            TxtSearchReports.CaretIndex = 0;
+        }
+        UpdateSearchPlaceholderState();
+    }
+
+    private void OnSearchLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        UpdateSearchPlaceholderState();
+    }
+
+    private void OnSearchPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!TxtSearchReports.IsKeyboardFocused)
+        {
+            TxtSearchReports.Focus();
+            if (string.IsNullOrEmpty(TxtSearchReports.Text))
+            {
+                TxtSearchReports.CaretIndex = 0;
+                TxtSearchReports.SelectionLength = 0;
+                e.Handled = true;
+            }
+        }
+    }
+
+    private void OnSearchPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && !string.IsNullOrEmpty(TxtSearchReports.Text))
+        {
+            TxtSearchReports.Clear();
+            TxtSearchReports.CaretIndex = 0;
+            TxtSearchReports.SelectionLength = 0;
+            e.Handled = true;
+        }
+    }
+
+    private void OnClearSearchClicked(object sender, RoutedEventArgs e)
+    {
+        TxtSearchReports.Clear();
+        TxtSearchReports.Focus();
+        TxtSearchReports.CaretIndex = 0;
+        TxtSearchReports.SelectionLength = 0;
+        UpdateSearchPlaceholderState();
+    }
+
+    private void OnEmptyNewReportClicked(object sender, RoutedEventArgs e) => NewReportRequested?.Invoke();
 
     public async Task ActivateAndLoadAsync(string? selectReportId = null)
     {
@@ -94,6 +167,8 @@ public partial class ReportCenterView : UserControl, IDisposable
         BtnRefreshArchive.Content = _loc.Get("center.refresh");
         TxtArchiveEmptyTitle.Text = _loc.Get("center.emptyTitle");
         TxtArchiveEmptyDesc.Text = _loc.Get("center.emptyDesc");
+        BtnEmptyNewReport.Content = _loc.Get("result.newReport");
+        UpdateSearchPlaceholderState();
         BtnPreviewPdf.Content = _loc.Get("center.preview.pdf");
         BtnPreviewHtml.Content = _loc.Get("center.preview.html");
         TxtPreviewLoading.Text = _loc.Get("center.preview.loading");
@@ -277,10 +352,15 @@ public partial class ReportCenterView : UserControl, IDisposable
         try
         {
             (int deletedCount, int notFoundCount) = _vm.DeleteBatch(_outputDirectory, targets.Select(t => t.Id));
+            List<string> deletedIds = targets.Select(t => t.Id).ToList();
             foreach (ReportArchiveEntry t in targets) _checkedReportIds.Remove(t.Id);
             _selectedArchiveEntry = null;
             RefreshArchiveList();
             await LoadSelectedPreviewAsync();
+            if (deletedCount > 0)
+            {
+                ReportsDeleted?.Invoke(deletedIds);
+            }
 
             if (deletedCount == 0)
             {
@@ -371,7 +451,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     private void OnSearchReportsChanged(object sender, TextChangedEventArgs e)
     {
-        TxtSearchPlaceholder.Visibility = string.IsNullOrEmpty(TxtSearchReports.Text) ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSearchPlaceholderState();
         RenderArchiveListFiltered();
     }
 
@@ -804,9 +884,11 @@ public partial class ReportCenterView : UserControl, IDisposable
         try
         {
             _vm.Delete(_outputDirectory, idToDelete);
+            _checkedReportIds.Remove(idToDelete);
             _selectedArchiveEntry = null;
             RefreshArchiveList();
             await LoadSelectedPreviewAsync();
+            ReportsDeleted?.Invoke([idToDelete]);
         }
         catch (Exception ex)
         {

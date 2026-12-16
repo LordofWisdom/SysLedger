@@ -29,6 +29,7 @@ public partial class App : System.Windows.Application
             LaunchArguments launch = CommandLineGuard.Parse(e.Args);
             _isSilentMode = launch.Silent;
             UserPreferences prefs = UserPreferences.Load();
+            Logger.DebugLoggingEnabled = prefs.DeveloperModeEnabled && prefs.VerboseDiagnosticLogging;
 
             string outputDir = ResolveInitialOutputDirectory(launch.OutputDirectory, prefs.OutputDirectory);
 
@@ -103,7 +104,7 @@ public partial class App : System.Windows.Application
 
     private async Task RunSilentAsync(LaunchArguments launch, UserPreferences prefs, string outputDir)
     {
-        var wmi = new WmiClient();
+        var wmi = new WmiClient(Logger);
         try
         {
             string lang = launch.LanguageCode ?? prefs.LanguageCode ?? JsonLocalizer.TurkishCode;

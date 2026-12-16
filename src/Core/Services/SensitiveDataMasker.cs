@@ -33,6 +33,20 @@ public static partial class SensitiveDataMasker
         c.SerialNumber = maskedSerial;
         c.SystemUuid = maskedUuid;
 
+        if (c.SerialVerification is not null)
+        {
+            c.SerialVerification.ResolvedSerial = MaskIdentifierIfReal(c.SerialVerification.ResolvedSerial);
+            c.SerialVerification.ConflictSummary = MaskFreeText(c.SerialVerification.ConflictSummary, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
+            foreach (SerialSourceReading src in c.SerialVerification.Sources)
+            {
+                if (!src.IsPlaceholder)
+                {
+                    src.RawValue = MaskIdentifierIfReal(src.RawValue);
+                    src.CleanedValue = MaskIdentifierIfReal(src.CleanedValue);
+                }
+            }
+        }
+
         foreach (PhysicalDiskInfo disk in c.PhysicalDisks)
         {
             disk.SerialNumber = MaskIdentifierIfReal(disk.SerialNumber);
@@ -52,8 +66,15 @@ public static partial class SensitiveDataMasker
         {
             net.MacAddress = MaskMac(net.MacAddress);
             net.IpAddresses = MaskIpList(net.IpAddresses);
+            net.Ipv4Addresses = MaskIpList(net.Ipv4Addresses);
+            net.Ipv6Addresses = MaskIpList(net.Ipv6Addresses);
             net.DefaultGateway = MaskIpList(net.DefaultGateway);
             net.DnsServers = MaskIpList(net.DnsServers);
+        }
+
+        foreach (InstalledSoftwareInfo sw in c.InstalledSoftware)
+        {
+            sw.InstallLocation = MaskUserProfilePaths(sw.InstallLocation);
         }
 
         c.NetworkSummary = MaskFreeText(c.NetworkSummary, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);

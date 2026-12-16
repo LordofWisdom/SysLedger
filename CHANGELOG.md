@@ -2,6 +2,45 @@
 
 All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are documented in this file.
 
+## [0.9.4] - 2026-12-16 (Developer Mode Diagnostic Export Center, Reliable Inventory Engine, UI Bug Fixes & AI Discoverability · Active Development)
+
+Product quality, inventory accuracy, diagnostics, and international documentation release preparing SysLedger for large-scale multi-device Windows 10/11 field testing.
+
+### Added
+- **Developer Mode & Diagnostic Export Center (`SettingsWindow`, `DiagnosticPackageService`):**
+  - Added an opt-in **Developer Options / Geliştirici Seçenekleri** card in Settings (collapsed/off by default to keep standard workflows clean) with **Verbose Debug Logging** toggle, package contents preview, **Open Logs Folder**, and one-click **Export Diagnostic Package (.zip)**.
+  - Exports standardized, atomic `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` bundles containing `DEVELOPER_SUMMARY.md` (14-section AI-ready technical summary), `diagnostics/` (logs, structured `events.jsonl`, grouped recurring error summary, sanitized exceptions, performance metrics, WMI/CIM query timings & HResult codes), `system/`, `inventory/` (JSON + CSV for software & network), `application/`, `reports/`, and `metadata/` (`diagnostic_manifest.json` with SHA-256 hashes + `export_summary.json`).
+  - Redacts sensitive identifiers (usernames, profile paths, serials, UUIDs, MACs, IPv4/IPv6, PnP IDs, tokens/credentials) by default, with an explicit confirmation prompt if the user chooses unmasked export.
+- **Multi-Source Hardware Serial Number Verification (`SerialNumberVerifier`):**
+  - Evaluates `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure`, and `Win32_BaseBoard` (secondary fallback), filters OEM placeholders, flags conflicts explicitly without fabricating values, and reports structured states (`Verified`, `Detected`, `Missing`, `InvalidPlaceholder`, `Conflicting`, `Unavailable`) across JSON, HTML, PDF, and Diagnostic Export.
+- **Software Categorizer & Aggregated Inventory Summary (`SoftwareCategorizer`, `SoftwareInventorySummary`):**
+  - Classifies installed applications across 11 enterprise categories (`Operating System`, `Security / Antivirus`, `Office & Productivity`, `Development Tools`, `Remote Access`, `Network Tools`, `Drivers & Utilities`, `Database`, `Virtualization`, `Browsers`, `Other`).
+  - Scans `HKLM` (64-bit & 32-bit/WOW6432Node) and `HKCU` (primary & WOW6432Node), preserves genuine side-by-side 32-bit/64-bit installs while merging incomplete duplicates, and ensures identical totals and category statistics across HTML, PDF, CSV, JSON, and Diagnostic bundles.
+- **Enhanced Multi-Adapter Network Inventory (`NetworkAdapterClassifier`):**
+  - Combines `.NET NetworkInterface`, `Win32_NetworkAdapter`, `Win32_NetworkAdapterConfiguration`, and read-only NIC class registry data to classify `Physical` vs `Virtual` vs `VPN` adapters, `Ethernet` vs `Wi-Fi` media kinds, connection status, separated IPv4/IPv6 addresses, subnet masks/CIDR prefixes, DHCP, DNS, gateways, link speeds, and configured VLAN IDs (never guessed when absent).
+- **AI Discoverability & Field Test Documentation:**
+  - Added root `llms.txt` for accurate indexing by AI assistants and search engines.
+  - Added `docs/TESTING_ENTERPRISE_SCENARIOS.md` with structured field test matrices for Windows 10/11, Microsoft Entra ID, Active Directory Domain, Hybrid Join, and Workgroup endpoints.
+
+### Improved
+- **Structured Diagnostic Logger (`SafeDiagnosticLogger`):** Added session/operation correlation IDs, structured `app.events.jsonl` logging with 1 MB rotation, bounded in-memory event/metric/WMI ring buffers, `WmiClient` query timing and HResult telemetry, and expanded credential/token redaction (`Bearer`, `ghp_`, `api_key`, `password`, `secret`, user paths).
+- **HTML, PDF & CSV Inventory Tables:** Added serial verification status/source badges, software 64-bit/32-bit & category breakdowns, scope/install source columns, and richer network adapter type/status/IPv4/IPv6/subnet/VLAN presentation.
+- **Consistent v0.9.4 Versioning:** Updated `Directory.Build.props`, `FullDeviceReport.AppVersion`, `MainWindow`, `AboutWindow`, `build/installer.iss`, `build/publish.ps1`, and documentation consistently to `0.9.4`.
+
+### Fixed
+- **Report Center Search Box Focus & Placeholder Bug (§2.2):** Removed `ThemedTextBox` focus border-thickness jitter, added explicit `SelectionBrush`/`SelectionOpacity`, fixed placeholder alignment and visibility on focus/blur so caret never overlaps placeholder text, prevented accidental full-box selection on empty clicks, and added an inline Clear (`✕`) button + `Escape` shortcut.
+- **Report Creation Navigation After Deletion (§2.3):** Wired `ReportCenterView.ReportsDeleted` and `NewReportRequested` to `MainWindow` and `GenerateReportView` so deleting a report clears stale result state immediately, clicking the **Generate Report** tab always returns cleanly to the mode selection home screen when idle, and the Report Center empty state includes a direct **Generate Another Report** action.
+- **One-Page Summary Technician Physical Condition & Signature Block (§2.4):** Added a dedicated, print-safe **Physical Condition** (`Good / Minor Wear / Damaged`), **Notes**, **Technician Name**, **Signature**, and **Date** sign-off block to both native `PdfReportGenerator.OnePage` and `HtmlReportGenerator.OnePage` while preserving strict single-page A4 fit (`Page 1 / 1`) on Windows 10 and Windows 11.
+
+### Security
+- Hardened `SafeDiagnosticLogger` against credential/token leakage (`Bearer`, API keys, passwords, GitHub tokens) in logs and stack traces.
+- Extended `SensitiveDataMasker` to redact multi-source `SerialVerification` readings, `Ipv4Addresses`/`Ipv6Addresses`, and `InstalledSoftwareInfo.InstallLocation` user profile paths; guaranteed non-mutating deep-clone masking during Diagnostic ZIP exports.
+
+### Verified
+- Release build (`-warnaserror`): **0 Warnings, 0 Errors**.
+- Automated xUnit test suite: **138 / 138** passing (29 new v0.9.4 tests covering software categorization, multi-source serial verification, network classification, one-page technician sign-off 1-page PDF, secret redaction, and masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios).
+- Live zero-network sandboxed CLI smoke tests (`OnePageSummary` + `Standard --software --mask`): **ExitCode = 0**.
+
 ## [0.9.3] - 2026-12-15 (Security Hardening, Data Accuracy, Rebrand to SysLedger & Open-Development Transparency · Active Development)
 
 Comprehensive security, reliability, data-accuracy, rebranding, and transparency release addressing all 22 consolidated findings (`F-01` – `F-22`) from Claude's static review and Antigravity's full-layer codebase audit.

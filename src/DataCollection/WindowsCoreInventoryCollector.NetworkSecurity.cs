@@ -1,8 +1,11 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
 using Microsoft.Win32;
@@ -15,58 +18,319 @@ public sealed partial class WindowsCoreInventoryCollector
     {
         IReadOnlyList<WmiRow> cfgs = _wmi.Query(
             @"root\cimv2",
-            "SELECT Index, Description, MACAddress, IPAddress, DefaultIPGateway, DNSServerSearchOrder, DHCPEnabled FROM Win32_NetworkAdapterConfiguration WHERE IPEnabled = TRUE",
+            "SELECT Index, Description, MACAddress, IPAddress, IPSubnet, DefaultIPGateway, DNSServerSearchOrder, DHCPEnabled, SettingID FROM Win32_NetworkAdapterConfiguration",
             "Network",
             "NetworkAdapters",
             warnings);
 
-        IReadOnlyList<WmiRow> adapters = _wmi.Query(
+        IReadOnlyList<WmiRow> wmiAdapters = _wmi.Query(
             @"root\cimv2",
-            "SELECT Index, Speed, NetConnectionStatus FROM Win32_NetworkAdapter WHERE NetConnectionStatus IS NOT NULL",
+            "SELECT Index, Name, Description, NetConnectionID, Speed, NetConnectionStatus, PhysicalAdapter, PNPDeviceID, GUID, MACAddress FROM Win32_NetworkAdapter",
             "Network",
-            "NetworkAdapterSpeed",
+            "NetworkAdapterDetails",
             warnings,
             false);
 
-        var speedByIndex = new Dictionary<int, ulong>();
-        foreach (WmiRow a in adapters)
+        Dictionary<string, string> vlanByGuid = ReadAdapterVlansFromRegistry();
+
+        var cfgByGuid = new Dictionary<string, WmiRow>(StringComparer.OrdinalIgnoreCase);
+        var cfgByIndex = new Dictionary<int, WmiRow>();
+        foreach (WmiRow cfg in cfgs)
         {
-            int? idx = a.GetInt("Index");
-            ulong? spd = a.GetULong("Speed");
-            if (idx.HasValue && spd is > 0 && spd.Value < 1_000_000_000_000UL)
+            string settingId = cfg.GetString("SettingID");
+            if (!string.IsNullOrWhiteSpace(settingId)) cfgByGuid[settingId] = cfg;
+            int? idx = cfg.GetInt("Index");
+            if (idx.HasValue) cfgByIndex[idx.Value] = cfg;
+        }
+
+        var wmiByGuid = new Dictionary<string, WmiRow>(StringComparer.OrdinalIgnoreCase);
+        var wmiByDesc = new Dictionary<string, WmiRow>(StringComparer.OrdinalIgnoreCase);
+        foreach (WmiRow a in wmiAdapters)
+        {
+            string guid = a.GetString("GUID");
+            if (!string.IsNullOrWhiteSpace(guid)) wmiByGuid[guid] = a;
+            string desc = a.GetString("Description");
+            if (!string.IsNullOrWhiteSpace(desc) && !wmiByDesc.ContainsKey(desc)) wmiByDesc[desc] = a;
+        }
+
+        NetworkInterface[] netIfs = [];
+        try
+        {
+            netIfs = NetworkInterface.GetAllNetworkInterfaces();
+        }
+        catch (Exception ex)
+        {
+            warnings.Add(new CollectionWarning
             {
-                speedByIndex[idx.Value] = spd.Value;
+                Category = "Network",
+                FieldName = "NetworkInterface",
+                Reason = ex.Message
+            });
+        }
+
+        var collected = new List<NetworkAdapterInfo>();
+        var seenGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (NetworkInterface ni in netIfs)
+        {
+            if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+            string desc = (ni.Description ?? string.Empty).Trim();
+            string name = (ni.Name ?? string.Empty).Trim();
+            if (IsNoiseKernelAdapter(name, desc)) continue;
+
+            string guid = (ni.Id ?? string.Empty).Trim();
+            if (!string.IsNullOrWhiteSpace(guid)) seenGuids.Add(guid);
+
+            wmiByGuid.TryGetValue(guid, out WmiRow? wmiRow);
+            if (wmiRow is null && !string.IsNullOrWhiteSpace(desc)) wmiByDesc.TryGetValue(desc, out wmiRow);
+
+            WmiRow? cfgRow = null;
+            if (!string.IsNullOrWhiteSpace(guid)) cfgByGuid.TryGetValue(guid, out cfgRow);
+            if (cfgRow is null && wmiRow?.GetInt("Index") is int wmiIdx) cfgByIndex.TryGetValue(wmiIdx, out cfgRow);
+
+            string pnpId = wmiRow?.GetString("PNPDeviceID") ?? string.Empty;
+            (string category, string mediaKind, bool isVirtual, bool isVpn) =
+                NetworkAdapterClassifier.Classify(name, desc, ni.NetworkInterfaceType, pnpId);
+
+            // Override Physical hint from WMI when WMI explicitly flags non-physical and classifier didn't catch it
+            if (!isVirtual && !isVpn && wmiRow?.GetBool("PhysicalAdapter") == false)
+            {
+                isVirtual = true;
+                category = "Virtual";
+                if (mediaKind == "Other") mediaKind = "Virtual";
+            }
+
+            bool isUp = ni.OperationalStatus == OperationalStatus.Up;
+            string connStatus = NetworkAdapterClassifier.MapOperationalStatus(ni.OperationalStatus);
+
+            // Include all UP adapters (Physical/Virtual/VPN) and disconnected Physical/VPN adapters; skip disconnected virtual clutter
+            if (!isUp && isVirtual && !isVpn) continue;
+
+            var ipv4List = new List<string>();
+            var ipv6List = new List<string>();
+            var subnetList = new List<string>();
+            var gwList = new List<string>();
+            var dnsList = new List<string>();
+            bool dhcpEnabled = cfgRow?.GetBool("DHCPEnabled") ?? false;
+
+            try
+            {
+                IPInterfaceProperties ipProps = ni.GetIPProperties();
+                try
+                {
+                    IPv4InterfaceProperties? v4Props = ipProps.GetIPv4Properties();
+                    if (v4Props is not null) dhcpEnabled = v4Props.IsDhcpEnabled;
+                }
+                catch { /* IPv4 not bound on this adapter */ }
+
+                foreach (UnicastIPAddressInformation uni in ipProps.UnicastAddresses)
+                {
+                    if (uni.Address.AddressFamily == AddressFamily.InterNetwork)
+                    {
+                        string ipStr = uni.Address.ToString();
+                        if (!ipv4List.Contains(ipStr, StringComparer.OrdinalIgnoreCase)) ipv4List.Add(ipStr);
+                        string mask = uni.IPv4Mask?.ToString() ?? string.Empty;
+                        if (!string.IsNullOrWhiteSpace(mask) && mask != "0.0.0.0")
+                        {
+                            string maskFmt = uni.PrefixLength > 0 ? $"{mask} (/{uni.PrefixLength})" : mask;
+                            if (!subnetList.Contains(maskFmt, StringComparer.OrdinalIgnoreCase)) subnetList.Add(maskFmt);
+                        }
+                    }
+                    else if (uni.Address.AddressFamily == AddressFamily.InterNetworkV6)
+                    {
+                        string ip6 = uni.Address.ToString();
+                        if (!ipv6List.Contains(ip6, StringComparer.OrdinalIgnoreCase)) ipv6List.Add(ip6);
+                    }
+                }
+
+                foreach (GatewayIPAddressInformation gw in ipProps.GatewayAddresses)
+                {
+                    string g = gw.Address.ToString();
+                    if (!string.IsNullOrWhiteSpace(g) && g != "0.0.0.0" && g != "::" && !gwList.Contains(g, StringComparer.OrdinalIgnoreCase))
+                        gwList.Add(g);
+                }
+
+                foreach (System.Net.IPAddress dns in ipProps.DnsAddresses)
+                {
+                    string d = dns.ToString();
+                    if (!string.IsNullOrWhiteSpace(d) && !d.StartsWith("fec0:", StringComparison.OrdinalIgnoreCase) && !dnsList.Contains(d, StringComparer.OrdinalIgnoreCase))
+                        dnsList.Add(d);
+                }
+            }
+            catch
+            {
+                // Fallback to WMI IP config if managed IPInterfaceProperties fails
+                if (cfgRow is not null)
+                {
+                    (string v4, string v6) = NetworkAdapterClassifier.SplitIpVersions(ToStringArray(cfgRow.GetRaw("IPAddress")));
+                    if (!string.IsNullOrWhiteSpace(v4)) ipv4List.Add(v4);
+                    if (!string.IsNullOrWhiteSpace(v6)) ipv6List.Add(v6);
+                    string wmiSub = JoinStringArray(cfgRow.GetRaw("IPSubnet"));
+                    if (!string.IsNullOrWhiteSpace(wmiSub)) subnetList.Add(wmiSub);
+                    string wmiGw = JoinStringArray(cfgRow.GetRaw("DefaultIPGateway"));
+                    if (!string.IsNullOrWhiteSpace(wmiGw)) gwList.Add(wmiGw);
+                    string wmiDns = JoinStringArray(cfgRow.GetRaw("DNSServerSearchOrder"));
+                    if (!string.IsNullOrWhiteSpace(wmiDns)) dnsList.Add(wmiDns);
+                }
+            }
+
+            string rawMac = string.Empty;
+            try
+            {
+                byte[] macBytes = ni.GetPhysicalAddress().GetAddressBytes();
+                if (macBytes.Length == 6 && macBytes.Any(b => b != 0))
+                {
+                    rawMac = string.Join(":", macBytes.Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
+                }
+            }
+            catch { /* ignore */ }
+            if (string.IsNullOrWhiteSpace(rawMac))
+            {
+                rawMac = NetworkAdapterClassifier.FormatMacAddress(cfgRow?.GetString("MACAddress") ?? wmiRow?.GetString("MACAddress"));
+            }
+
+            long speedVal = ni.Speed;
+            ulong effectiveBps = speedVal > 0 && speedVal < 1_000_000_000_000L
+                ? (ulong)speedVal
+                : (wmiRow?.GetULong("Speed") is ulong ws && ws > 0 && ws < 1_000_000_000_000UL ? ws : 0UL);
+            string linkSpeed = (isUp && effectiveBps > 0) ? FormatLinkSpeed(effectiveBps) : string.Empty;
+
+            vlanByGuid.TryGetValue(guid, out string? vlanId);
+
+            string v4Joined = string.Join(", ", ipv4List);
+            string v6Joined = string.Join(", ", ipv6List);
+            string allIps = string.Join(", ", new[] { v4Joined, v6Joined }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+            collected.Add(new NetworkAdapterInfo
+            {
+                Name = name,
+                Description = string.IsNullOrWhiteSpace(desc) ? name : desc,
+                AdapterCategory = category,
+                MediaKind = mediaKind,
+                ConnectionStatus = connStatus,
+                MacAddress = rawMac,
+                IpAddresses = allIps,
+                Ipv4Addresses = v4Joined,
+                Ipv6Addresses = v6Joined,
+                SubnetMasks = string.Join(", ", subnetList),
+                DefaultGateway = string.Join(", ", gwList),
+                DnsServers = string.Join(", ", dnsList),
+                VlanId = vlanId ?? string.Empty,
+                DhcpEnabled = dhcpEnabled,
+                IsUp = isUp,
+                IsVirtual = isVirtual,
+                IsVpn = isVpn,
+                LinkSpeed = linkSpeed
+            });
+        }
+
+        // Fallback if NetworkInterface API returned nothing (use WMI IPEnabled configs)
+        if (collected.Count == 0)
+        {
+            foreach (WmiRow c in cfgs)
+            {
+                string ips = JoinStringArray(c.GetRaw("IPAddress"));
+                if (string.IsNullOrWhiteSpace(ips)) continue;
+                (string v4, string v6) = NetworkAdapterClassifier.SplitIpVersions(ToStringArray(c.GetRaw("IPAddress")));
+                string desc = c.GetString("Description");
+                (string cat, string media, bool isVirt, bool isVpn) = NetworkAdapterClassifier.Classify(desc, desc, NetworkInterfaceType.Unknown);
+                collected.Add(new NetworkAdapterInfo
+                {
+                    Name = desc,
+                    Description = desc,
+                    AdapterCategory = cat,
+                    MediaKind = media,
+                    ConnectionStatus = "Connected",
+                    MacAddress = NetworkAdapterClassifier.FormatMacAddress(c.GetString("MACAddress")),
+                    IpAddresses = ips,
+                    Ipv4Addresses = v4,
+                    Ipv6Addresses = v6,
+                    SubnetMasks = JoinStringArray(c.GetRaw("IPSubnet")),
+                    DefaultGateway = JoinStringArray(c.GetRaw("DefaultIPGateway")),
+                    DnsServers = JoinStringArray(c.GetRaw("DNSServerSearchOrder")),
+                    DhcpEnabled = c.GetBool("DHCPEnabled") ?? false,
+                    IsUp = true,
+                    IsVirtual = isVirt,
+                    IsVpn = isVpn
+                });
             }
         }
 
-        var lines = new List<string>();
-        foreach (WmiRow c in cfgs)
-        {
-            string ips = JoinStringArray(c.GetRaw("IPAddress"));
-            string gws = JoinStringArray(c.GetRaw("DefaultIPGateway"));
-            string dns = JoinStringArray(c.GetRaw("DNSServerSearchOrder"));
-            int? idx = c.GetInt("Index");
-            string linkSpeed = idx.HasValue && speedByIndex.TryGetValue(idx.Value, out ulong bps)
-                ? FormatLinkSpeed(bps)
-                : string.Empty;
+        // Sort: Connected Physical -> Connected VPN -> Connected Virtual -> Disconnected Physical/VPN
+        data.NetworkAdapters = collected
+            .OrderByDescending(a => a.IsUp)
+            .ThenBy(a => a.IsVirtual ? (a.IsVpn ? 1 : 2) : 0)
+            .ThenBy(a => string.IsNullOrWhiteSpace(a.DefaultGateway) ? 1 : 0)
+            .ThenBy(a => a.Description, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-            var adapter = new NetworkAdapterInfo
-            {
-                Description = c.GetString("Description"),
-                MacAddress = c.GetString("MACAddress"),
-                IpAddresses = ips,
-                DefaultGateway = gws,
-                DnsServers = dns,
-                DhcpEnabled = c.GetBool("DHCPEnabled") ?? false,
-                IsUp = !string.IsNullOrWhiteSpace(ips),
-                LinkSpeed = linkSpeed
-            };
-            data.NetworkAdapters.Add(adapter);
-            string speedSuffix = string.IsNullOrEmpty(linkSpeed) ? string.Empty : $" | {linkSpeed}";
-            lines.Add($"{adapter.Description} [IP: {ips} | MAC: {adapter.MacAddress}{speedSuffix}]");
+        var activeLines = new List<string>();
+        foreach (NetworkAdapterInfo adapter in data.NetworkAdapters.Where(a => a.IsUp))
+        {
+            string speedSuffix = string.IsNullOrEmpty(adapter.LinkSpeed) ? string.Empty : $" | {adapter.LinkSpeed}";
+            string ipDisplay = !string.IsNullOrWhiteSpace(adapter.Ipv4Addresses) ? adapter.Ipv4Addresses : adapter.IpAddresses;
+            string tag = adapter.IsVpn ? "VPN" : (adapter.IsVirtual ? "Virtual" : adapter.MediaKind);
+            activeLines.Add($"{adapter.Description} ({tag}) [IP: {ipDisplay} | MAC: {adapter.MacAddress}{speedSuffix}]");
         }
 
-        data.NetworkSummary = lines.Count > 0 ? string.Join(" | ", lines) : loc.Get("common.unavailable");
+        data.NetworkSummary = activeLines.Count > 0
+            ? string.Join(" | ", activeLines)
+            : (data.NetworkAdapters.Count > 0 ? loc.Get("common.disconnected") : loc.Get("common.unavailable"));
+    }
+
+    private static bool IsNoiseKernelAdapter(string name, string desc)
+    {
+        string combined = $"{name} {desc}";
+        return combined.Contains("Microsoft Kernel Debug", StringComparison.OrdinalIgnoreCase) ||
+               combined.Contains("WAN Miniport", StringComparison.OrdinalIgnoreCase) ||
+               combined.Contains("Teredo Tunneling", StringComparison.OrdinalIgnoreCase) ||
+               combined.Contains("6to4 Adapter", StringComparison.OrdinalIgnoreCase) ||
+               combined.Contains("ISATAP", StringComparison.OrdinalIgnoreCase) ||
+               combined.Contains("Wi-Fi Direct Virtual Adapter", StringComparison.OrdinalIgnoreCase) ||
+               combined.Contains("Filter Driver", StringComparison.OrdinalIgnoreCase) ||
+               combined.Contains("Packet Scheduler", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static Dictionary<string, string> ReadAdapterVlansFromRegistry()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using RegistryKey? classKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}");
+            if (classKey is null) return map;
+
+            foreach (string sub in classKey.GetSubKeyNames())
+            {
+                if (sub.Length != 4 || !sub.All(char.IsDigit)) continue;
+                try
+                {
+                    using RegistryKey? sk = classKey.OpenSubKey(sub);
+                    if (sk is null) continue;
+                    string? guid = sk.GetValue("NetCfgInstanceId")?.ToString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(guid)) continue;
+
+                    string? rawVlan = sk.GetValue("VlanID")?.ToString()?.Trim()
+                        ?? sk.GetValue("VLANID")?.ToString()?.Trim()
+                        ?? sk.GetValue("*VlanID")?.ToString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(rawVlan) &&
+                        int.TryParse(rawVlan, NumberStyles.Integer, CultureInfo.InvariantCulture, out int vid) &&
+                        vid > 0 && vid <= 4094)
+                    {
+                        map[guid] = vid.ToString(CultureInfo.InvariantCulture);
+                    }
+                }
+                catch { /* skip inaccessible subkey */ }
+            }
+        }
+        catch { /* registry unavailable */ }
+        return map;
+    }
+
+    private static string[] ToStringArray(object? raw)
+    {
+        if (raw is string[] arr) return arr;
+        string s = raw?.ToString()?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(s) ? [] : [s];
     }
 
     private static string FormatLinkSpeed(ulong bps)

@@ -148,20 +148,28 @@ public sealed class CsvReportGenerator : IReportGenerator
             sb.AppendLine();
             sb.AppendLine(string.Join(sep, [
                 SafeTextEncoder.CsvEscape(loc.Get("software.col.name")),
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.category")),
                 SafeTextEncoder.CsvEscape(loc.Get("software.col.version")),
                 SafeTextEncoder.CsvEscape(loc.Get("software.col.publisher")),
                 SafeTextEncoder.CsvEscape(loc.Get("software.col.installDate")),
-                SafeTextEncoder.CsvEscape(loc.Get("software.col.arch"))
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.arch")),
+                SafeTextEncoder.CsvEscape(loc.Get("software.col.scope"))
             ]));
 
             foreach (InstalledSoftwareInfo app in report.Core.InstalledSoftware)
             {
+                string cat = string.IsNullOrWhiteSpace(app.Category)
+                    ? Core.Services.SoftwareCategorizer.Categorize(app.Name, app.Publisher)
+                    : app.Category;
+                string scopeVal = !string.IsNullOrWhiteSpace(app.InstallSource) ? app.InstallSource : app.Scope;
                 sb.AppendLine(string.Join(sep, [
                     SafeTextEncoder.CsvEscape(app.Name),
+                    SafeTextEncoder.CsvEscape(cat),
                     SafeTextEncoder.CsvEscape(app.Version),
                     SafeTextEncoder.CsvEscape(app.Publisher),
                     SafeTextEncoder.CsvEscape(app.InstallDate),
-                    SafeTextEncoder.CsvEscape(app.Architecture)
+                    SafeTextEncoder.CsvEscape(app.Architecture),
+                    SafeTextEncoder.CsvEscape(scopeVal)
                 ]));
             }
         }

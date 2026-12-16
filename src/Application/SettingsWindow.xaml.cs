@@ -3,6 +3,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.DataCollection;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
@@ -13,6 +15,9 @@ namespace ITDeviceReporting.App;
 public partial class SettingsWindow : Window
 {
     private readonly ILocalizer _loc;
+    private readonly FullDeviceReport? _lastReport;
+    private string? _lastExportedZipPath;
+    private bool _isExportingDiag;
     public string SelectedOutputDirectory { get; private set; }
     public AppTheme SelectedTheme { get; private set; }
     public bool IncludeDocx { get; private set; }
@@ -20,6 +25,8 @@ public partial class SettingsWindow : Window
     public bool MaskSensitiveData { get; private set; }
     public bool CheckUpdatesOnStartup { get; private set; }
     public bool EnableNetworkProbe { get; private set; }
+    public bool DeveloperModeEnabled { get; private set; }
+    public bool VerboseDiagnosticLogging { get; private set; }
 
     public SettingsWindow(
         ILocalizer localizer,
@@ -29,9 +36,13 @@ public partial class SettingsWindow : Window
         bool includeInstalledSoftware,
         bool maskSensitiveData = false,
         bool checkUpdatesOnStartup = true,
-        bool enableNetworkProbe = false)
+        bool enableNetworkProbe = false,
+        bool developerModeEnabled = false,
+        bool verboseDiagnosticLogging = false,
+        FullDeviceReport? lastReport = null)
     {
         _loc = localizer;
+        _lastReport = lastReport;
         SelectedOutputDirectory = currentOutputDirectory;
         SelectedTheme = currentTheme;
         IncludeDocx = includeDocx;
@@ -39,6 +50,8 @@ public partial class SettingsWindow : Window
         MaskSensitiveData = maskSensitiveData;
         CheckUpdatesOnStartup = checkUpdatesOnStartup;
         EnableNetworkProbe = enableNetworkProbe;
+        DeveloperModeEnabled = developerModeEnabled;
+        VerboseDiagnosticLogging = verboseDiagnosticLogging;
 
         InitializeComponent();
         Rect workArea = SystemParameters.WorkArea;
@@ -76,6 +89,20 @@ public partial class SettingsWindow : Window
         TxtNetProbeTitle.Text = _loc.Get("settings.netProbeTitle");
         TxtNetProbeDesc.Text = _loc.Get("settings.netProbeDesc");
 
+        TxtDevSection.Text = _loc.Get("settings.devSection");
+        TxtDevModeTitle.Text = _loc.Get("settings.devModeTitle");
+        TxtDevModeDesc.Text = _loc.Get("settings.devModeDesc");
+        TxtVerboseLogTitle.Text = _loc.Get("settings.devVerboseTitle");
+        TxtVerboseLogDesc.Text = _loc.Get("settings.devVerboseDesc");
+        TxtDiagExportTitle.Text = _loc.Get("settings.devExportTitle");
+        TxtDiagExportDesc.Text = _loc.Get("settings.devExportDesc");
+        TxtDiagRedactLabel.Text = _loc.Get("settings.devRedactLabel");
+        TxtDiagContentsLabel.Text = _loc.Get("settings.devContentsLabel");
+        TxtDiagContentsList.Text = string.Join("\n", DiagnosticPackageService.GetPackagePreviewContents().Select(p => "• " + p));
+        BtnExportDiagnostics.Content = _loc.Get("settings.devExportBtn");
+        BtnOpenLogsFolder.Content = _loc.Get("settings.devOpenLogsBtn");
+        BtnOpenExportedZipFolder.Content = _loc.Get("settings.openFolder");
+
         BtnSave.Content = _loc.Get("settings.save");
         BtnClose.Content = _loc.Get("settings.close");
 
@@ -88,6 +115,9 @@ public partial class SettingsWindow : Window
         ChkMaskSensitive.IsChecked = maskSensitiveData;
         ChkCheckUpdates.IsChecked = checkUpdatesOnStartup;
         ChkEnableNetworkProbe.IsChecked = enableNetworkProbe;
+        ChkDeveloperMode.IsChecked = developerModeEnabled;
+        ChkVerboseLogging.IsChecked = verboseDiagnosticLogging;
+        PanelDeveloperTools.Visibility = developerModeEnabled ? Visibility.Visible : Visibility.Collapsed;
 
         RefreshFolderStatusBadge();
     }
@@ -233,6 +263,8 @@ public partial class SettingsWindow : Window
             MaskSensitiveData = ChkMaskSensitive.IsChecked == true;
             CheckUpdatesOnStartup = ChkCheckUpdates.IsChecked == true;
             EnableNetworkProbe = ChkEnableNetworkProbe.IsChecked == true;
+            DeveloperModeEnabled = ChkDeveloperMode.IsChecked == true;
+            VerboseDiagnosticLogging = ChkVerboseLogging.IsChecked == true;
 
             DialogResult = true;
             Close();
@@ -241,6 +273,210 @@ public partial class SettingsWindow : Window
         {
             ShowInlineFeedback(_loc.Get("settings.invalidPath"), isError: true);
         }
+    }
+
+    private void OnDeveloperModeToggled(object sender, RoutedEventArgs e)
+    {
+        if (PanelDeveloperTools is not null)
+        {
+            PanelDeveloperTools.Visibility = ChkDeveloperMode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private async void OnExportDiagnostics(object sender, RoutedEventArgs e)
+    {
+        if (_isExportingDiag) return;
+
+        bool redact = ChkDiagRedact.IsChecked == true;
+        if (!redact)
+        {
+            MessageBoxResult confirm = MessageBox.Show(
+                this,
+                _loc.Get("settings.devUnredactedWarnMsg"),
+                _loc.Get("settings.devUnredactedWarnTitle"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            if (confirm != MessageBoxResult.Yes) return;
+        }
+
+        string exportDir;
+        try
+        {
+            string baseDir = PathSecurity.ValidateOutputDirectory(TxtFolder.Text);
+            exportDir = Path.Combine(baseDir, "Diagnostics");
+            Directory.CreateDirectory(exportDir);
+        }
+        catch
+        {
+            ShowDiagFeedback(_loc.Get("settings.invalidPath"), isError: true);
+            return;
+        }
+
+        _isExportingDiag = true;
+        BtnExportDiagnostics.IsEnabled = false;
+        BtnExportDiagnostics.Content = _loc.Get("settings.devExportRunning");
+        BtnOpenExportedZipFolder.Visibility = Visibility.Collapsed;
+        PanelDiagFeedback.Visibility = Visibility.Collapsed;
+
+        bool devMode = ChkDeveloperMode.IsChecked == true;
+        bool verbose = ChkVerboseLogging.IsChecked == true;
+        bool includeSw = ChkIncludeSoftware.IsChecked == true;
+        bool isAdmin = ElevationHelper.IsAdministrator();
+        string lang = _loc.LanguageCode;
+
+        var configSummary = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["languageCode"] = lang,
+            ["theme"] = (CmbTheme.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? SelectedTheme.ToString(),
+            ["includeInstalledSoftware"] = includeSw,
+            ["includeDocx"] = ChkIncludeDocx.IsChecked == true,
+            ["maskSensitiveData"] = ChkMaskSensitive.IsChecked == true,
+            ["checkUpdatesOnStartup"] = ChkCheckUpdates.IsChecked == true,
+            ["enableNetworkProbe"] = ChkEnableNetworkProbe.IsChecked == true,
+            ["developerModeEnabled"] = devMode,
+            ["verboseDiagnosticLogging"] = verbose
+        };
+
+        try
+        {
+            DiagnosticExportResult result = await Task.Run(async () =>
+            {
+                var sw = Stopwatch.StartNew();
+                FullDeviceReport? report = _lastReport;
+                if (report is null)
+                {
+                    var wmi = new WmiClient(App.Logger);
+                    try
+                    {
+                        var collector = new WindowsCoreInventoryCollector(wmi);
+                        var warnings = new List<CollectionWarning>();
+                        var opts = new ReportOptions
+                        {
+                            Mode = ReportMode.Standard,
+                            LanguageCode = lang,
+                            OutputDirectory = exportDir,
+                            IsAdministrator = isAdmin,
+                            TargetUser = ElevationHelper.GetCurrentUserDisplay(),
+                            ComputerName = Environment.MachineName,
+                            IncludeInstalledSoftware = includeSw,
+                            MaskSensitiveData = false
+                        };
+                        CoreInventoryData core = await collector.CollectAsync(opts, _loc, warnings, CancellationToken.None).ConfigureAwait(false);
+                        report = new FullDeviceReport
+                        {
+                            AppVersion = "0.9.4",
+                            Mode = ReportMode.Standard,
+                            LanguageCode = lang,
+                            GeneratedAt = DateTimeOffset.Now,
+                            IsAdministrator = isAdmin,
+                            SoftwareScanEnabled = includeSw,
+                            ComputerName = core.ComputerName,
+                            TargetUser = core.ActiveUser,
+                            Core = core,
+                            Warnings = warnings
+                        };
+                    }
+                    finally
+                    {
+                        wmi.ClearCache();
+                    }
+                }
+
+                sw.Stop();
+                App.Logger.RecordMetric("DiagnosticCollection", sw.ElapsedMilliseconds, succeeded: true);
+
+                var archiveSvc = new ReportArchiveService();
+                List<ReportGenerationStatusRecord> recentStatuses = archiveSvc.LoadIndex(Path.GetDirectoryName(exportDir) ?? exportDir).Reports
+                    .Take(10)
+                    .Select(entry => new ReportGenerationStatusRecord
+                    {
+                        ReportId = entry.Id,
+                        Mode = entry.Mode.ToString(),
+                        GeneratedAt = entry.CreatedAt,
+                        HasHtml = !string.IsNullOrWhiteSpace(entry.HtmlPath) && File.Exists(entry.HtmlPath),
+                        HasPdf = !string.IsNullOrWhiteSpace(entry.PdfPath) && File.Exists(entry.PdfPath),
+                        HasJson = !string.IsNullOrWhiteSpace(entry.JsonPath) && File.Exists(entry.JsonPath),
+                        HasCsv = !string.IsNullOrWhiteSpace(entry.CsvPath) && File.Exists(entry.CsvPath),
+                        HasDocx = !string.IsNullOrWhiteSpace(entry.DocxPath) && File.Exists(entry.DocxPath)
+                    })
+                    .ToList();
+
+                var pkgService = new DiagnosticPackageService();
+                return pkgService.Export(new DiagnosticExportRequest
+                {
+                    OutputDirectory = exportDir,
+                    AppVersion = "0.9.4",
+                    LanguageCode = lang,
+                    IsAdministrator = isAdmin,
+                    RedactSensitiveData = redact,
+                    DeveloperModeEnabled = devMode,
+                    VerboseLoggingEnabled = verbose,
+                    ConfigurationSummary = configSummary,
+                    Report = report,
+                    Logger = App.Logger,
+                    RecentReportStatuses = recentStatuses
+                });
+            });
+
+            _lastExportedZipPath = result.ZipFilePath;
+            BtnOpenExportedZipFolder.Visibility = Visibility.Visible;
+            ShowDiagFeedback(
+                _loc.Format("settings.devExportSuccess", Path.GetFileName(result.ZipFilePath), result.FileCount),
+                isError: false);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Error("DiagnosticExport", "Failed to export diagnostic ZIP package.", ex, eventId: "DIAG_EXPORT_ERR");
+            ShowDiagFeedback(_loc.Get("settings.devExportFailed"), isError: true);
+        }
+        finally
+        {
+            _isExportingDiag = false;
+            BtnExportDiagnostics.IsEnabled = true;
+            BtnExportDiagnostics.Content = _loc.Get("settings.devExportBtn");
+        }
+    }
+
+    private void OnOpenLogsFolder(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string logDir = App.Logger.LogDirectory;
+            if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
+            using Process? p = Process.Start(new ProcessStartInfo { FileName = logDir, UseShellExecute = true });
+        }
+        catch
+        {
+            ShowDiagFeedback(_loc.Get("settings.invalidPath"), isError: true);
+        }
+    }
+
+    private void OnOpenExportedZipFolder(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_lastExportedZipPath)) return;
+        try
+        {
+            string? dir = Path.GetDirectoryName(_lastExportedZipPath);
+            if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+            {
+                using Process? p = Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    private void ShowDiagFeedback(string message, bool isError)
+    {
+        string bgKey = isError ? "BadgeRedBgBrush" : "BadgeGreenBgBrush";
+        string fgKey = isError ? "BadgeRedFgBrush" : "BadgeGreenFgBrush";
+        if (TryFindResource(bgKey) is Brush bg) PanelDiagFeedback.Background = bg;
+        if (TryFindResource(fgKey) is Brush fg) TxtDiagFeedback.Foreground = fg;
+        TxtDiagFeedback.Text = message;
+        PanelDiagFeedback.Visibility = Visibility.Visible;
     }
 
     private void OnClose(object sender, RoutedEventArgs e)

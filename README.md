@@ -10,13 +10,14 @@
 
 <p align="center">
   <a href="README_TR.md"><strong>🇹🇷 Türkçe Dokümantasyon (README_TR.md)</strong></a> &nbsp;·&nbsp;
+  <a href="llms.txt"><strong>llms.txt</strong></a> &nbsp;·&nbsp;
   <a href="AI_DISCLOSURE.md"><strong>AI Transparency Disclosure</strong></a> &nbsp;·&nbsp;
   <a href="SECURITY.md"><strong>Security Policy</strong></a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.9.3%20(Preview)-1D4ED8?style=flat-square" alt="Version 0.9.3" />
+  <img src="https://img.shields.io/badge/version-0.9.4%20(Preview)-1D4ED8?style=flat-square" alt="Version 0.9.4" />
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64)-0F2942?style=flat-square" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/.NET-10%20LTS%20(WPF)-512BD4?style=flat-square" alt=".NET 10 LTS" />
   <img src="https://img.shields.io/badge/mode-Read--Only%20%26%20Offline-15803D?style=flat-square" alt="Read-Only & Offline" />
@@ -60,9 +61,13 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 ## 3. Key Features
 
 - **Three Purpose-Built Reporting Modes**
-  - **One-Page Summary Report:** Strict single-page A4 PDF + HTML + JSON + CSV executive summary with a technician physical inspection sign-off line.
-  - **Standard Reporting:** Core hardware inventory, BIOS/motherboard, CPU, RAM modules, GPU, storage volumes, OS & licensing, Domain/Entra ID join status, network adapters, security posture (Secure Boot, TPM, BitLocker, Antivirus), and installed software inventory.
+  - **One-Page Summary Report:** Strict single-page A4 PDF + HTML + JSON + CSV executive summary with structured **Physical Condition** checkboxes (`Good / Minor Wear / Damaged`), notes, and **Technician Name / Signature / Date** sign-off.
+  - **Standard Reporting:** Core hardware inventory, BIOS/motherboard, multi-source verified serial numbers, CPU, RAM modules, GPU, storage volumes, OS & licensing, Entra ID / Active Directory Domain / Workgroup join status, Physical/Virtual/VPN network adapters, security posture (Secure Boot, TPM, BitLocker, Antivirus), and categorized 32-bit/64-bit installed software inventory.
   - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (`CfgMgr32` present-only, EDID monitors, docking/power, HID, USB), 30-day Windows Event Log diagnostics (dedicated `Level=1` Critical pass + `Level=2`/`Level=3` Storage/WHEA/Display/Service crash analysis), local `Minidump` & `MEMORY.DMP` metadata inspection, strictly offline Windows Update / KB analysis, detailed Pending Reboot breakdown, deterministic 0–100 health scoring with 4-state status (`Good`, `Needs Attention`, `Critical`, `Insufficient Data`) and independent **Data Coverage (%)**.
+- **Multi-Source Device Serial Verification (`SerialNumberVerifier`):** Cross-checks `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure`, and `Win32_BaseBoard`, rejects OEM placeholders, detects conflicts, and reports explicit verification statuses (`Verified`, `Detected`, `Missing`, `InvalidPlaceholder`, `Conflicting`, `Unavailable`) without fabricating values.
+- **Categorized 32-bit & 64-bit Software Inventory (`SoftwareCategorizer`):** Scans `HKLM` (64-bit & 32-bit/WOW6432Node) and `HKCU` Uninstall hives, deduplicates entries while preserving distinct 32/64-bit installs, tracks System vs User scope, and classifies applications across 11 enterprise categories with consistent summary counts across HTML, PDF, CSV, and JSON.
+- **Rich Multi-Adapter Network Inventory (`NetworkAdapterClassifier`):** Reports Physical vs Virtual vs VPN adapters, Ethernet vs Wi-Fi media types, connection status, IPv4 & IPv6 addresses, subnet masks/CIDR prefixes, MAC, DHCP, DNS, gateways, link speeds, and configured VLAN IDs (never guessed when unconfigured).
+- **Developer Mode & Diagnostic Export Center:** Opt-in **Developer Options** in Settings providing structured JSONL/text diagnostics, WMI/CIM timing & HResult tracking, performance metrics, and one-click privacy-masked `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` packages (with a 14-section `DEVELOPER_SUMMARY.md` and SHA-256 manifest) for multi-device troubleshooting.
 - **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT):** In-process A4 PDF system reports with embedded Unicode TrueType fonts (`Segoe UI` / `Arial` / `Consolas`), repeating table headers, orphan-heading protection, and strict 1-page executive summaries — zero browser or internet dependency.
 - **Offline Interactive HTML System Reports:** Single-file HTML5 reports protected by a deterministic **`script-src 'sha256-...'`** Content-Security-Policy, unified global search + severity/software filters, per-table column sorting, and print-friendly Light styling.
 - **Report Center (`Raporlarım`) & Two-Report Diff:** Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) with hardened WebView2 in-app PDF/HTML preview, zoom controls, search, safe rename with rollback, root-validated export, confirmed single/visible-batch deletion, and side-by-side JSON comparison (`ReportDiffWindow`).
@@ -97,14 +102,14 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 
 Download the package matching your workflow from [GitHub Releases](https://github.com/LordofWisdom/SysLedger/releases):
 
-1. **Windows Installer (Recommended):** `SysLedger-v0.9.3-Setup-win-x64.exe` — Turkish/English wizard, least-privilege per-user default, preserves user preferences and report archives across upgrades and uninstallation.
-2. **Portable Single-File EXE (USB / Zero-Install):** `SysLedger-v0.9.3-Portable-win-x64.exe` — run directly with no installation.
-3. **Compact Slim ZIP:** `SysLedger-v0.9.3-Slim-win-x64.zip` — requires `.NET 10 Desktop Runtime (x64)`.
+1. **Windows Installer (Recommended):** `SysLedger-v0.9.4-Setup-win-x64.exe` — Turkish/English wizard, least-privilege per-user default, preserves user preferences and report archives across upgrades and uninstallation.
+2. **Portable Single-File EXE (USB / Zero-Install):** `SysLedger-v0.9.4-Portable-win-x64.exe` — run directly with no installation.
+3. **Compact Slim ZIP:** `SysLedger-v0.9.4-Slim-win-x64.zip` — requires `.NET 10 Desktop Runtime (x64)`.
 
 Always verify integrity against `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\SysLedger-v0.9.3-Setup-win-x64.exe -Algorithm SHA256
+Get-FileHash .\SysLedger-v0.9.4-Setup-win-x64.exe -Algorithm SHA256
 ```
 
 ---
@@ -177,9 +182,10 @@ SysLedger/
 │   └── Application/     # Responsive WPF UI (MainWindow, GenerateReportView, ReportCenterView, SettingsWindow, ReportDiffWindow, Themes)
 ├── assets/              # Vector SVG logo, Light/Dark PNGs, multi-resolution app.ico, 1280x640 social-preview.png
 ├── build/               # publish.ps1 (build/test/audit/package) & installer.iss (Inno Setup 6)
-├── docs/                # Architecture, Code Review Findings, Patch Report, Test Report, Branding & SEO reports
+├── docs/                # Architecture, Code Review, Patch, Test, Enterprise Field Test Scenarios & SEO reports
 ├── examples/            # 100% synthetic sample PDF, HTML, JSON, and CSV outputs (CORP-LT-07)
-├── tests/               # Automated xUnit suite (109 tests)
+├── tests/               # Automated xUnit suite (138 tests)
+├── llms.txt             # Structured product metadata for AI assistants and search discoverability
 ├── SysLedger.sln        # Visual Studio / .NET 10 solution
 └── .github/             # CI workflow (build.yml), Issue & PR templates
 ```
@@ -229,18 +235,18 @@ Full details: [SECURITY.md](SECURITY.md) · [docs/CODE_REVIEW_FINDINGS.md](docs/
 ## 15. Testing
 
 - **Release Build (`-warnaserror`):** Passing (**0 Warnings, 0 Errors**)
-- **Automated xUnit Test Suite:** Passing (**109 / 109** tests, including 5-format `--mask` PII leak verification, tampered archive index defense, `SafeProcessRunner` argument escaping, and empty-telemetry scoring checks)
+- **Automated xUnit Test Suite:** Passing (**138 / 138** tests, including software categorization, multi-source serial verification, network adapter classification, 1-page technician sign-off PDF, secret redaction, and masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios)
 - **NuGet Vulnerability Scan:** **0 vulnerable packages** across all 7 projects
-- **Live Windows 11 (x64) Zero-Network `--silent --mask` CLI Smoke Tests:** Passing (`OnePageSummary` + `Advanced`, exit code `0`, valid PDF/HTML/JSON/CSV outputs)
+- **Live Windows 11 (x64) Zero-Network `--silent --mask` CLI Smoke Tests:** Passing (`OnePageSummary` + `Standard --software`, exit code `0`, valid PDF/HTML/JSON/CSV outputs)
 
-Detailed verification matrix (including explicitly **untested** environments): [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+Detailed verification matrix (including explicitly **untested** environments): [docs/TEST_REPORT.md](docs/TEST_REPORT.md) · Enterprise multi-device field test checklist: [docs/TESTING_ENTERPRISE_SCENARIOS.md](docs/TESTING_ENTERPRISE_SCENARIOS.md).
 
 ---
 
 ## 16. Roadmap
 
-- Recapture synthetic `SysLedger v0.9.3` UI screenshots and social preview image.
-- Complete live physical validation on Windows 10 22H2 / LTSC, physical 125%/150% OS DPI scaling, and Active Directory GPO endpoints.
+- Finalize approved redesigned logo integration across app icons, PDF/HTML templates, and GitHub assets.
+- Complete live physical field validation across 10–15 Windows 10 22H2 / LTSC, Windows 11, Entra ID, Domain, and Workgroup devices using the new Diagnostic Export Center.
 - Add optional Corporate / Asset Handover UI form on top of the existing `CorporateHandoverMetadata` model.
 - Integrate Authenticode code signing into release builds before `v1.0.0`.
 

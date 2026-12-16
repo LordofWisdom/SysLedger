@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using Microsoft.Win32;
 
@@ -45,7 +46,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
         WmiRow? csp = _wmi.Query(@"root\cimv2", "SELECT Vendor, Name, IdentifyingNumber, UUID FROM Win32_ComputerSystemProduct", "Device", "ComputerSystemProduct", warnings, false).FirstOrDefault();
         WmiRow? bios = _wmi.Query(@"root\cimv2", "SELECT Manufacturer, SerialNumber, SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS", "Device", "BIOS", warnings).FirstOrDefault();
         WmiRow? bb = _wmi.Query(@"root\cimv2", "SELECT Manufacturer, Product, SerialNumber FROM Win32_BaseBoard", "Device", "Motherboard", warnings).FirstOrDefault();
-        WmiRow? enc = _wmi.Query(@"root\cimv2", "SELECT ChassisTypes FROM Win32_SystemEnclosure", "Device", "Chassis", warnings, false).FirstOrDefault();
+        WmiRow? enc = _wmi.Query(@"root\cimv2", "SELECT ChassisTypes, SerialNumber FROM Win32_SystemEnclosure", "Device", "Chassis", warnings, false).FirstOrDefault();
 
         string rawMfg = cs?.GetString("Manufacturer") ?? string.Empty;
         string rawModel = cs?.GetString("Model") ?? string.Empty;
@@ -55,10 +56,50 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
         data.Model = HardwareValueValidator.CleanOrEmpty(rawModel);
         data.SystemSku = HardwareValueValidator.CleanOrEmpty(cs?.GetString("SystemSKUNumber"));
 
-        // Prefer BIOS SerialNumber, fallback to ComputerSystemProduct IdentifyingNumber, reject OEM placeholders
-        string biosSn = HardwareValueValidator.CleanOrEmpty(bios?.GetString("SerialNumber"));
-        string cspSn = HardwareValueValidator.CleanOrEmpty(csp?.GetString("IdentifyingNumber"));
-        data.SerialNumber = !string.IsNullOrEmpty(biosSn) ? biosSn : cspSn;
+        // Multi-source hardware serial verification across BIOS/SMBIOS, ComputerSystemProduct, Enclosure, and BaseBoard
+        var serialReadings = new List<SerialSourceReading>
+        {
+            new()
+            {
+                Source = "Win32_BIOS",
+                RawValue = bios?.GetString("SerialNumber") ?? string.Empty,
+                QuerySucceeded = bios is not null,
+                IsPrimarySystemSource = true
+            },
+            new()
+            {
+                Source = "Win32_ComputerSystemProduct",
+                RawValue = csp?.GetString("IdentifyingNumber") ?? string.Empty,
+                QuerySucceeded = csp is not null,
+                IsPrimarySystemSource = true
+            },
+            new()
+            {
+                Source = "Win32_SystemEnclosure",
+                RawValue = enc?.GetString("SerialNumber") ?? string.Empty,
+                QuerySucceeded = enc is not null,
+                IsPrimarySystemSource = true
+            },
+            new()
+            {
+                Source = "Win32_BaseBoard",
+                RawValue = bb?.GetString("SerialNumber") ?? string.Empty,
+                QuerySucceeded = bb is not null,
+                IsPrimarySystemSource = false
+            }
+        };
+
+        data.SerialVerification = SerialNumberVerifier.Verify(serialReadings);
+        data.SerialNumber = data.SerialVerification.ResolvedSerial;
+        if (data.SerialVerification.Status == SerialVerificationStatus.Conflicting)
+        {
+            warnings.Add(new CollectionWarning
+            {
+                Category = "Device",
+                FieldName = "SerialNumber",
+                Reason = $"Conflicting SMBIOS serial numbers detected: {data.SerialVerification.ConflictSummary}"
+            });
+        }
 
         string rawUuid = csp?.GetString("UUID") ?? string.Empty;
         data.SystemUuid = HardwareValueValidator.CleanOrEmpty(rawUuid);
@@ -91,8 +132,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
 
         data.FieldReliabilities["manufacturerModel"] = string.IsNullOrWhiteSpace(data.ManufacturerModel)
             ? DataReliability.Unverified : DataReliability.Verified;
-        data.FieldReliabilities["serialNumber"] = string.IsNullOrWhiteSpace(data.SerialNumber)
-            ? DataReliability.Unverified : DataReliability.Verified;
+        data.FieldReliabilities["serialNumber"] = SerialNumberVerifier.MapToDataReliability(data.SerialVerification.Status);
         data.FieldReliabilities["systemUuid"] = string.IsNullOrWhiteSpace(data.SystemUuid)
             ? DataReliability.Unverified : DataReliability.Verified;
         data.FieldReliabilities["motherboard"] = string.IsNullOrWhiteSpace(data.Motherboard)
@@ -325,9 +365,9 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
 
     private static void CollectInstalledSoftware(CoreInventoryData data)
     {
-        var byName = new Dictionary<string, InstalledSoftwareInfo>(StringComparer.OrdinalIgnoreCase);
+        var byKey = new Dictionary<string, InstalledSoftwareInfo>(StringComparer.OrdinalIgnoreCase);
 
-        void ScanRoot(RegistryHive hive, RegistryView view, string subKeyPath, string scope, string defaultArch)
+        void ScanRoot(RegistryHive hive, RegistryView view, string subKeyPath, string scope, string defaultArch, string installSource)
         {
             try
             {
@@ -382,7 +422,9 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                         string publisher = MultiSpaceRegex().Replace((sub.GetValue("Publisher") as string ?? string.Empty).Trim(), " ");
                         string formattedDate = HardwareValueValidator.NormalizeInstallDate(sub.GetValue("InstallDate") as string);
                         bool isMsi = sub.GetValue("WindowsInstaller") is int wi && wi == 1;
-                        string arch = ResolveSoftwareArchitecture(defaultArch, sub);
+                        string arch = ResolveSoftwareArchitecture(defaultArch, name, sub);
+                        string installLocation = (sub.GetValue("InstallLocation") as string ?? string.Empty).Trim();
+                        string category = SoftwareCategorizer.Categorize(name, publisher);
 
                         var candidate = new InstalledSoftwareInfo
                         {
@@ -392,40 +434,73 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                             InstallDate = formattedDate,
                             Scope = scope,
                             Architecture = arch,
-                            InstallerType = isMsi ? "MSI" : "EXE"
+                            InstallerType = isMsi ? "MSI" : "EXE",
+                            InstallSource = installSource,
+                            Category = category,
+                            InstallLocation = installLocation
                         };
 
-                        // Deduplicate by exact Name+Version, and merge incomplete duplicates sharing the exact same Name in either order
-                        string key = string.IsNullOrEmpty(version) ? name : $"{name}|{version}";
-                        if (!byName.TryGetValue(key, out InstalledSoftwareInfo? existing))
+                        // Deduplicate accurately while keeping genuine side-by-side 32-bit vs 64-bit installs distinct
+                        string exactKey = $"{name}|{version}|{arch}";
+                        string versionKey = $"{name}|{version}";
+
+                        if (byKey.TryGetValue(exactKey, out InstalledSoftwareInfo? exactMatch))
                         {
-                            if (!string.IsNullOrEmpty(version) && byName.TryGetValue(name, out InstalledSoftwareInfo? versionless))
+                            MergeSoftwareMetadata(exactMatch, candidate);
+                            continue;
+                        }
+
+                        // Merge if an existing entry has the exact same Name+Version and either side has unknown architecture
+                        InstalledSoftwareInfo? sameVerUnknownArch = byKey.Values.FirstOrDefault(v =>
+                            v.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+                            v.Version.Equals(version, StringComparison.OrdinalIgnoreCase) &&
+                            (string.IsNullOrWhiteSpace(v.Architecture) || string.IsNullOrWhiteSpace(arch)));
+                        if (sameVerUnknownArch is not null)
+                        {
+                            MergeSoftwareMetadata(sameVerUnknownArch, candidate);
+                            continue;
+                        }
+
+                        // Merge versionless duplicates with a versioned entry sharing the same Name (and compatible architecture)
+                        if (!string.IsNullOrEmpty(version))
+                        {
+                            string? versionlessKey = byKey.FirstOrDefault(kv =>
+                                kv.Value.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+                                string.IsNullOrEmpty(kv.Value.Version) &&
+                                (string.IsNullOrEmpty(kv.Value.Architecture) || string.IsNullOrEmpty(arch) ||
+                                 kv.Value.Architecture.Equals(arch, StringComparison.OrdinalIgnoreCase))).Key;
+                            if (versionlessKey is not null)
                             {
-                                byName.Remove(name);
+                                InstalledSoftwareInfo versionless = byKey[versionlessKey];
+                                byKey.Remove(versionlessKey);
                                 MergeSoftwareMetadata(candidate, versionless);
-                                byName[key] = candidate;
-                            }
-                            else if (string.IsNullOrEmpty(version))
-                            {
-                                InstalledSoftwareInfo? versionedMatch = byName.Values.FirstOrDefault(v =>
-                                    v.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(v.Version));
-                                if (versionedMatch is not null)
-                                {
-                                    MergeSoftwareMetadata(versionedMatch, candidate);
-                                }
-                                else
-                                {
-                                    byName[key] = candidate;
-                                }
-                            }
-                            else
-                            {
-                                byName[key] = candidate;
+                                byKey[exactKey] = candidate;
+                                continue;
                             }
                         }
                         else
                         {
+                            InstalledSoftwareInfo? versionedMatch = byKey.Values.FirstOrDefault(v =>
+                                v.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+                                !string.IsNullOrEmpty(v.Version) &&
+                                (string.IsNullOrEmpty(v.Architecture) || string.IsNullOrEmpty(arch) ||
+                                 v.Architecture.Equals(arch, StringComparison.OrdinalIgnoreCase)));
+                            if (versionedMatch is not null)
+                            {
+                                MergeSoftwareMetadata(versionedMatch, candidate);
+                                continue;
+                            }
+                        }
+
+                        // Avoid colliding keys when both version and arch are empty
+                        string insertKey = string.IsNullOrEmpty(arch) ? versionKey : exactKey;
+                        if (byKey.TryGetValue(insertKey, out InstalledSoftwareInfo? existing))
+                        {
                             MergeSoftwareMetadata(existing, candidate);
+                        }
+                        else
+                        {
+                            byKey[insertKey] = candidate;
                         }
                     }
                     catch
@@ -441,31 +516,45 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
         }
 
         const string uninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
-        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry64, uninstallPath, "System", "64-bit");
-        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry32, uninstallPath, "System", "32-bit");
-        // HKCU\SOFTWARE\...\Uninstall is shared between 64-bit and 32-bit views on Windows; scan once to avoid mislabeling 64-bit user apps as 32-bit.
-        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry64, uninstallPath, "User", string.Empty);
+        const string wow64UninstallPath = @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
+        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry64, uninstallPath, "System", "64-bit", "HKLM (64-bit)");
+        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry32, uninstallPath, "System", "32-bit", "HKLM (32-bit)");
+        // HKCU\SOFTWARE\...\Uninstall is shared between views; scan primary + explicit WOW6432Node if present
+        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry64, uninstallPath, "User", string.Empty, "HKCU (User)");
+        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry64, wow64UninstallPath, "User", "32-bit", "HKCU (32-bit)");
 
-        data.InstalledSoftware = byName.Values
+        data.InstalledSoftware = byKey.Values
             .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(s => s.Version, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(s => s.Architecture, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        data.SoftwareSummary = SoftwareCategorizer.BuildSummary(data.InstalledSoftware);
     }
 
-    private static string ResolveSoftwareArchitecture(string defaultArch, RegistryKey sub)
+    private static string ResolveSoftwareArchitecture(string defaultArch, string displayName, RegistryKey sub)
     {
         if (!string.IsNullOrWhiteSpace(defaultArch)) return defaultArch;
 
         string locPath = (sub.GetValue("InstallLocation") as string ?? string.Empty) + " " +
-                         (sub.GetValue("UninstallString") as string ?? string.Empty);
+                         (sub.GetValue("UninstallString") as string ?? string.Empty) + " " +
+                         (sub.GetValue("DisplayIcon") as string ?? string.Empty);
+
         if (locPath.Contains("Program Files (x86)", StringComparison.OrdinalIgnoreCase) ||
-            locPath.Contains("SysWOW64", StringComparison.OrdinalIgnoreCase))
+            locPath.Contains("SysWOW64", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Contains("(x86)", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Contains("(32-bit)", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Contains(" 32-bit", StringComparison.OrdinalIgnoreCase))
         {
             return "32-bit";
         }
 
         if (locPath.Contains("Program Files\\", StringComparison.OrdinalIgnoreCase) ||
-            locPath.Contains("System32", StringComparison.OrdinalIgnoreCase))
+            locPath.Contains("System32", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Contains("(x64)", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Contains("(64-bit)", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Contains(" 64-bit", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Contains("x64", StringComparison.OrdinalIgnoreCase))
         {
             return "64-bit";
         }
@@ -485,6 +574,16 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             target.Architecture = incoming.Architecture;
         if (string.IsNullOrWhiteSpace(target.InstallerType) && !string.IsNullOrWhiteSpace(incoming.InstallerType))
             target.InstallerType = incoming.InstallerType;
+        if (string.IsNullOrWhiteSpace(target.InstallSource) && !string.IsNullOrWhiteSpace(incoming.InstallSource))
+            target.InstallSource = incoming.InstallSource;
+        if (string.IsNullOrWhiteSpace(target.InstallLocation) && !string.IsNullOrWhiteSpace(incoming.InstallLocation))
+            target.InstallLocation = incoming.InstallLocation;
+        if ((string.IsNullOrWhiteSpace(target.Category) || target.Category.Equals(SoftwareCategorizer.CatOther, StringComparison.OrdinalIgnoreCase)) &&
+            !string.IsNullOrWhiteSpace(incoming.Category) &&
+            !incoming.Category.Equals(SoftwareCategorizer.CatOther, StringComparison.OrdinalIgnoreCase))
+        {
+            target.Category = incoming.Category;
+        }
     }
 
     [GeneratedRegex(@"^KB\d{6,8}$", RegexOptions.IgnoreCase)]

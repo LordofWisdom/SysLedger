@@ -1,0 +1,50 @@
+# Enterprise Multi-Device Field Testing Guide (SysLedger v0.9.4)
+
+This guide provides structured test plans for validating **SysLedger v0.9.4** across real Windows 10/11 endpoints (10–15 heterogeneous corporate and personal devices) and collecting standardized **Diagnostic Export ZIP** bundles for cross-device issue analysis.
+
+---
+
+## 1. Environment Test Matrix
+
+| Scenario ID | Target OS | Join / Identity Type | Privilege Context | Key Validation Focus |
+| --- | --- | --- | --- | --- |
+| **ENV-01** | Windows 10 22H2 / LTSC | Workgroup | Standard User + Admin | One-Page PDF technician sign-off layout, 32/64-bit software scan, PDFsharp fonts without Edge/WebView2 |
+| **ENV-02** | Windows 11 23H2 / 24H2 | Microsoft Entra ID Joined | Standard User + Admin | `CloudDomainJoin\JoinInfo` detection, BitLocker/TPM status, OneDrive Documents archive path |
+| **ENV-03** | Windows 10 / 11 Enterprise | Active Directory Domain Joined | Standard User + Admin | `PartOfDomain` + domain name, GPO-restricted WMI namespaces, UNC `--out` silent CLI |
+| **ENV-04** | Windows 11 Enterprise | Hybrid Joined (AD + Entra ID) | Admin | Dual `Hybrid Joined (domain + Entra ID)` display & diagnostic `device_identity.json` |
+| **ENV-05** | Windows 10 / 11 | Workplace Joined (Entra Registered) | Standard User | `WorkplaceJoin` tenant extraction (`TenantInfo` + `dsregcmd /status` fallback) |
+| **ENV-06** | OEM Laptop (Lenovo/Dell/HP) | Any | Admin | Multi-source serial verification (`Win32_BIOS` + `Win32_ComputerSystemProduct` -> `Verified`), Battery health/cycles, EDID internal+external monitors |
+| **ENV-07** | Custom-Built Desktop | Workgroup | Admin | OEM placeholder detection (`InvalidPlaceholder` / `Custom-Built PC`), multi-disk NVMe/SATA SMART & `[C:]` tagging |
+| **ENV-08** | Virtual Machine (Hyper-V/VMware/VBox) | Any | Admin | Virtualization platform detection, virtual NIC classification (`Virtual`), graceful missing sensor handling |
+| **ENV-09** | Multi-NIC / VPN / VLAN Endpoint | Corporate | Standard / Admin | Physical (Ethernet + Wi-Fi) + VPN (Cisco/WireGuard/OpenVPN/FortiClient/GlobalProtect) + WSL/Hyper-V classification, IPv4/IPv6 + subnet masks, optional VLAN registry detection |
+| **ENV-10** | High-DPI Display (125% / 150%) | Windows 10 / 11 | Standard | Header responsiveness, Settings cards, Search input focus/placeholder/clear button, Report Center preview & empty-state return |
+
+---
+
+## 2. Functional Verification Checklist per Device
+
+1. **UI & Navigation:**
+   - [ ] Generate a One-Page Summary report -> open **Report Center** -> delete the generated report -> click **Generate Report** tab (or empty-state **Generate Another Report** button) and confirm immediate return to mode selection cards.
+   - [ ] Click inside the **Report Center** search box without typing: verify placeholder disappears cleanly on focus, caret sits cleanly at index 0, no accidental full-box highlight occurs, typing filters results, `✕` button and `Esc` key clear cleanly.
+2. **One-Page Summary PDF & HTML (Windows 10 & 11):**
+   - [ ] Confirm PDF is strictly **1 page** (`Page 1 / 1`).
+   - [ ] Confirm **Physical Condition** checkboxes (`Good / Minor Wear / Damaged`), **Notes**, **Technician Name**, **Signature**, and **Date** fields render cleanly with zero card overlap.
+3. **Inventory Engine Accuracy:**
+   - [ ] Verify **Serial Number** badge (`Verified`, `Detected`, `Conflicting`, `Invalid / Placeholder`, `Missing`, or `Unavailable`) matches actual BIOS/chassis sticker; confirm no placeholder or random string is ever fabricated.
+   - [ ] Verify **Installed Software** total count matches category breakdown sum, 64-bit vs 32-bit counts are accurate, and System (`HKLM`) vs User (`HKCU`) apps are separated cleanly.
+   - [ ] Verify **Network Adapters** show Ethernet/Wi-Fi/VPN/Virtual classification, Connected/Disconnected status, IPv4/IPv6, subnet mask, MAC, Gateway, DNS, DHCP, and Link Speed.
+4. **Developer Mode & Diagnostic Export Center:**
+   - [ ] Open **Settings** -> enable **Developer Mode** (optionally enable **Verbose Debug Logging**).
+   - [ ] Keep **Mask sensitive device, user, and network identifiers** checked (default).
+   - [ ] Click **Export Diagnostic Package (.zip)** -> confirm `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` is created under `<Archive>\Diagnostics\`.
+   - [ ] Open `DEVELOPER_SUMMARY.md` inside the ZIP and verify all 14 sections are populated and no raw serial, IP, MAC, username, or credentials appear when masked.
+
+---
+
+## 3. Collecting Multi-Device Diagnostic Bundles for AI Analysis
+
+When testing across 10–15 endpoints:
+1. Run at least one **Standard** or **Advanced** report on each test machine (so WMI timings and warnings are captured in the session logger).
+2. Open **Settings -> Developer Options -> Export Diagnostic Package (.zip)** (keep masking enabled unless explicitly inspecting raw serials internally).
+3. Rename or group the exported ZIPs by test tag (e.g., `ENV01_Win10_Standard_SysLedger_Diagnostic_*.zip`).
+4. Upload the ZIP bundles to Antigravity for automated cross-device error correlation, WMI HResult diagnosis, and vendor-specific inventory tuning.

@@ -102,7 +102,7 @@ public sealed class ReportOutputFiles
 
 public sealed class FullDeviceReport
 {
-    public string AppVersion { get; set; } = "0.9.3";
+    public string AppVersion { get; set; } = "0.9.4";
     public bool IsMasked { get; set; }
     public bool SoftwareScanEnabled { get; set; }
     public ReportMode Mode { get; set; } = ReportMode.Standard;

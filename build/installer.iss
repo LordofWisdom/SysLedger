@@ -3,7 +3,7 @@
 ; Preserves user preferences (%LocalAppData%\ITDeviceReporting) and report archives across upgrades and uninstalls.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.9.3"
+  #define MyAppVersion "0.9.4"
 #endif
 
 #define MyAppName "SysLedger"

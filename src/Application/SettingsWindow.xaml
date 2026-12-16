@@ -193,7 +193,7 @@
                 </Border>
 
                 <!-- Card 4: Updates & Network Privacy Policy -->
-                <Border Style="{StaticResource SettingsSectionCard}" Margin="0,0,0,8">
+                <Border Style="{StaticResource SettingsSectionCard}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -227,6 +227,74 @@
                             </StackPanel>
                             <CheckBox x:Name="ChkEnableNetworkProbe" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 5: Developer Options & Diagnostic Export Center -->
+                <Border Style="{StaticResource SettingsSectionCard}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Path Fill="{DynamicResource PrimaryBrush}" Data="M8,3A2,2 0 0,0 6,5V9A2,2 0 0,1 4,11H3V13H4A2,2 0 0,1 6,15V19A2,2 0 0,0 8,21H10V19H8V14A2,2 0 0,0 6,12A2,2 0 0,0 8,10V5H10V3M16,3A2,2 0 0,1 18,5V9A2,2 0 0,0 20,11H21V13H20A2,2 0 0,0 18,15V19A2,2 0 0,1 16,21H14V19H16V14A2,2 0 0,1 18,12A2,2 0 0,1 16,10V5H14V3H16Z"/>
+                            </Viewbox>
+                            <TextBlock x:Name="TxtDevSection" FontSize="13.8" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <Grid Margin="0,2,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                <TextBlock x:Name="TxtDevModeTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock x:Name="TxtDevModeDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ChkDeveloperMode" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}" Checked="OnDeveloperModeToggled" Unchecked="OnDeveloperModeToggled"/>
+                        </Grid>
+
+                        <StackPanel x:Name="PanelDeveloperTools" Visibility="Collapsed" Margin="0,8,0,0">
+                            <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,0,0,11"/>
+
+                            <!-- Verbose Debug Logging Toggle -->
+                            <Grid Margin="0,0,0,11">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                    <TextBlock x:Name="TxtVerboseLogTitle" FontSize="12.4" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock x:Name="TxtVerboseLogDesc" FontSize="11.3" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <CheckBox x:Name="ChkVerboseLogging" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,0,0,10"/>
+
+                            <!-- Diagnostic Export Center -->
+                            <TextBlock x:Name="TxtDiagExportTitle" FontSize="12.6" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtDiagExportDesc" FontSize="11.4" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                            <CheckBox x:Name="ChkDiagRedact" IsChecked="True" Margin="0,0,0,8">
+                                <TextBlock x:Name="TxtDiagRedactLabel" FontSize="11.8" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                            </CheckBox>
+
+                            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="7" Padding="10,8" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtDiagContentsLabel" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="TxtDiagContentsList" FontSize="10.8" FontFamily="Consolas" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                                </StackPanel>
+                            </Border>
+
+                            <WrapPanel>
+                                <Button x:Name="BtnExportDiagnostics" Style="{StaticResource PrimaryButton}" Padding="14,7" FontSize="12" Margin="0,0,8,6" Click="OnExportDiagnostics"/>
+                                <Button x:Name="BtnOpenLogsFolder" Style="{StaticResource SecondaryButton}" Padding="12,7" FontSize="12" Margin="0,0,8,6" Click="OnOpenLogsFolder"/>
+                                <Button x:Name="BtnOpenExportedZipFolder" Visibility="Collapsed" Style="{StaticResource SecondaryButton}" Padding="12,7" FontSize="12" Margin="0,0,0,6" Click="OnOpenExportedZipFolder"/>
+                            </WrapPanel>
+
+                            <Border x:Name="PanelDiagFeedback" Visibility="Collapsed" CornerRadius="7" Padding="10,7" Margin="0,6,0,0">
+                                <TextBlock x:Name="TxtDiagFeedback" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

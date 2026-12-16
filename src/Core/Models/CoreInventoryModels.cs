@@ -9,6 +9,7 @@ public sealed class CoreInventoryData
     public string Model { get; set; } = string.Empty;
     public string ManufacturerModel => $"{Manufacturer} {Model}".Trim();
     public string SerialNumber { get; set; } = string.Empty;
+    public SerialVerificationResult SerialVerification { get; set; } = new();
     public string SystemUuid { get; set; } = string.Empty;
     public string SystemSku { get; set; } = string.Empty;
     public bool IsVirtualMachine { get; set; }
@@ -91,6 +92,11 @@ public sealed class CoreInventoryData
     public List<InstalledSoftwareInfo> InstalledSoftware { get; set; } = [];
 
     /// <summary>
+    /// Aggregated counts and category statistics computed from InstalledSoftware for consistent reporting.
+    /// </summary>
+    public SoftwareInventorySummary SoftwareSummary { get; set; } = new();
+
+    /// <summary>
     /// Standard 27-field ordered map preserving full compatibility with standard IT inventory output.
     /// Keys are localized field labels; values are formatted display strings.
     /// </summary>
@@ -164,13 +170,23 @@ public sealed class LogicalDiskInfo
 
 public sealed class NetworkAdapterInfo
 {
+    public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    public string AdapterCategory { get; set; } = "Physical";
+    public string MediaKind { get; set; } = string.Empty;
+    public string ConnectionStatus { get; set; } = string.Empty;
     public string MacAddress { get; set; } = string.Empty;
     public string IpAddresses { get; set; } = string.Empty;
+    public string Ipv4Addresses { get; set; } = string.Empty;
+    public string Ipv6Addresses { get; set; } = string.Empty;
+    public string SubnetMasks { get; set; } = string.Empty;
     public string DefaultGateway { get; set; } = string.Empty;
     public string DnsServers { get; set; } = string.Empty;
+    public string VlanId { get; set; } = string.Empty;
     public bool DhcpEnabled { get; set; }
     public bool IsUp { get; set; }
+    public bool IsVirtual { get; set; }
+    public bool IsVpn { get; set; }
     public string DriverVersion { get; set; } = string.Empty;
     public string LinkSpeed { get; set; } = string.Empty;
 }
@@ -227,4 +243,50 @@ public sealed class InstalledSoftwareInfo
     public string Scope { get; set; } = string.Empty;
     public string Architecture { get; set; } = string.Empty;
     public string InstallerType { get; set; } = string.Empty;
+    public string InstallSource { get; set; } = string.Empty;
+    public string Category { get; set; } = "Other";
+    public string InstallLocation { get; set; } = string.Empty;
+}
+
+public sealed class SoftwareInventorySummary
+{
+    public int TotalCount { get; set; }
+    public int UniquePublisherCount { get; set; }
+    public int WithVersionCount { get; set; }
+    public int Count64Bit { get; set; }
+    public int Count32Bit { get; set; }
+    public int CountUnknownArch { get; set; }
+    public int SystemScopeCount { get; set; }
+    public int UserScopeCount { get; set; }
+    public Dictionary<string, int> CategoryCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public enum SerialVerificationStatus
+{
+    Unavailable = 0,
+    Missing = 1,
+    InvalidPlaceholder = 2,
+    Detected = 3,
+    Verified = 4,
+    Conflicting = 5
+}
+
+public sealed class SerialSourceReading
+{
+    public string Source { get; set; } = string.Empty;
+    public string RawValue { get; set; } = string.Empty;
+    public string CleanedValue { get; set; } = string.Empty;
+    public bool IsPlaceholder { get; set; }
+    public bool QuerySucceeded { get; set; } = true;
+    public bool IsPrimarySystemSource { get; set; } = true;
+    public string Error { get; set; } = string.Empty;
+}
+
+public sealed class SerialVerificationResult
+{
+    public string ResolvedSerial { get; set; } = string.Empty;
+    public SerialVerificationStatus Status { get; set; } = SerialVerificationStatus.Unavailable;
+    public string PrimarySource { get; set; } = string.Empty;
+    public string ConflictSummary { get; set; } = string.Empty;
+    public List<SerialSourceReading> Sources { get; set; } = [];
 }
