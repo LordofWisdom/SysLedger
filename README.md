@@ -245,8 +245,8 @@ Detailed verification matrix (including explicitly **untested** environments): [
 
 ## 16. Roadmap
 
-- Finalize approved redesigned logo integration across app icons, PDF/HTML templates, and GitHub assets.
 - Complete live physical field validation across 10–15 Windows 10 22H2 / LTSC, Windows 11, Entra ID, Domain, and Workgroup devices using the new Diagnostic Export Center.
+- Recapture synthetic `v0.9.4` UI screenshots featuring the updated Shielded Audit Mark logo and Developer Options panel.
 - Add optional Corporate / Asset Handover UI form on top of the existing `CorporateHandoverMetadata` model.
 - Integrate Authenticode code signing into release builds before `v1.0.0`.
 

@@ -1,72 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0B1F3A"/>
-      <stop offset="55%" stop-color="#13355F"/>
-      <stop offset="100%" stop-color="#1D4ED8"/>
+      <stop offset="0%" stop-color="#0C2340"/>
+      <stop offset="55%" stop-color="#0F3560"/>
+      <stop offset="100%" stop-color="#0369A1"/>
     </linearGradient>
-    <linearGradient id="frameGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F8FAFC"/>
-      <stop offset="100%" stop-color="#CBD5E1"/>
-    </linearGradient>
-    <linearGradient id="screenGrad" x1="0" y1="0" x2="0.9" y2="1">
-      <stop offset="0%" stop-color="#0F2942"/>
-      <stop offset="100%" stop-color="#1E3A5F"/>
-    </linearGradient>
-    <linearGradient id="waveGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="55%" stop-color="#22D3EE"/>
-      <stop offset="100%" stop-color="#34D399"/>
-    </linearGradient>
-    <linearGradient id="waveFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#34D399" stop-opacity="0.02"/>
+    <linearGradient id="shieldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
     </linearGradient>
     <linearGradient id="checkGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#34D399"/>
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10B981"/>
     </linearGradient>
   </defs>
 
   <!-- Rounded Enterprise App Squircle -->
-  <rect x="10" y="10" width="236" height="236" rx="52" fill="url(#bgGrad)"/>
-  <rect x="12" y="12" width="232" height="232" rx="50" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2.5"/>
+  <rect x="10" y="10" width="236" height="236" rx="54" fill="url(#bgGrad)"/>
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2.5"/>
 
-  <!-- Laptop Bezel -->
-  <rect x="44" y="48" width="168" height="122" rx="16" fill="url(#frameGrad)"/>
-  <rect x="52" y="56" width="152" height="106" rx="10" fill="url(#screenGrad)"/>
+  <!-- Geometric Security & Audit Shield -->
+  <path d="M128 42 L198 69 V126 C198 171 167 201 128 216 C89 201 58 171 58 126 V69 Z" fill="url(#shieldGrad)"/>
 
-  <!-- Laptop Base Deck -->
-  <path d="M32 178 C32 174 35 172 39 172 L217 172 C221 172 224 174 224 178 L224 184 C224 192 217 198 208 198 L48 198 C39 198 32 192 32 184 Z" fill="url(#frameGrad)"/>
-  <rect x="104" y="177" width="48" height="6" rx="3" fill="#64748B" fill-opacity="0.55"/>
+  <!-- Hardware & Software Ledger Lines -->
+  <rect x="86" y="86" width="84" height="12.5" rx="6.25" fill="#0F2942"/>
+  <rect x="86" y="110" width="58" height="11" rx="5.5" fill="#64748B"/>
 
-  <!-- Server Rack Stack (Top-Left inside screen) -->
-  <g stroke="#E2E8F0" stroke-width="3.2" fill="none">
-    <rect x="66" y="70" width="42" height="15" rx="4" fill="#163654"/>
-    <rect x="66" y="91" width="42" height="15" rx="4" fill="#163654"/>
-    <line x1="87" y1="106" x2="87" y2="117" stroke-linecap="round"/>
-    <line x1="72" y1="120" x2="102" y2="120" stroke-linecap="round"/>
-    <circle cx="87" cy="120" r="4.2" fill="#0F2942"/>
-  </g>
-  <circle cx="74" cy="77.5" r="2.4" fill="#38BDF8"/>
-  <circle cx="74" cy="98.5" r="2.4" fill="#34D399"/>
-  <line x1="86" y1="77.5" x2="100" y2="77.5" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/>
-  <line x1="86" y1="98.5" x2="100" y2="98.5" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/>
-
-  <!-- Verified Health Checkmark (Top-Right inside screen) -->
-  <circle cx="176" cy="80" r="15" fill="#10B981" fill-opacity="0.16" stroke="url(#checkGrad)" stroke-width="2.5"/>
-  <path d="M168.5 80.5 L174 86 L184.5 74.5" fill="none" stroke="url(#checkGrad)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Telemetry Bar Metrics (Bottom-Right) -->
-  <g fill="#38BDF8" fill-opacity="0.34">
-    <rect x="132" y="137" width="10" height="16" rx="2.5"/>
-    <rect x="147" y="128" width="10" height="25" rx="2.5"/>
-    <rect x="162" y="121" width="10" height="32" rx="2.5"/>
-    <rect x="177" y="111" width="10" height="42" rx="2.5"/>
-  </g>
-
-  <!-- Telemetry Wave Area + Crisp Stroke -->
-  <path d="M64 150 C78 134, 92 146, 108 134 C122 123, 134 106, 149 113 C164 120, 178 103, 193 88 L193 153 L64 153 Z" fill="url(#waveFill)"/>
-  <path d="M64 150 C78 134, 92 146, 108 134 C122 123, 134 106, 149 113 C164 120, 178 103, 193 88" fill="none" stroke="url(#waveGrad)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="193" cy="88" r="4.8" fill="#34D399"/>
+  <!-- Balanced Emerald Verification Checkmark -->
+  <path d="M95 154 L118 177 L164 131" fill="none" stroke="url(#checkGrad)" stroke-width="15.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
