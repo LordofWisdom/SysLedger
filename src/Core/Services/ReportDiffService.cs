@@ -73,10 +73,12 @@ public sealed class ReportDiffService
         string catOs = loc.Get("nav.section.os");
         string catHw = loc.Get("nav.section.hardware");
         string catSec = loc.Get("nav.section.security");
+        string catNet = loc.Get("nav.section.network");
         string catHealth = loc.Get("nav.section.health");
         string catSw = loc.Get("nav.section.software");
 
-        // 1. OS & Firmware
+        // 1. Device Identity, OS & Firmware
+        CompareText(result, catHw, loc.Get("field.serialNumber"), baseline.Core.SerialNumber, current.Core.SerialNumber);
         CompareText(result, catOs, loc.Get("field.os"), baseline.Core.OsSummary, current.Core.OsSummary);
         CompareText(result, catOs, loc.Get("field.bios"), $"{baseline.Core.BiosVersion} ({baseline.Core.BiosReleaseDate})".Trim(), $"{current.Core.BiosVersion} ({current.Core.BiosReleaseDate})".Trim());
         CompareText(result, catOs, loc.Get("field.joinStatus"), baseline.Core.Security.JoinStatusText, current.Core.Security.JoinStatusText);
@@ -144,6 +146,66 @@ public sealed class ReportDiffService
         CompareSecurityBool(result, catSec, loc.Get("field.bitlocker"), baseline.Core.Security.BitLockerProtected, baseline.Core.Security.BitLockerText, current.Core.Security.BitLockerProtected, current.Core.Security.BitLockerText);
         CompareSecurityBool(result, catSec, loc.Get("field.antivirus"), baseline.Core.Security.AntivirusActive, baseline.Core.Security.AntivirusText, current.Core.Security.AntivirusActive, current.Core.Security.AntivirusText);
         CompareText(result, catSec, loc.Get("field.tpm"), baseline.Core.Security.TpmText, current.Core.Security.TpmText);
+
+        // 3b. Network Adapters Delta
+        if (baseline.Core.NetworkAdapters.Count > 0 || current.Core.NetworkAdapters.Count > 0)
+        {
+            var baseNets = baseline.Core.NetworkAdapters
+                .GroupBy(n => string.IsNullOrWhiteSpace(n.Name) ? n.Description : n.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var currNets = current.Core.NetworkAdapters
+                .GroupBy(n => string.IsNullOrWhiteSpace(n.Name) ? n.Description : n.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (var kv in currNets.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!baseNets.TryGetValue(kv.Key, out NetworkAdapterInfo? oldNet))
+                {
+                    result.Items.Add(new ReportDiffItem
+                    {
+                        Category = catNet,
+                        Field = kv.Key,
+                        BaselineValue = "—",
+                        CurrentValue = $"{kv.Value.AdapterCategory}/{kv.Value.MediaKind} ({kv.Value.ConnectionStatus})",
+                        DeltaText = loc.Get("diff.added"),
+                        Kind = DiffChangeKind.Added
+                    });
+                }
+                else
+                {
+                    string oldState = $"{oldNet.ConnectionStatus} · {oldNet.LinkSpeed}".Trim(' ', '·');
+                    string newState = $"{kv.Value.ConnectionStatus} · {kv.Value.LinkSpeed}".Trim(' ', '·');
+                    if (!string.Equals(oldState, newState, StringComparison.OrdinalIgnoreCase))
+                    {
+                        result.Items.Add(new ReportDiffItem
+                        {
+                            Category = catNet,
+                            Field = kv.Key,
+                            BaselineValue = string.IsNullOrWhiteSpace(oldState) ? "—" : oldState,
+                            CurrentValue = string.IsNullOrWhiteSpace(newState) ? "—" : newState,
+                            DeltaText = "→",
+                            Kind = DiffChangeKind.Changed
+                        });
+                    }
+                }
+            }
+
+            foreach (var kv in baseNets.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!currNets.ContainsKey(kv.Key))
+                {
+                    result.Items.Add(new ReportDiffItem
+                    {
+                        Category = catNet,
+                        Field = kv.Key,
+                        BaselineValue = $"{kv.Value.AdapterCategory}/{kv.Value.MediaKind}",
+                        CurrentValue = "—",
+                        DeltaText = loc.Get("diff.removed"),
+                        Kind = DiffChangeKind.Removed
+                    });
+                }
+            }
+        }
 
         // 4. Health Score, Coverage & Findings
         if (baseline.Health is not null && current.Health is not null)
@@ -263,6 +325,151 @@ public sealed class ReportDiffService
         }
 
         return result;
+    }
+
+    public static DiffAnalysisSummary BuildAnalysis(ReportDiffResult diff, ILocalizer loc)
+    {
+        bool isTr = loc.LanguageCode.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
+
+        if (diff.TotalDifferences == 0)
+        {
+            return new DiffAnalysisSummary
+            {
+                Trend = DiffOverallTrend.Stable,
+                TrendLabel = loc.Get("diff.trend.stable"),
+                Headline = loc.Get("diff.noDiff"),
+                Highlights = [isTr ? "Donanım, güvenlik, sağlık ve yazılım metriklerinde kayıtlı fark saptanmadı." : "No recorded differences across hardware, security, health, or software metrics."]
+            };
+        }
+
+        DiffOverallTrend trend = (diff.RegressedCount, diff.ImprovedCount) switch
+        {
+            (> 0, 0) => DiffOverallTrend.Regressed,
+            (0, > 0) => DiffOverallTrend.Improved,
+            (> 0, > 0) => DiffOverallTrend.Mixed,
+            _ => DiffOverallTrend.Stable
+        };
+
+        string trendLabel = trend switch
+        {
+            DiffOverallTrend.Improved => loc.Get("diff.trend.improved"),
+            DiffOverallTrend.Regressed => loc.Get("diff.trend.regressed"),
+            DiffOverallTrend.Mixed => loc.Get("diff.trend.mixed"),
+            _ => loc.Get("diff.trend.stable")
+        };
+
+        var highlights = new List<string>();
+        if (diff.HealthScoreDelta.HasValue && diff.HealthScoreDelta.Value != 0)
+        {
+            int d = diff.HealthScoreDelta.Value;
+            highlights.Add(isTr
+                ? $"Genel sağlık skoru {(d > 0 ? "+" : "")}{d} puan değişti."
+                : $"Overall health score changed by {(d > 0 ? "+" : "")}{d} pts.");
+        }
+
+        if (diff.SystemDriveFreeGbDelta.HasValue && Math.Abs(diff.SystemDriveFreeGbDelta.Value) >= 1.0)
+        {
+            double d = diff.SystemDriveFreeGbDelta.Value;
+            highlights.Add(isTr
+                ? $"C: boş disk alanı {(d > 0 ? "+" : "")}{d:0.#} GB değişti."
+                : $"C: free disk space changed by {(d > 0 ? "+" : "")}{d:0.#} GB.");
+        }
+
+        if (diff.RamGbDelta.HasValue && Math.Abs(diff.RamGbDelta.Value) >= 0.5)
+        {
+            double d = diff.RamGbDelta.Value;
+            highlights.Add(isTr
+                ? $"Toplam RAM kapasitesi {(d > 0 ? "+" : "")}{d:0.#} GB değişti."
+                : $"Total RAM capacity changed by {(d > 0 ? "+" : "")}{d:0.#} GB.");
+        }
+
+        if (diff.BatteryHealthDelta.HasValue && Math.Abs(diff.BatteryHealthDelta.Value) >= 0.5)
+        {
+            double d = diff.BatteryHealthDelta.Value;
+            highlights.Add(isTr
+                ? $"Batarya sağlığı {(d > 0 ? "+" : "")}{d:0.#}% değişti."
+                : $"Battery health changed by {(d > 0 ? "+" : "")}{d:0.#}%.");
+        }
+
+        string catSec = loc.Get("nav.section.security");
+        int secReg = diff.Items.Count(i => i.Category.Equals(catSec, StringComparison.OrdinalIgnoreCase) && i.Kind == DiffChangeKind.Regressed);
+        int secImp = diff.Items.Count(i => i.Category.Equals(catSec, StringComparison.OrdinalIgnoreCase) && i.Kind == DiffChangeKind.Improved);
+        if (secReg > 0)
+        {
+            highlights.Add(isTr
+                ? $"Güvenlik kontrollerinde {secReg} gerileme tespit edildi — inceleme önerilir."
+                : $"{secReg} security posture regression(s) detected — immediate review recommended.");
+        }
+        else if (secImp > 0)
+        {
+            highlights.Add(isTr
+                ? $"Güvenlik kontrollerinde {secImp} iyileşme doğrulandı."
+                : $"{secImp} security posture improvement(s) verified.");
+        }
+
+        string catSw = loc.Get("nav.section.software");
+        int swAdded = diff.Items.Count(i => i.Category.Equals(catSw, StringComparison.OrdinalIgnoreCase) && i.Kind == DiffChangeKind.Added);
+        int swRemoved = diff.Items.Count(i => i.Category.Equals(catSw, StringComparison.OrdinalIgnoreCase) && i.Kind == DiffChangeKind.Removed);
+        int swUpdated = diff.Items.Count(i => i.Category.Equals(catSw, StringComparison.OrdinalIgnoreCase) && i.Kind == DiffChangeKind.Changed);
+        if (swAdded + swRemoved + swUpdated > 0)
+        {
+            highlights.Add(isTr
+                ? $"Yazılım değişimleri: +{swAdded} yeni, -{swRemoved} kaldırılan, {swUpdated} güncellenen."
+                : $"Software changes: +{swAdded} installed, -{swRemoved} removed, {swUpdated} updated.");
+        }
+
+        if (highlights.Count == 0)
+        {
+            highlights.Add(isTr
+                ? $"Toplam {diff.TotalDifferences} yapılandırma değişikliği kaydedildi."
+                : $"{diff.TotalDifferences} configuration change(s) recorded.");
+        }
+
+        string headline = diff.RegressedCount > 0
+            ? (isTr
+                ? $"{diff.RegressedCount} gerileme ve {diff.ImprovedCount} iyileşme dahil toplam {diff.TotalDifferences} fark tespit edildi."
+                : $"{diff.TotalDifferences} difference(s) detected including {diff.RegressedCount} regression(s) and {diff.ImprovedCount} improvement(s).")
+            : (diff.ImprovedCount > 0
+                ? (isTr
+                    ? $"Gerileme tespit edilmedi; {diff.ImprovedCount} iyileşme dahil toplam {diff.TotalDifferences} fark var."
+                    : $"No regressions detected; {diff.TotalDifferences} difference(s) including {diff.ImprovedCount} improvement(s).")
+                : (isTr
+                    ? $"Kritik gerileme yok; {diff.TotalDifferences} yapısal/yazılımsal değişiklik tespit edildi."
+                    : $"No regressions detected; {diff.TotalDifferences} configuration/software change(s) detected."));
+
+        return new DiffAnalysisSummary
+        {
+            Trend = trend,
+            TrendLabel = trendLabel,
+            Headline = headline,
+            Highlights = highlights
+        };
+    }
+
+    public static string BuildMarkdownSummary(ReportDiffResult diff, DiffAnalysisSummary analysis, ILocalizer loc)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"# {loc.Get("diff.title")}");
+        sb.AppendLine();
+        sb.AppendLine($"- **{loc.Get("diff.baseline")}:** {diff.BaselineName} ({diff.BaselineComputer} · {diff.BaselineDate.ToLocalTime():yyyy-MM-dd HH:mm})");
+        sb.AppendLine($"- **{loc.Get("diff.current")}:** {diff.CurrentName} ({diff.CurrentComputer} · {diff.CurrentDate.ToLocalTime():yyyy-MM-dd HH:mm})");
+        sb.AppendLine($"- **{loc.Get("diff.analysisTitle")}:** [{analysis.TrendLabel}] {analysis.Headline}");
+        sb.AppendLine();
+        foreach (string h in analysis.Highlights)
+        {
+            sb.AppendLine($"- {h}");
+        }
+        sb.AppendLine();
+        if (diff.Items.Count > 0)
+        {
+            sb.AppendLine($"| {loc.Get("diff.col.category")} | {loc.Get("diff.col.field")} | {loc.Get("diff.col.baseline")} | {loc.Get("diff.col.current")} | {loc.Get("diff.col.delta")} |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (ReportDiffItem item in diff.Items)
+            {
+                sb.AppendLine($"| {item.Category.Replace("|", "/")} | {item.Field.Replace("|", "/")} | {item.BaselineValue.Replace("|", "/")} | {item.CurrentValue.Replace("|", "/")} | {item.DeltaText.Replace("|", "/")} |");
+            }
+        }
+        return sb.ToString();
     }
 
     private static void CompareText(ReportDiffResult result, string category, string field, string? baseline, string? current)

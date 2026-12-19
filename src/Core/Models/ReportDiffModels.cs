@@ -43,3 +43,19 @@ public sealed class ReportDiffResult
     public int RemovedCount => Items.Count(i => i.Kind == DiffChangeKind.Removed);
     public int TotalDifferences => Items.Count(i => i.Kind != DiffChangeKind.Unchanged);
 }
+
+public enum DiffOverallTrend
+{
+    Stable = 0,
+    Improved = 1,
+    Regressed = 2,
+    Mixed = 3
+}
+
+public sealed class DiffAnalysisSummary
+{
+    public DiffOverallTrend Trend { get; init; } = DiffOverallTrend.Stable;
+    public string TrendLabel { get; init; } = string.Empty;
+    public string Headline { get; init; } = string.Empty;
+    public List<string> Highlights { get; init; } = [];
+}

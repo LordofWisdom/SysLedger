@@ -42,8 +42,9 @@
                     <TextBlock x:Name="TxtSearchPlaceholder"
                                FontSize="12"
                                Foreground="{DynamicResource TextMutedBrush}"
+                               Opacity="0.85"
                                VerticalAlignment="Center"
-                               Margin="35,0,28,0"
+                               Margin="34,0,28,0"
                                IsHitTestVisible="False"
                                Focusable="False"
                                TextTrimming="CharacterEllipsis"/>
@@ -103,20 +104,28 @@
                             CornerRadius="11,11,0,0"
                             Padding="12,9">
                         <DockPanel LastChildFill="True">
-                            <Button x:Name="BtnBulkDelete"
-                                    DockPanel.Dock="Right"
-                                    Style="{StaticResource DangerButton}"
-                                    Padding="10,5"
-                                    FontSize="11.5"
-                                    Click="OnBulkDelete"
-                                    IsEnabled="False"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnBulkCompare"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Padding="9,5"
+                                        FontSize="11.2"
+                                        Margin="0,0,6,0"
+                                        Visibility="Collapsed"
+                                        Click="OnBulkCompare"/>
+                                <Button x:Name="BtnBulkDelete"
+                                        Style="{StaticResource DangerButton}"
+                                        Padding="9,5"
+                                        FontSize="11.2"
+                                        Click="OnBulkDelete"
+                                        IsEnabled="False"/>
+                            </StackPanel>
 
                             <Border x:Name="BadgeSelectedCount"
                                     DockPanel.Dock="Right"
                                     Background="{DynamicResource BadgeBlueBgBrush}"
                                     CornerRadius="10"
                                     Padding="8,2"
-                                    Margin="0,0,8,0"
+                                    Margin="0,0,6,0"
                                     VerticalAlignment="Center"
                                     Visibility="Collapsed">
                                 <TextBlock x:Name="TxtSelectedCount"
@@ -196,7 +205,8 @@
                                               IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                               VerticalAlignment="Top"
                                               Margin="0,2,10,0"
-                                              Click="OnItemCheckBoxClick"/>
+                                              Checked="OnItemCheckBoxChanged"
+                                              Unchecked="OnItemCheckBoxChanged"/>
 
                                     <StackPanel Grid.Column="1">
                                         <!-- Row 1: Report Title + Status Pill -->
