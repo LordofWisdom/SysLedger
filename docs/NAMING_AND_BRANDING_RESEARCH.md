@@ -51,3 +51,10 @@ The following candidates were actively screened and discarded due to existing so
   - WIPO Global Brand Database: https://branddb.wipo.int
   - TÜRKPATENT: https://www.turkpatent.gov.tr/arastirma-yap
 - **Visual Assets Note:** The project's vector logo (`assets/logo/logo.svg`, `app.ico`, `logo-*.png`) is purely symbolic (enterprise laptop + server rack + telemetry wave + verified checkmark, zero embedded text), so it transfers cleanly to `SysLedger`. Existing synthetic screenshots under `docs/screenshots/01..07.png` depict the `v0.9.2` UI (showing the former `SysBrief` title bar) and are documented as assets to recapture with `SysLedger v0.9.3` synthetic data.
+
+## v0.9.4 Update — Resolving the SysBrief / SysLedger Name Collision
+
+- **Problem:** SysBrief v0.9.0 – v0.9.2 and SysLedger share the same installer AppId (`{B9F6E2A1-4C7D-4E53-A19E-7F8D6C3A0920}`) so upgrades keep settings. Without migration, upgrading from SysBrief left the old *SysBrief* name in Apps & Features, a `SysBrief` Start menu folder, a `SysBrief.lnk` desktop shortcut and a stale `SysBrief.exe` in a `...\SysBrief` install folder.
+- **Fix (`build/installer.iss`):** The setup detects a legacy SysBrief registration, runs its Inno Setup uninstaller silently, deletes leftover shortcuts and executables, and installs into a `SysLedger` folder and Start menu group. User data (`%LocalAppData%\ITDeviceReporting`, `Documents\IT Device Reporting\Reports`) is untouched.
+- **GitHub Releases:** The historical v0.9.0 – v0.9.2 releases keep their original `SysBrief-*` asset names (published checksums must stay valid); their titles and notes state that they were released under the former name and point to the latest SysLedger release.
+- **Status:** The installer script compiles; the upgrade has not yet been executed on a machine with a real SysBrief installation (see `docs/TEST_REPORT.md`).

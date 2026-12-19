@@ -18,27 +18,47 @@ Product quality, inventory accuracy, diagnostics, and international documentatio
   - Scans `HKLM` (64-bit & 32-bit/WOW6432Node) and `HKCU` (primary & WOW6432Node), preserves genuine side-by-side 32-bit/64-bit installs while merging incomplete duplicates, and ensures identical totals and category statistics across HTML, PDF, CSV, JSON, and Diagnostic bundles.
 - **Enhanced Multi-Adapter Network Inventory (`NetworkAdapterClassifier`):**
   - Combines `.NET NetworkInterface`, `Win32_NetworkAdapter`, `Win32_NetworkAdapterConfiguration`, and read-only NIC class registry data to classify `Physical` vs `Virtual` vs `VPN` adapters, `Ethernet` vs `Wi-Fi` media kinds, connection status, separated IPv4/IPv6 addresses, subnet masks/CIDR prefixes, DHCP, DNS, gateways, link speeds, and configured VLAN IDs (never guessed when absent).
+- **Report Comparison with Analysis (`ReportCenterView`, `ReportDiffWindow`, `ReportDiffService`):**
+  - Report Center rows now have selection checkboxes and a **Compare Selected** action: select exactly two archived JSON reports and they open in the diff window (older report as baseline automatically).
+  - The diff window shows both reports in side-by-side selectors (baseline/current can be re-chosen from the archive), an overall trend badge (`Improved`, `Regressed`, `Mixed`, `Stable`), an analysis headline with key findings, category filters (All / Regressed / Improved / Changed / Added-Removed) with text search, and **Copy Analysis (Markdown)** for tickets.
+  - `ReportDiffService` additionally compares serial-number verification state and network adapters (added / removed / changed IPv4, status) and exposes `BuildAnalysis` / `BuildMarkdownSummary` (Markdown pipe characters escaped).
+- **Technician & Handover Details in Every Format:** The Generate Report screen has a collapsible **Technician & Handover** drawer (technician name, asset tag, assigned user, physical condition, notes). The same values now appear consistently in the Standard/Advanced HTML, PDF, DOCX and CSV outputs (shared `HtmlReportGenerator.BuildHandoverRows`) and pre-fill the One-Page sign-off block (checked condition box, technician name) while keeping the one-page A4 fit.
+- **Single Version Source (`AppInfo`):** Added `ITDeviceReporting.Core.AppInfo` (`ProductName`, `Version` read from the assembly version set by `Directory.Build.props`); About, Settings, main window footer, language window, report metadata and diagnostic packages no longer carry hard-coded version strings.
 - **AI Discoverability & Field Test Documentation:**
   - Added root `llms.txt` for accurate indexing by AI assistants and search engines.
   - Added `docs/TESTING_ENTERPRISE_SCENARIOS.md` with structured field test matrices for Windows 10/11, Microsoft Entra ID, Active Directory Domain, Hybrid Join, and Workgroup endpoints.
 
 ### Improved
 - **Structured Diagnostic Logger (`SafeDiagnosticLogger`):** Added session/operation correlation IDs, structured `app.events.jsonl` logging with 1 MB rotation, bounded in-memory event/metric/WMI ring buffers, `WmiClient` query timing and HResult telemetry, and expanded credential/token redaction (`Bearer`, `ghp_`, `api_key`, `password`, `secret`, user paths).
+- **Generate Report Panel UI/UX:** Redesigned mode cards with per-format output hints, privilege status pill, archive location row, active-option badges, and a responsive handover grid (4 columns on wide windows, 2 on narrow); uniform 34 px input heights.
+- **Stage Timing Metrics:** `ReportOrchestrator` records per-stage durations (core inventory, peripherals, health telemetry, health evaluation and each export format) into the diagnostic metrics buffer; `App.OnExit` records the app session duration.
 - **HTML, PDF & CSV Inventory Tables:** Added serial verification status/source badges, software 64-bit/32-bit & category breakdowns, scope/install source columns, and richer network adapter type/status/IPv4/IPv6/subnet/VLAN presentation.
 - **Consistent v0.9.4 Versioning:** Updated `Directory.Build.props`, `FullDeviceReport.AppVersion`, `MainWindow`, `AboutWindow`, `build/installer.iss`, `build/publish.ps1`, and documentation consistently to `0.9.4`.
 
 ### Fixed
+- **Report Center Checkbox Selection:** Row checkboxes now update the bulk-action bar on every state change (`Checked`/`Unchecked`), including keyboard and UI Automation toggles; previously only mouse clicks were counted.
+- **Option & Handover Toggles:** The quick-option toggles and the **Technician & Handover** drawer react to all toggle sources (keyboard, accessibility tools), with a re-entrancy guard while preferences are synchronized.
+- **Physical Condition Selector:** The combo box showed raw tuple text (e.g. `[, Not specified]`); it now shows localized labels and stores a stable code (`Good`, `MinorWear`, `Damaged`).
+- **Missing Localization Keys:** Added 9 keys (`net.col.*`, `serial.verificationLabel`, `serial.sourcesChecked`, `software.filterAllArch`, `software.filterAllCategories`) that appeared as raw key names in CSV, DOCX and HTML outputs; a regression test now checks that every key used in source exists in both `en-US` and `tr-TR`.
+- **Comparison Filter Labels in Dark Theme:** The diff window filter radio buttons used the default black text and were unreadable on the dark theme; they now follow the theme text colour.
+- **DOCX Wording:** An empty adapter list is reported as *Unavailable* instead of *Disconnected*; software architecture/scope summary labels are localized.
+- **Search Box Placeholder:** Placeholder text stays visible (dimmed) while the empty search box is focused; `ThemedTextBox` inner padding no longer doubles up.
+- **Build Warning CA1859:** `ReportOrchestrator.TimeStage` returns `Task<bool>`; the `-warnaserror` Release build is clean again.
+- **Installer Name Collision with SysBrief (v0.9.0 – v0.9.2):** Both products share the same installer AppId, so upgrading left the old *SysBrief* name in Apps & Features, the Start menu folder, the desktop shortcut and the install directory. The setup now detects a legacy SysBrief registration (per-user and per-machine), runs its uninstaller silently before installing, removes leftover `SysBrief.lnk` / Start-menu group / `SysBrief.exe`, and rewrites a remembered `...\SysBrief` directory or group to `SysLedger`. User data in `%LocalAppData%\ITDeviceReporting` and archived reports are not touched.
+- **Diagnostic Settings:** After a diagnostic export, *Open Folder* opens Explorer with the exported ZIP pre-selected.
 - **Report Center Search Box Focus & Placeholder Bug (§2.2):** Removed `ThemedTextBox` focus border-thickness jitter, added explicit `SelectionBrush`/`SelectionOpacity`, fixed placeholder alignment and visibility on focus/blur so caret never overlaps placeholder text, prevented accidental full-box selection on empty clicks, and added an inline Clear (`✕`) button + `Escape` shortcut.
 - **Report Creation Navigation After Deletion (§2.3):** Wired `ReportCenterView.ReportsDeleted` and `NewReportRequested` to `MainWindow` and `GenerateReportView` so deleting a report clears stale result state immediately, clicking the **Generate Report** tab always returns cleanly to the mode selection home screen when idle, and the Report Center empty state includes a direct **Generate Another Report** action.
 - **One-Page Summary Technician Physical Condition & Signature Block (§2.4):** Added a dedicated, print-safe **Physical Condition** (`Good / Minor Wear / Damaged`), **Notes**, **Technician Name**, **Signature**, and **Date** sign-off block to both native `PdfReportGenerator.OnePage` and `HtmlReportGenerator.OnePage` while preserving strict single-page A4 fit (`Page 1 / 1`) on Windows 10 and Windows 11.
 
 ### Security
 - Hardened `SafeDiagnosticLogger` against credential/token leakage (`Bearer`, API keys, passwords, GitHub tokens) in logs and stack traces.
+- **Installer migration hardening:** an elevated (per-machine) setup never executes an uninstall command read from the user-writable `HKCU` hive, and only an existing `unins*.exe` is ever launched for legacy SysBrief removal.
 - Extended `SensitiveDataMasker` to redact multi-source `SerialVerification` readings, `Ipv4Addresses`/`Ipv6Addresses`, and `InstalledSoftwareInfo.InstallLocation` user profile paths; guaranteed non-mutating deep-clone masking during Diagnostic ZIP exports.
+- `SensitiveDataMasker` also redacts `Handover.TechnicianName` when masking is on (physical condition is kept because it is not personal data).
 
 ### Verified
 - Release build (`-warnaserror`): **0 Warnings, 0 Errors**.
-- Automated xUnit test suite: **138 / 138** passing (29 new v0.9.4 tests covering software categorization, multi-source serial verification, network classification, one-page technician sign-off 1-page PDF, secret redaction, and masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios).
+- Automated xUnit test suite: **153 / 153** passing (44 v0.9.4 tests: software categorization, multi-source serial verification, network classification, one-page technician sign-off 1-page PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, plus localization-key coverage, version single-source, diff trend/serial/network analysis, Markdown escaping, and handover rows in HTML/PDF/DOCX/CSV).
 - Live zero-network sandboxed CLI smoke tests (`OnePageSummary` + `Standard --software --mask`): **ExitCode = 0**.
 
 ## [0.9.3] - 2026-12-15 (Security Hardening, Data Accuracy, Rebrand to SysLedger & Open-Development Transparency · Active Development)

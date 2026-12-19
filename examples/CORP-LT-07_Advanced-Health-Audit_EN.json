@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "exportedAt": "2026-12-15T23:56:12.8741475+02:00",
+  "exportedAt": "2026-12-19T15:51:09.2329099+02:00",
   "report": {
-    "appVersion": "0.9.3",
+    "appVersion": "0.9.4",
     "isMasked": false,
     "softwareScanEnabled": true,
     "mode": "Advanced",
@@ -16,6 +16,8 @@
       "department": "Engineering",
       "assetTag": "AST-2026-0042",
       "assignedTo": "Alex Rivera (Demo)",
+      "technicianName": "Demo Technician",
+      "physicalCondition": "Good",
       "notes": "",
       "hasAnyValue": true
     },
@@ -27,6 +29,13 @@
       "model": "ThinkPad X1 Carbon Gen 12",
       "manufacturerModel": "Lenovo ThinkPad X1 Carbon Gen 12",
       "serialNumber": "PF4X9012-DEMO",
+      "serialVerification": {
+        "resolvedSerial": "",
+        "status": "Unavailable",
+        "primarySource": "",
+        "conflictSummary": "",
+        "sources": []
+      },
       "systemUuid": "11223344-5566-7788-99AA-BBCCDDEEFF00",
       "systemSku": "LENOVO_MT_21KC_BU_Think_FM_ThinkPad X1 Carbon Gen 12",
       "isVirtualMachine": false,
@@ -140,13 +149,23 @@
       "networkSummary": "Intel Wi-Fi 6E AX211 160MHz (10.20.4.42)",
       "networkAdapters": [
         {
+          "name": "",
           "description": "Intel Wi-Fi 6E AX211 160MHz",
+          "adapterCategory": "Physical",
+          "mediaKind": "",
+          "connectionStatus": "",
           "macAddress": "AA:BB:CC:DD:EE:11",
           "ipAddresses": "10.20.4.42",
+          "ipv4Addresses": "",
+          "ipv6Addresses": "",
+          "subnetMasks": "",
           "defaultGateway": "10.20.4.1",
           "dnsServers": "10.20.0.10",
+          "vlanId": "",
           "dhcpEnabled": true,
           "isUp": true,
+          "isVirtual": false,
+          "isVpn": false,
           "driverVersion": "",
           "linkSpeed": "1.2 Gbps"
         }
@@ -185,7 +204,10 @@
           "installDate": "2026-11-12",
           "scope": "Machine",
           "architecture": "x64",
-          "installerType": "MSI"
+          "installerType": "MSI",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         },
         {
           "name": "Adobe Acrobat Reader (64-bit)",
@@ -194,7 +216,10 @@
           "installDate": "2026-10-08",
           "scope": "Machine",
           "architecture": "x64",
-          "installerType": "MSI"
+          "installerType": "MSI",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         },
         {
           "name": "Git",
@@ -203,7 +228,10 @@
           "installDate": "2026-09-21",
           "scope": "Machine",
           "architecture": "x64",
-          "installerType": "EXE"
+          "installerType": "EXE",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         },
         {
           "name": "Microsoft 365 Apps for Enterprise",
@@ -212,7 +240,10 @@
           "installDate": "2026-11-30",
           "scope": "Machine",
           "architecture": "x64",
-          "installerType": "ClickToRun"
+          "installerType": "ClickToRun",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         },
         {
           "name": "Microsoft PowerToys (Preview)",
@@ -221,7 +252,10 @@
           "installDate": "2026-12-01",
           "scope": "User",
           "architecture": "x64",
-          "installerType": "EXE"
+          "installerType": "EXE",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         },
         {
           "name": "Python 3.13.1 (64-bit)",
@@ -230,7 +264,10 @@
           "installDate": "2026-10-19",
           "scope": "User",
           "architecture": "x64",
-          "installerType": "EXE"
+          "installerType": "EXE",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         },
         {
           "name": "Visual Studio Code",
@@ -239,7 +276,10 @@
           "installDate": "2026-12-02",
           "scope": "User",
           "architecture": "x64",
-          "installerType": "EXE"
+          "installerType": "EXE",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         },
         {
           "name": "WireGuard",
@@ -248,9 +288,23 @@
           "installDate": "2026-08-14",
           "scope": "Machine",
           "architecture": "x64",
-          "installerType": "MSI"
+          "installerType": "MSI",
+          "installSource": "",
+          "category": "Other",
+          "installLocation": ""
         }
       ],
+      "softwareSummary": {
+        "totalCount": 0,
+        "uniquePublisherCount": 0,
+        "withVersionCount": 0,
+        "count64Bit": 0,
+        "count32Bit": 0,
+        "countUnknownArch": 0,
+        "systemScopeCount": 0,
+        "userScopeCount": 0,
+        "categoryCounts": {}
+      },
       "standardFields": [
         {
           "key": "Device Type",

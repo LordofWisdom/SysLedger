@@ -20,6 +20,8 @@ The table below distinguishes between **development tools/environments** and **u
 | **DeepSeek-V4.1-Flash** *(user-reported model inside Claude Code)* | Coding model assistance used within the Claude Code workflow during development iterations | AI coding assistance |
 | **Claude (Static Code Review)** | Produced `SysBrief_Kod_Inceleme_Raporu.md` (static code inspection of `v0.9.2` identifying 5 concrete findings across masking, network probes, process timeouts, CSV escaping, and empty-score handling) | Independent static code review |
 | **Antigravity** *(IDE/agent environment — running Gemini 4 Neon in the `v0.9.3` audit & hardening session)* | Codebase analysis, independent full-layer security and data-accuracy audit (17 additional verified findings), safe `v0.9.3` patch implementation, regression/PII-leak test suite expansion, branding/SEO research, and bilingual documentation preparation | AI-assisted engineering, testing & documentation |
+| **Antigravity** *(IDE/agent environment, `v0.9.4` session, user-reported)* | Initial `v0.9.4` implementation: Developer Mode & Diagnostic Export Center, inventory engine upgrades, report comparison and Generate Report panel redesign (partly unfinished at hand-over) | AI-assisted engineering |
+| **Claude Code** *(running Claude Opus 5.5, `v0.9.4` completion pass)* | Review and debugging of the unfinished `v0.9.4` work: missing localization keys, handover data in all formats, checkbox/toggle/ComboBox UI bugs, single version source, SysBrief installer migration, 16 regression tests, reproducible samples, and documentation updates; GUI checks were partly visual on Windows 11 | AI-assisted engineering, testing & documentation |
 
 ## 3. Scope Clarifications & Transparency Principles
 

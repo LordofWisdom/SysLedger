@@ -1,9 +1,9 @@
-# Developer Guide — SysLedger v0.9.3
+# Developer Guide — SysLedger v0.9.4
 
 ## Prerequisites
 - Windows 10 / 11 (`x64`)
 - [.NET 10 SDK](https://dotnet.microsoft.com/) (verified with `10.0.405`)
-- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.3-Setup-win-x64.exe`
+- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.4-Setup-win-x64.exe`
 
 ## Build, Test & Security Audit Commands
 
@@ -11,7 +11,7 @@
 # 1. Clean Release build (warnings treated as errors)
 dotnet build SysLedger.sln -c Release -warnaserror
 
-# 2. Run all xUnit tests (expected: 109 / 109 passing)
+# 2. Run all xUnit tests (expected: 154 / 154 passing)
 dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build
 
 # 3. Check NuGet dependencies for vulnerabilities (expected: 0 vulnerable packages)
@@ -32,9 +32,15 @@ Keep the version number synchronized in:
 - `Directory.Build.props` (`<Version>`, `<AssemblyVersion>`, `<FileVersion>`)
 - `build/installer.iss` (`#define MyAppVersion`)
 - `build/publish.ps1` (`$ReleaseVersion`)
-- `src/Core/Models/ReportModels.cs` (`FullDeviceReport.AppVersion`)
-- `src/Application/MainWindow.xaml.cs` (`CurrentAppVersion`)
-- `src/Application/LanguageWindow.xaml` (subtitle version label)
+
+The application UI, report metadata (`FullDeviceReport.AppVersion`) and diagnostic packages read the version at runtime from `ITDeviceReporting.Core.AppInfo.Version` (the assembly version set by `Directory.Build.props`), so no C# or XAML file carries a hard-coded version. `V094CompletionTests.AppInfoVersionMatchesDirectoryBuildProps` guards this.
 
 ## Localization Parity
-Any new string key added to `src/Localization/Resources/en-US.json` must also be added to `tr-TR.json`. `LocalizationTests` verifies exact key parity automatically.
+Any new string key added to `src/Localization/Resources/en-US.json` must also be added to `tr-TR.json`. `LocalizationTests` verifies exact key parity automatically, and `V094CompletionTests.EveryLocalizationKeyReferencedInSourceExistsInBothLanguages` fails if code references a key that is missing from either file.
+
+## Sample Reports
+The files in `examples/` are generated from synthetic data only. After changing a report generator, regenerate them with:
+
+```powershell
+$env:SYSLEDGER_WRITE_EXAMPLES = "1"; dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --filter ExampleReportsTests; Remove-Item Env:SYSLEDGER_WRITE_EXAMPLES
+```
