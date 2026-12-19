@@ -36,6 +36,8 @@ Product quality, inventory accuracy, diagnostics, and international documentatio
 - **Consistent v0.9.4 Versioning:** Updated `Directory.Build.props`, `FullDeviceReport.AppVersion`, `MainWindow`, `AboutWindow`, `build/installer.iss`, `build/publish.ps1`, and documentation consistently to `0.9.4`.
 
 ### Fixed
+- **Network Adapter Over-Counting on Windows 10 (field finding):** A masked diagnostic package from a Windows 10 22H2, Microsoft Entra ID–joined desktop showed one physical NIC reported as 3 Physical adapters and its VPN-client filter layer reported as a *connected VPN*. Windows 10 returns NDIS LightWeight Filter instances (`<adapter>-WFP … LightWeight Filter-0000`, VPN client filters, QoS schedulers) from `NetworkInterface.GetAllNetworkInterfaces()`. These pseudo interfaces are now excluded by `NetworkAdapterClassifier.IsFilterOrNoiseInterface`; real VPN virtual adapters are kept.
+- **Slow Windows License Query:** The `SoftwareLicensingProduct` query filtered by `Name LIKE 'Windows%'` took ~1.7 s per report on the same device (77 % of all WMI time). It now filters by the Windows ApplicationId (2–6× faster in local measurement, identical result) and falls back to the previous query if no row is returned.
 - **Report Center Checkbox Selection:** Row checkboxes now update the bulk-action bar on every state change (`Checked`/`Unchecked`), including keyboard and UI Automation toggles; previously only mouse clicks were counted.
 - **Option & Handover Toggles:** The quick-option toggles and the **Technician & Handover** drawer react to all toggle sources (keyboard, accessibility tools), with a re-entrancy guard while preferences are synchronized.
 - **Physical Condition Selector:** The combo box showed raw tuple text (e.g. `[, Not specified]`); it now shows localized labels and stores a stable code (`Good`, `MinorWear`, `Damaged`).
@@ -58,7 +60,7 @@ Product quality, inventory accuracy, diagnostics, and international documentatio
 
 ### Verified
 - Release build (`-warnaserror`): **0 Warnings, 0 Errors**.
-- Automated xUnit test suite: **153 / 153** passing (44 v0.9.4 tests: software categorization, multi-source serial verification, network classification, one-page technician sign-off 1-page PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, plus localization-key coverage, version single-source, diff trend/serial/network analysis, Markdown escaping, and handover rows in HTML/PDF/DOCX/CSV).
+- Automated xUnit test suite: **170 / 170** passing (61 v0.9.4 tests: software categorization, multi-source serial verification, network classification, one-page technician sign-off 1-page PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, plus localization-key coverage, version single-source, diff trend/serial/network analysis, Markdown escaping, handover rows in HTML/PDF/DOCX/CSV, NDIS filter-interface exclusion, and reproducible synthetic samples).
 - Live zero-network sandboxed CLI smoke tests (`OnePageSummary` + `Standard --software --mask`): **ExitCode = 0**.
 
 ## [0.9.3] - 2026-12-15 (Security Hardening, Data Accuracy, Rebrand to SysLedger & Open-Development Transparency · Active Development)
