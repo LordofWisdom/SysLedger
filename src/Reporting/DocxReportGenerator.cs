@@ -60,6 +60,15 @@ public sealed class DocxReportGenerator : IReportGenerator
         body.AppendLine(MakeParagraph($"{loc.Get("app.fullTitle")} v{report.AppVersion} | {report.ComputerName} | {report.GeneratedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}", "475569", 18));
         body.AppendLine(MakeParagraph(loc.Get("common.readOnlyNotice"), "1D4ED8", 18));
 
+        // 0. Optional Corporate Handover (technician, physical condition, asset tag, assignee, notes)
+        List<(string Key, string Value)> handoverRows = HtmlReportGenerator.BuildHandoverRows(report.Handover, loc);
+        if (handoverRows.Count > 0)
+        {
+            body.AppendLine(MakeHeading(loc.Get("handover.label"), "22", "1E3A5F"));
+            body.AppendLine(MakeTable([loc.Get("health.metric"), loc.Get("health.value")],
+                handoverRows.Select(r => new[] { r.Key, r.Value }).ToList()));
+        }
+
         // 1. Standard Inventory Groups (plus System UUID & Platform in Device group)
         var fieldLookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, string> kv in report.Core.StandardFields)
@@ -78,6 +87,17 @@ public sealed class DocxReportGenerator : IReportGenerator
 
             if (group.Key.Equals(loc.Get("group.device"), StringComparison.OrdinalIgnoreCase))
             {
+                if (report.Core.SerialVerification is { } sv)
+                {
+                    string svText = HtmlReportGenerator.FormatSerialStatusBadge(sv.Status, loc);
+                    if (!string.IsNullOrWhiteSpace(sv.PrimarySource)) svText += $" · {sv.PrimarySource}";
+                    if (sv.Sources.Count > 0) svText += $" ({sv.Sources.Count} {loc.Get("serial.sourcesChecked")})";
+                    rows.Add([loc.Get("serial.verificationLabel"), svText]);
+                    if (sv.Status == SerialVerificationStatus.Conflicting && !string.IsNullOrWhiteSpace(sv.ConflictSummary))
+                    {
+                        rows.Add([loc.Get("serial.conflictDetail"), sv.ConflictSummary]);
+                    }
+                }
                 if (!string.IsNullOrWhiteSpace(report.Core.SystemUuid))
                 {
                     rows.Add([loc.Get("field.systemUuid"), report.Core.SystemUuid]);
@@ -108,6 +128,41 @@ public sealed class DocxReportGenerator : IReportGenerator
                 dRows.Add([d.Model, $"{d.SizeGb:0.#} GB ({d.MediaType}/{d.BusType})", d.SerialNumber, smart]);
             }
             body.AppendLine(MakeTable([loc.Get("hw.col.model"), loc.Get("hw.col.capacity"), loc.Get("hw.col.serial"), loc.Get("hw.col.smartStatus")], dRows));
+        }
+
+        // Network Adapters (Physical / Virtual / VPN, Ethernet / Wi-Fi, IPv4 / IPv6, DHCP, link speed, VLAN)
+        body.AppendLine(MakeHeading($"{loc.Get("nav.section.network")} ({report.Core.NetworkAdapters.Count})", "20", "1E3A5F"));
+        if (report.Core.NetworkAdapters.Count == 0)
+        {
+            body.AppendLine(MakeParagraph(loc.Get("common.unavailable"), "475569", 18));
+        }
+        else
+        {
+            var nRows = report.Core.NetworkAdapters.Select(n =>
+            {
+                string label = !string.IsNullOrWhiteSpace(n.Name) && !n.Name.Equals(n.Description, StringComparison.OrdinalIgnoreCase)
+                    ? $"{n.Name} ({n.Description})"
+                    : n.Description;
+                string typeStatus = $"{(n.IsUp ? loc.Get("common.connected") : loc.Get("common.disconnected"))} · {n.AdapterCategory}/{(string.IsNullOrWhiteSpace(n.MediaKind) ? "—" : n.MediaKind)}";
+                if (!string.IsNullOrWhiteSpace(n.VlanId)) typeStatus += $" · VLAN {n.VlanId}";
+                string ip = string.Join(" | ", new[]
+                {
+                    string.IsNullOrWhiteSpace(n.SubnetMasks) ? n.Ipv4Addresses : $"{n.Ipv4Addresses} ({n.SubnetMasks})",
+                    n.Ipv6Addresses
+                }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                return new[]
+                {
+                    Dash(label),
+                    typeStatus,
+                    Dash(string.IsNullOrWhiteSpace(ip) ? n.IpAddresses : ip),
+                    Dash(n.MacAddress),
+                    $"{Dash(n.DefaultGateway)} / {Dash(n.DnsServers)}",
+                    $"{Dash(n.LinkSpeed)} · DHCP: {(n.DhcpEnabled ? loc.Get("common.yes") : loc.Get("common.no"))}"
+                };
+            }).ToList();
+            body.AppendLine(MakeTable([
+                loc.Get("net.col.adapter"), loc.Get("net.col.typeStatus"), loc.Get("net.col.ip"),
+                loc.Get("net.col.mac"), $"{loc.Get("net.col.gateway")} / {loc.Get("net.col.dns")}", loc.Get("net.col.linkSpeed")], nRows));
         }
 
         if (adv)
@@ -211,20 +266,35 @@ public sealed class DocxReportGenerator : IReportGenerator
         if (report.Core.InstalledSoftware.Count > 0)
         {
             body.AppendLine(MakeHeading($"{loc.Get("nav.section.software")} ({report.Core.InstalledSoftware.Count})", "22", "1E3A5F"));
+            SoftwareInventorySummary swSummary = Core.Services.SoftwareCategorizer.BuildSummary(report.Core.InstalledSoftware);
+            var swSummaryRows = new List<string[]>
+            {
+                new[] { loc.Get("software.summary.total"), swSummary.TotalCount.ToString(CultureInfo.InvariantCulture) },
+                new[] { "64-bit / 32-bit", $"{swSummary.Count64Bit} / {swSummary.Count32Bit}" + (swSummary.CountUnknownArch > 0 ? $" (+{swSummary.CountUnknownArch} {loc.Get("common.unknown")})" : string.Empty) },
+                new[] { loc.Get("software.col.scope"), $"{loc.Get("software.filterSystem")}: {swSummary.SystemScopeCount} · {loc.Get("software.filterUser")}: {swSummary.UserScopeCount}" },
+                new[] { loc.Get("software.summary.publishers"), swSummary.UniquePublisherCount.ToString(CultureInfo.InvariantCulture) },
+                new[] { loc.Get("software.summary.categories"), string.Join(" · ", swSummary.CategoryCounts.Select(kv => $"{kv.Key}: {kv.Value}")) }
+            };
+            body.AppendLine(MakeTable([loc.Get("health.metric"), loc.Get("health.value")], swSummaryRows));
+
             var swRows = report.Core.InstalledSoftware.Select(a => new[]
             {
                 a.Name,
+                string.IsNullOrWhiteSpace(a.Category) ? Core.Services.SoftwareCategorizer.Categorize(a.Name, a.Publisher) : a.Category,
                 string.IsNullOrWhiteSpace(a.Version) ? "—" : a.Version,
                 string.IsNullOrWhiteSpace(a.Publisher) ? "—" : a.Publisher,
                 string.IsNullOrWhiteSpace(a.InstallDate) ? "—" : a.InstallDate,
-                string.IsNullOrWhiteSpace(a.Architecture) ? "—" : a.Architecture
+                string.IsNullOrWhiteSpace(a.Architecture) ? "—" : a.Architecture,
+                Dash(!string.IsNullOrWhiteSpace(a.InstallSource) ? a.InstallSource : a.Scope)
             }).ToList();
             body.AppendLine(MakeTable([
                 loc.Get("software.col.name"),
+                loc.Get("software.col.category"),
                 loc.Get("software.col.version"),
                 loc.Get("software.col.publisher"),
                 loc.Get("software.col.installDate"),
-                loc.Get("software.col.arch")], swRows));
+                loc.Get("software.col.arch"),
+                loc.Get("software.col.scope")], swRows));
         }
 
         // Warnings
@@ -254,6 +324,8 @@ public sealed class DocxReportGenerator : IReportGenerator
             </w:document>
             """;
     }
+
+    private static string Dash(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v;
 
     private static string MakeHeading(string text, string sizeHalfPt, string colorHex)
     {

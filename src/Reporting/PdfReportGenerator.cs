@@ -117,15 +117,10 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         ctx.DrawNoticeStrip(loc.Get("common.readOnlyNotice"));
 
         // Optional Corporate Handover Metadata
-        if (report.Handover is { HasAnyValue: true } h)
+        List<(string Key, string Value)> handoverRows = HtmlReportGenerator.BuildHandoverRows(report.Handover, loc);
+        if (handoverRows.Count > 0)
         {
             ctx.DrawSectionHeading(loc.Get("handover.label"));
-            var handoverRows = new List<(string K, string V)>();
-            if (!string.IsNullOrWhiteSpace(h.OrganizationName)) handoverRows.Add((loc.Get("handover.organization"), h.OrganizationName));
-            if (!string.IsNullOrWhiteSpace(h.Department)) handoverRows.Add((loc.Get("handover.department"), h.Department));
-            if (!string.IsNullOrWhiteSpace(h.AssetTag)) handoverRows.Add((loc.Get("handover.assetTag"), h.AssetTag));
-            if (!string.IsNullOrWhiteSpace(h.AssignedTo)) handoverRows.Add((loc.Get("handover.assignedTo"), h.AssignedTo));
-            if (!string.IsNullOrWhiteSpace(h.Notes)) handoverRows.Add((loc.Get("handover.notes"), h.Notes));
             ctx.DrawKeyValueGrid(handoverRows);
         }
 

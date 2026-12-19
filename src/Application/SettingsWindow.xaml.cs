@@ -365,7 +365,7 @@ public partial class SettingsWindow : Window
                         CoreInventoryData core = await collector.CollectAsync(opts, _loc, warnings, CancellationToken.None).ConfigureAwait(false);
                         report = new FullDeviceReport
                         {
-                            AppVersion = "0.9.4",
+                            AppVersion = ITDeviceReporting.Core.AppInfo.Version,
                             Mode = ReportMode.Standard,
                             LanguageCode = lang,
                             GeneratedAt = DateTimeOffset.Now,
@@ -406,7 +406,7 @@ public partial class SettingsWindow : Window
                 return pkgService.Export(new DiagnosticExportRequest
                 {
                     OutputDirectory = exportDir,
-                    AppVersion = "0.9.4",
+                    AppVersion = ITDeviceReporting.Core.AppInfo.Version,
                     LanguageCode = lang,
                     IsAdministrator = isAdmin,
                     RedactSensitiveData = redact,
@@ -457,6 +457,19 @@ public partial class SettingsWindow : Window
         if (string.IsNullOrWhiteSpace(_lastExportedZipPath)) return;
         try
         {
+            if (File.Exists(_lastExportedZipPath))
+            {
+                // Open Explorer with the exported ZIP pre-selected (Windows paths cannot contain '"')
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "explorer.exe",
+                    Arguments = $"/select,\"{_lastExportedZipPath}\"",
+                    UseShellExecute = false
+                };
+                using Process? sel = Process.Start(psi);
+                return;
+            }
+
             string? dir = Path.GetDirectoryName(_lastExportedZipPath);
             if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
             {

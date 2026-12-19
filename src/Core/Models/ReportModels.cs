@@ -17,6 +17,13 @@ public sealed class CorporateHandoverMetadata
     public string Department { get; set; } = string.Empty;
     public string AssetTag { get; set; } = string.Empty;
     public string AssignedTo { get; set; } = string.Empty;
+    public string TechnicianName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Optional physical condition code: empty (unspecified/blank checkbox), "Good", "MinorWear", or "Damaged".
+    /// </summary>
+    public string PhysicalCondition { get; set; } = string.Empty;
+
     public string Notes { get; set; } = string.Empty;
 
     public bool HasAnyValue =>
@@ -24,6 +31,8 @@ public sealed class CorporateHandoverMetadata
         !string.IsNullOrWhiteSpace(Department) ||
         !string.IsNullOrWhiteSpace(AssetTag) ||
         !string.IsNullOrWhiteSpace(AssignedTo) ||
+        !string.IsNullOrWhiteSpace(TechnicianName) ||
+        !string.IsNullOrWhiteSpace(PhysicalCondition) ||
         !string.IsNullOrWhiteSpace(Notes);
 }
 
@@ -102,7 +111,7 @@ public sealed class ReportOutputFiles
 
 public sealed class FullDeviceReport
 {
-    public string AppVersion { get; set; } = "0.9.4";
+    public string AppVersion { get; set; } = ITDeviceReporting.Core.AppInfo.Version;
     public bool IsMasked { get; set; }
     public bool SoftwareScanEnabled { get; set; }
     public ReportMode Mode { get; set; } = ReportMode.Standard;

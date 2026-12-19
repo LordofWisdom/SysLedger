@@ -7,71 +7,102 @@
             <!-- VIEW 1: HOME (RESPONSIVE HIGH-CONTRAST 3-MODE SELECTION) -->
             <StackPanel x:Name="PanelHome" Visibility="Visible">
                 <!-- Section Header -->
-                <StackPanel Margin="0,0,0,12">
-                    <TextBlock x:Name="TxtHomeTitle" FontSize="20.5" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}"/>
-                    <TextBlock x:Name="TxtHomeSubtitle" FontSize="12.8" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                </StackPanel>
+                <DockPanel Margin="0,0,0,12" LastChildFill="True">
+                    <!-- Compact Privilege Status Pill (Right-aligned on wide screens) -->
+                    <Border x:Name="PanelPrivilege" DockPanel.Dock="Right" VerticalAlignment="Center"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderBrushMain}"
+                            BorderThickness="1" CornerRadius="10" Padding="11,7" Margin="14,0,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                <Path Fill="{Binding Foreground, ElementName=TxtPrivilegeBadge}" Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1ZM11,7H13V13H11V7ZM11,15H13V17H11V15Z"/>
+                            </Viewbox>
+                            <TextBlock x:Name="TxtPrivilegeBadge" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtHomeTitle" FontSize="20.5" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}"/>
+                        <TextBlock x:Name="TxtHomeSubtitle" FontSize="12.6" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
 
-                <!-- Adaptive Status, Archive Folder & Quick Options Bar -->
+                <!-- Adaptive Archive Folder, Quick Options & Collapsible Technician Handover Bar -->
                 <Border Background="{DynamicResource SurfaceBrush}"
                         BorderBrush="{DynamicResource BorderBrushMain}"
                         BorderThickness="1"
                         CornerRadius="12"
-                        Padding="14,10"
+                        Padding="14,11"
                         Margin="0,0,0,14">
                     <StackPanel>
-                        <Grid x:Name="StatusInfoGrid">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition x:Name="ColStatusLeft" Width="*"/>
-                                <ColumnDefinition x:Name="ColStatusDivider" Width="Auto"/>
-                                <ColumnDefinition x:Name="ColStatusRight" Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
+                        <!-- Active Archive Folder Row -->
+                        <DockPanel x:Name="PanelArchiveSummary" VerticalAlignment="Center">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <Button x:Name="BtnQuickOpenFolder" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Margin="0,0,6,0" Click="OnQuickOpenFolder"/>
+                                <Button x:Name="BtnQuickChangeFolder" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Click="OnChangeFolderClicked"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="DotArchiveHealth" Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock x:Name="TxtOutputLabel" FontSize="11.8" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="6" Padding="9,3">
+                                    <TextBlock x:Name="TxtOutputPath" FontSize="12.2" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="680"/>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
 
-                            <!-- Privilege Context -->
-                            <Border x:Name="PanelPrivilege" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Padding="0,2">
-                                <DockPanel VerticalAlignment="Center">
-                                    <Border DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="8" Background="{DynamicResource SurfaceAltBrush}" Margin="0,0,10,0" VerticalAlignment="Center">
-                                        <Viewbox Width="16" Height="16">
-                                            <Path Fill="{Binding Foreground, ElementName=TxtPrivilegeBadge}" Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1ZM11,7H13V13H11V7ZM11,15H13V17H11V15Z"/>
-                                        </Viewbox>
-                                    </Border>
-                                    <TextBlock x:Name="TxtPrivilegeBadge" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                </DockPanel>
-                            </Border>
-
-                            <!-- Vertical Divider (hidden when stacked) -->
-                            <Border x:Name="StatusVerticalDivider" Grid.Row="0" Grid.Column="1" Width="1" Background="{DynamicResource BorderBrushMain}" Margin="16,2"/>
-
-                            <!-- Active Archive Folder -->
-                            <Border x:Name="PanelArchiveSummary" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Padding="0,2">
-                                <DockPanel VerticalAlignment="Center">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                                        <Button x:Name="BtnQuickOpenFolder" Style="{StaticResource SecondaryButton}" Padding="9,5" FontSize="11.5" Margin="0,0,6,0" Click="OnQuickOpenFolder"/>
-                                        <Button x:Name="BtnQuickChangeFolder" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" Click="OnChangeFolderClicked"/>
-                                    </StackPanel>
-                                    <StackPanel Orientation="Vertical" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                                            <Ellipse x:Name="DotArchiveHealth" Width="7" Height="7" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                            <TextBlock x:Name="TxtOutputLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="TxtOutputPath" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </Grid>
-
-                        <!-- Quick Interactive Report Option Toggles (Responsive WrapPanel) -->
-                        <Border BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                        <!-- Quick Interactive Report Option Toggles + Collapsible Technician Handover Pill -->
+                        <Border BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Margin="0,9,0,0" Padding="0,9,0,0">
                             <WrapPanel VerticalAlignment="Center" ItemHeight="30">
                                 <TextBlock x:Name="TxtQuickOptionsLabel" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,4"/>
-                                <ToggleButton x:Name="TglIncludeSoftware" Style="{StaticResource OptionPillToggle}" Margin="0,0,8,4" Click="OnQuickOptionToggled"/>
-                                <ToggleButton x:Name="TglMaskSensitive" Style="{StaticResource OptionPillToggle}" Margin="0,0,8,4" Click="OnQuickOptionToggled"/>
-                                <ToggleButton x:Name="TglIncludeDocx" Style="{StaticResource OptionPillToggle}" Margin="0,0,0,4" Click="OnQuickOptionToggled"/>
+                                <ToggleButton x:Name="TglIncludeSoftware" Style="{StaticResource OptionPillToggle}" Margin="0,0,8,4" Checked="OnQuickOptionToggled" Unchecked="OnQuickOptionToggled"/>
+                                <ToggleButton x:Name="TglMaskSensitive" Style="{StaticResource OptionPillToggle}" Margin="0,0,8,4" Checked="OnQuickOptionToggled" Unchecked="OnQuickOptionToggled"/>
+                                <ToggleButton x:Name="TglIncludeDocx" Style="{StaticResource OptionPillToggle}" Margin="0,0,8,4" Checked="OnQuickOptionToggled" Unchecked="OnQuickOptionToggled"/>
+                                <ToggleButton x:Name="TglHandoverDetails" Style="{StaticResource OptionPillToggle}" Margin="0,0,0,4" Checked="OnHandoverToggleChanged" Unchecked="OnHandoverToggleChanged"/>
                             </WrapPanel>
+                        </Border>
+
+                        <!-- Optional Collapsible Technician & Asset Handover Drawer (Collapsed by default) -->
+                        <Border x:Name="PanelHandoverDrawer" Visibility="Collapsed"
+                                Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrushMain}"
+                                BorderThickness="1"
+                                CornerRadius="9"
+                                Padding="12,10"
+                                Margin="0,8,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button x:Name="BtnClearHandover" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11" Click="OnClearHandover"/>
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtHandoverSectionTitle" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}"/>
+                                        <TextBlock x:Name="TxtHandoverSectionHint" FontSize="11.2" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <UniformGrid x:Name="GridHandoverFields" Columns="4" Margin="0,0,-8,0">
+                                    <StackPanel Margin="0,0,8,8">
+                                        <TextBlock x:Name="TxtHandoverCondLabel" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                        <ComboBox x:Name="CmbPhysicalCondition" Height="34" Padding="8,4" FontSize="12"
+                                                  Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                  BorderBrush="{DynamicResource BorderBrushMain}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,8">
+                                        <TextBlock x:Name="TxtHandoverTechLabel" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                        <TextBox x:Name="TxtTechnicianName" Style="{StaticResource ThemedTextBox}" Height="34" MinHeight="34" Padding="8,5" FontSize="12"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,8">
+                                        <TextBlock x:Name="TxtHandoverAssetLabel" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                        <TextBox x:Name="TxtAssetTag" Style="{StaticResource ThemedTextBox}" Height="34" MinHeight="34" Padding="8,5" FontSize="12"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,8">
+                                        <TextBlock x:Name="TxtHandoverAssignedLabel" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                        <TextBox x:Name="TxtAssignedTo" Style="{StaticResource ThemedTextBox}" Height="34" MinHeight="34" Padding="8,5" FontSize="12"/>
+                                    </StackPanel>
+                                </UniformGrid>
+
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtHandoverNotesLabel" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                                    <TextBox x:Name="TxtHandoverNotes" Style="{StaticResource ThemedTextBox}" Height="34" MinHeight="34" Padding="8,5" FontSize="12"/>
+                                </StackPanel>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </Border>
@@ -87,7 +118,10 @@
                             </Grid.RowDefinitions>
                             <Rectangle Grid.Row="0" Fill="{DynamicResource CardOnePageAccentBrush}"/>
                             <DockPanel Grid.Row="1" LastChildFill="True" Margin="17,14,17,16">
-                                <Button x:Name="BtnStartOnePage" DockPanel.Dock="Bottom" Style="{StaticResource OnePageButton}" Height="38" Click="OnStartOnePage" Margin="0,12,0,0"/>
+                                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                    <TextBlock x:Name="TxtOnePageOutputs" FontSize="10.8" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6" Text="PDF · HTML · JSON · CSV"/>
+                                    <Button x:Name="BtnStartOnePage" Style="{StaticResource OnePageButton}" Height="40" FontSize="13.2" Click="OnStartOnePage"/>
+                                </StackPanel>
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
                                         <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource BadgeBlueBgBrush}" Margin="0,0,10,0">
@@ -132,7 +166,10 @@
                             </Grid.RowDefinitions>
                             <Rectangle Grid.Row="0" Fill="{DynamicResource CardStandardAccentBrush}"/>
                             <DockPanel Grid.Row="1" LastChildFill="True" Margin="17,14,17,16">
-                                <Button x:Name="BtnStartStandard" DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Height="38" Click="OnStartStandard" Margin="0,12,0,0"/>
+                                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                    <TextBlock x:Name="TxtStandardOutputs" FontSize="10.8" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6" Text="PDF · HTML · JSON · CSV · DOCX"/>
+                                    <Button x:Name="BtnStartStandard" Style="{StaticResource PrimaryButton}" Height="40" FontSize="13.2" Click="OnStartStandard"/>
+                                </StackPanel>
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
                                         <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource BadgePurpleBgBrush}" Margin="0,0,10,0">
@@ -177,7 +214,10 @@
                             </Grid.RowDefinitions>
                             <Rectangle Grid.Row="0" Fill="{DynamicResource CardAdvancedAccentBrush}"/>
                             <DockPanel Grid.Row="1" LastChildFill="True" Margin="17,14,17,16">
-                                <Button x:Name="BtnStartAdvanced" DockPanel.Dock="Bottom" Style="{StaticResource DarkActionButton}" Height="38" Click="OnStartAdvanced" Margin="0,12,0,0"/>
+                                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                    <TextBlock x:Name="TxtAdvancedOutputs" FontSize="10.8" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6" Text="PDF · HTML · JSON · CSV · DOCX"/>
+                                    <Button x:Name="BtnStartAdvanced" Style="{StaticResource DarkActionButton}" Height="40" FontSize="13.2" Click="OnStartAdvanced"/>
+                                </StackPanel>
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
                                         <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource BadgeGreenBgBrush}" Margin="0,0,10,0">

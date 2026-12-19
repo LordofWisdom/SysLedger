@@ -21,6 +21,7 @@ public partial class GenerateReportView : UserControl, IDisposable
     private CancellationTokenSource? _cts;
     private FullDeviceReport? _lastReport;
     private bool _isRunning;
+    private bool _syncingOptionToggles;
 
     public bool IsRunning => _isRunning;
     public FullDeviceReport? LastGeneratedReport => _lastReport;
@@ -74,33 +75,20 @@ public partial class GenerateReportView : UserControl, IDisposable
         double w = e.NewSize.Width;
 
         // Responsive mode card columns: 3 wide, 2 medium/half-screen, 1 narrow
-        int cols = w >= 960 ? 3 : (w >= 650 ? 2 : 1);
+        int cols = w >= 940 ? 3 : (w >= 650 ? 2 : 1);
         if (GridModeCards.Columns != cols)
         {
             GridModeCards.Columns = cols;
         }
 
-        // Responsive status & archive bar: side-by-side when wide, stacked when narrow
-        bool stackStatus = w < 780;
-        if (stackStatus)
+        // Responsive output path max width
+        TxtOutputPath.MaxWidth = Math.Max(180, Math.Min(680, w - 420));
+
+        // Handover drawer: 4 fields per row on wide windows, 2 per row on half-screen / narrow windows
+        int handoverCols = w >= 820 ? 4 : 2;
+        if (GridHandoverFields.Columns != handoverCols)
         {
-            ColStatusLeft.Width = new GridLength(1, GridUnitType.Star);
-            ColStatusDivider.Width = new GridLength(0);
-            ColStatusRight.Width = new GridLength(0);
-            StatusVerticalDivider.Visibility = Visibility.Collapsed;
-            Grid.SetRow(PanelArchiveSummary, 1);
-            Grid.SetColumn(PanelArchiveSummary, 0);
-            PanelArchiveSummary.Margin = new Thickness(0, 10, 0, 0);
-        }
-        else
-        {
-            ColStatusLeft.Width = new GridLength(1, GridUnitType.Star);
-            ColStatusDivider.Width = GridLength.Auto;
-            ColStatusRight.Width = new GridLength(1, GridUnitType.Star);
-            StatusVerticalDivider.Visibility = Visibility.Visible;
-            Grid.SetRow(PanelArchiveSummary, 0);
-            Grid.SetColumn(PanelArchiveSummary, 2);
-            PanelArchiveSummary.Margin = new Thickness(0);
+            GridHandoverFields.Columns = handoverCols;
         }
     }
 
@@ -177,24 +165,96 @@ public partial class GenerateReportView : UserControl, IDisposable
         TglMaskSensitive.ToolTip = _loc.Get("home.toggle.maskedTip");
         TglIncludeDocx.Content = _loc.Get("home.toggle.docx");
         TglIncludeDocx.ToolTip = _loc.Get("home.toggle.docxTip");
+        TglHandoverDetails.Content = _loc.Get("home.toggle.handover");
+        TglHandoverDetails.ToolTip = _loc.Get("home.toggle.handoverTip");
+
+        TxtHandoverSectionTitle.Text = _loc.Get("handover.panelTitle");
+        TxtHandoverSectionHint.Text = _loc.Get("handover.panelHint");
+        TxtHandoverCondLabel.Text = _loc.Get("handover.physicalCondition");
+        TxtHandoverTechLabel.Text = _loc.Get("handover.technicianName");
+        TxtHandoverAssetLabel.Text = _loc.Get("handover.assetTag");
+        TxtHandoverAssignedLabel.Text = _loc.Get("handover.assignedTo");
+        TxtHandoverNotesLabel.Text = _loc.Get("handover.notes");
+        BtnClearHandover.Content = _loc.Get("handover.clear");
+
+        int prevCondIdx = CmbPhysicalCondition.SelectedIndex;
+        // ComboBoxItem (Content = label, Tag = code): the themed ComboBox template renders SelectionBoxItem directly,
+        // so DisplayMemberPath-based KeyValuePair items would show raw "[Key, Value]" text in the closed box.
+        CmbPhysicalCondition.Items.Clear();
+        foreach ((string code, string key) in new[]
+        {
+            (string.Empty, "handover.condition.unspecified"),
+            ("Good", "handover.condition.good"),
+            ("MinorWear", "handover.condition.minorWear"),
+            ("Damaged", "handover.condition.damaged")
+        })
+        {
+            CmbPhysicalCondition.Items.Add(new ComboBoxItem { Content = _loc.Get(key), Tag = code });
+        }
+        CmbPhysicalCondition.SelectedIndex = prevCondIdx >= 0 ? prevCondIdx : 0;
+
         RefreshActiveOptionBadges();
     }
 
     public void RefreshActiveOptionBadges()
     {
         if (_prefs is null) return;
-        TglIncludeSoftware.IsChecked = _prefs.IncludeInstalledSoftware;
-        TglMaskSensitive.IsChecked = _prefs.MaskSensitiveData;
-        TglIncludeDocx.IsChecked = _prefs.IncludeDocx;
+        // Guard: setting IsChecked raises Checked/Unchecked, which must not write half-synced values back to preferences
+        _syncingOptionToggles = true;
+        try
+        {
+            TglIncludeSoftware.IsChecked = _prefs.IncludeInstalledSoftware;
+            TglMaskSensitive.IsChecked = _prefs.MaskSensitiveData;
+            TglIncludeDocx.IsChecked = _prefs.IncludeDocx;
+        }
+        finally
+        {
+            _syncingOptionToggles = false;
+        }
+        string docxSuffix = _prefs.IncludeDocx ? " · DOCX" : string.Empty;
+        TxtOnePageOutputs.Text = "PDF · HTML · JSON · CSV";
+        TxtStandardOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
+        TxtAdvancedOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
     }
 
     private void OnQuickOptionToggled(object sender, RoutedEventArgs e)
     {
-        if (_prefs is null || _isRunning) return;
+        if (_prefs is null || _isRunning || _syncingOptionToggles) return;
         _prefs.IncludeInstalledSoftware = TglIncludeSoftware.IsChecked == true;
         _prefs.MaskSensitiveData = TglMaskSensitive.IsChecked == true;
         _prefs.IncludeDocx = TglIncludeDocx.IsChecked == true;
         _prefs.Save();
+        RefreshActiveOptionBadges();
+    }
+
+    private void OnHandoverToggleChanged(object sender, RoutedEventArgs e)
+    {
+        PanelHandoverDrawer.Visibility = TglHandoverDetails.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void OnClearHandover(object sender, RoutedEventArgs e)
+    {
+        CmbPhysicalCondition.SelectedIndex = 0;
+        TxtTechnicianName.Clear();
+        TxtAssetTag.Clear();
+        TxtAssignedTo.Clear();
+        TxtHandoverNotes.Clear();
+    }
+
+    private CorporateHandoverMetadata? BuildHandoverMetadata()
+    {
+        string cond = (CmbPhysicalCondition.SelectedItem as ComboBoxItem)?.Tag as string ?? string.Empty;
+        var metadata = new CorporateHandoverMetadata
+        {
+            PhysicalCondition = cond,
+            TechnicianName = TxtTechnicianName.Text.Trim(),
+            AssetTag = TxtAssetTag.Text.Trim(),
+            AssignedTo = TxtAssignedTo.Text.Trim(),
+            Notes = TxtHandoverNotes.Text.Trim()
+        };
+        return metadata.HasAnyValue ? metadata : null;
     }
 
     public void UpdatePrivilegeBrush()
@@ -296,7 +356,8 @@ public partial class GenerateReportView : UserControl, IDisposable
             new DocxReportGenerator(),
             new CsvReportGenerator(),
             new PdfReportGenerator(htmlGen),
-            new JsonReportGenerator());
+            new JsonReportGenerator(),
+            App.Logger);
 
         var options = new ReportOptions
         {
@@ -310,7 +371,8 @@ public partial class GenerateReportView : UserControl, IDisposable
             IncludeDocx = includeDocx,
             IncludeInstalledSoftware = includeSoftware,
             MaskSensitiveData = maskSensitive,
-            EnableNetworkProbe = enableNetProbe
+            EnableNetworkProbe = enableNetProbe,
+            Handover = BuildHandoverMetadata()
         };
 
         var progress = new Progress<ReportProgress>(p =>

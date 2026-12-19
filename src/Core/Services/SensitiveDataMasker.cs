@@ -146,6 +146,7 @@ public static partial class SensitiveDataMasker
         if (report.Handover is not null)
         {
             report.Handover.AssignedTo = MaskUser(report.Handover.AssignedTo);
+            report.Handover.TechnicianName = MaskUser(report.Handover.TechnicianName);
             report.Handover.AssetTag = MaskIdentifierIfReal(report.Handover.AssetTag);
             report.Handover.Notes = MaskFreeText(report.Handover.Notes, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
         }
