@@ -273,18 +273,19 @@ public sealed class DocxReportGenerator : IReportGenerator
                 new[] { "64-bit / 32-bit", $"{swSummary.Count64Bit} / {swSummary.Count32Bit}" + (swSummary.CountUnknownArch > 0 ? $" (+{swSummary.CountUnknownArch} {loc.Get("common.unknown")})" : string.Empty) },
                 new[] { loc.Get("software.col.scope"), $"{loc.Get("software.filterSystem")}: {swSummary.SystemScopeCount} · {loc.Get("software.filterUser")}: {swSummary.UserScopeCount}" },
                 new[] { loc.Get("software.summary.publishers"), swSummary.UniquePublisherCount.ToString(CultureInfo.InvariantCulture) },
-                new[] { loc.Get("software.summary.categories"), string.Join(" · ", swSummary.CategoryCounts.Select(kv => $"{kv.Key}: {kv.Value}")) }
+                new[] { loc.Get("software.summary.categories"), string.Join(" · ", swSummary.CategoryCounts.Select(kv => $"{kv.Key}: {kv.Value}")) },
+                new[] { loc.Get("software.summary.topPublishers"), string.Join(" · ", Core.Services.SoftwareCategorizer.TopPublishers(report.Core.InstalledSoftware, 8).Select(p => $"{p.Publisher}: {p.Count}")) }
             };
             body.AppendLine(MakeTable([loc.Get("health.metric"), loc.Get("health.value")], swSummaryRows));
 
             var swRows = report.Core.InstalledSoftware.Select(a => new[]
             {
                 a.Name,
-                string.IsNullOrWhiteSpace(a.Category) ? Core.Services.SoftwareCategorizer.Categorize(a.Name, a.Publisher) : a.Category,
+                Core.Services.SoftwareCategorizer.ResolveCategory(a),
                 string.IsNullOrWhiteSpace(a.Version) ? "—" : a.Version,
                 string.IsNullOrWhiteSpace(a.Publisher) ? "—" : a.Publisher,
                 string.IsNullOrWhiteSpace(a.InstallDate) ? "—" : a.InstallDate,
-                string.IsNullOrWhiteSpace(a.Architecture) ? "—" : a.Architecture,
+                string.IsNullOrWhiteSpace(a.Architecture) ? "—" : Core.Services.SoftwareCategorizer.NormalizeArchitecture(a.Architecture),
                 Dash(!string.IsNullOrWhiteSpace(a.InstallSource) ? a.InstallSource : a.Scope)
             }).ToList();
             body.AppendLine(MakeTable([

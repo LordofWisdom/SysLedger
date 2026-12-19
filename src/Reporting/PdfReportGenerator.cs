@@ -684,7 +684,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
 
         ctx.DrawKpiCards(
         [
-            (loc.Get("software.summary.total"), swSummary.TotalCount.ToString(CultureInfo.InvariantCulture), $"{swSummary.SystemScopeCount} Sys / {swSummary.UserScopeCount} User", AccentColor),
+            (loc.Get("software.summary.total"), swSummary.TotalCount.ToString(CultureInfo.InvariantCulture), loc.Format("software.summary.scopeSplit", swSummary.SystemScopeCount, swSummary.UserScopeCount), AccentColor),
             ("64-bit / 32-bit", $"{swSummary.Count64Bit} / {swSummary.Count32Bit}", swSummary.CountUnknownArch > 0 ? $"+{swSummary.CountUnknownArch} N/A" : string.Empty, null),
             (loc.Get("software.summary.publishers"), swSummary.UniquePublisherCount.ToString(CultureInfo.InvariantCulture), string.Empty, null),
             (loc.Get("software.summary.withVersion"), $"{swSummary.WithVersionCount} / {swSummary.TotalCount}", string.Empty, null)
@@ -696,11 +696,17 @@ public sealed partial class PdfReportGenerator : IReportGenerator
             ctx.DrawNoticeStrip($"{loc.Get("software.summary.categories")}: {catSummaryLine}");
         }
 
+        List<(string Publisher, int Count)> topPublishers = Core.Services.SoftwareCategorizer.TopPublishers(software, 6);
+        if (topPublishers.Count > 0)
+        {
+            ctx.DrawNoticeStrip($"{loc.Get("software.summary.topPublishers")}: {string.Join("  ·  ", topPublishers.Select(p => $"{p.Publisher}: {p.Count}"))}");
+        }
+
         var rows = new List<string[]>(software.Count);
         for (int i = 0; i < software.Count; i++)
         {
             InstalledSoftwareInfo app = software[i];
-            string category = string.IsNullOrWhiteSpace(app.Category) ? Core.Services.SoftwareCategorizer.Categorize(app.Name, app.Publisher) : app.Category;
+            string category = Core.Services.SoftwareCategorizer.ResolveCategory(app);
             rows.Add(
             [
                 (i + 1).ToString(CultureInfo.InvariantCulture),
@@ -709,7 +715,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
                 OrDash(app.Version),
                 OrDash(app.Publisher),
                 OrDash(app.InstallDate),
-                OrDash(app.Architecture)
+                OrDash(Core.Services.SoftwareCategorizer.NormalizeArchitecture(app.Architecture))
             ]);
         }
 

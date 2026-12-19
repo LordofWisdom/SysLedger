@@ -796,130 +796,167 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
 
     private static void AppendInstalledSoftwareSection(StringBuilder sb, List<InstalledSoftwareInfo> software, ILocalizer loc)
     {
+        static string H(string? v) => SafeTextEncoder.HtmlEncode(v ?? string.Empty);
+        static string PublisherKey(string? publisher) =>
+            string.IsNullOrWhiteSpace(publisher) ? "__none__" : publisher.Trim().ToLowerInvariant();
+
         sb.AppendLine("<section id=\"software\" class=\"section\">");
-        sb.AppendLine($"  <h2 class=\"section-title\">{SafeTextEncoder.HtmlEncode(loc.Get("nav.section.software"))} ({software.Count})</h2>");
+        sb.AppendLine($"  <h2 class=\"section-title\">{H(loc.Get("nav.section.software"))} ({software.Count})</h2>");
 
         if (software.Count == 0)
         {
-            sb.AppendLine($"  <p class=\"muted\">{SafeTextEncoder.HtmlEncode(loc.Get("software.empty"))}</p>");
+            sb.AppendLine($"  <p class=\"muted\">{H(loc.Get("software.empty"))}</p>");
             sb.AppendLine("</section>");
             return;
         }
 
         SoftwareInventorySummary swSummary = SoftwareCategorizer.BuildSummary(software);
-        int uniquePublishers = swSummary.UniquePublisherCount;
         int withVersion = swSummary.WithVersionCount;
+        int missingVersion = swSummary.TotalCount - withVersion;
         int systemCount = swSummary.SystemScopeCount;
         int userCount = swSummary.UserScopeCount;
 
-        List<(string Publisher, int Count)> topPublishers = software
-            .Where(a => !string.IsNullOrWhiteSpace(a.Publisher))
-            .GroupBy(a => a.Publisher.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => (Publisher: g.First().Publisher.Trim(), Count: g.Count()))
-            .OrderByDescending(x => x.Count)
-            .ThenBy(x => x.Publisher, StringComparer.OrdinalIgnoreCase)
-            .Take(5)
+        // Every publisher, most frequent first; apps without a publisher are grouped so they can be audited too.
+        List<(string Key, string Label, int Count)> publishers = software
+            .GroupBy(a => PublisherKey(a.Publisher), StringComparer.Ordinal)
+            .Select(g => (Key: g.Key,
+                          Label: g.Key == "__none__" ? loc.Get("software.filter.noPublisher") : g.First().Publisher.Trim(),
+                          Count: g.Count()))
+            .OrderBy(x => x.Key == "__none__" ? 1 : 0)
+            .ThenByDescending(x => x.Count)
+            .ThenBy(x => x.Label, StringComparer.OrdinalIgnoreCase)
             .ToList();
+        const int visiblePublisherChips = 8;
 
-        // Compact Executive Summary Strip (Total, Architecture 64/32-bit, Scope, Publishers)
+        // Filter state labels for the client-side script (text only, rendered via textContent).
+        sb.AppendLine($"  <div id=\"swFilterState\" hidden data-l-category=\"{H(loc.Get("software.col.category"))}\" data-l-publisher=\"{H(loc.Get("software.col.publisher"))}\" data-l-arch=\"{H(loc.Get("software.col.arch"))}\" data-l-scope=\"{H(loc.Get("software.col.scope"))}\" data-l-version=\"{H(loc.Get("software.col.version"))}\" data-l-search=\"{H(loc.Get("software.filter.search"))}\" data-l-showing=\"{H(loc.Get("software.filter.showing"))}\" data-l-more=\"{H(loc.Get("software.filter.morePublishers"))}\" data-l-fewer=\"{H(loc.Get("software.filter.fewerPublishers"))}\" data-l-ver-yes=\"{H(loc.Get("software.filter.versionYes"))}\" data-l-ver-no=\"{H(loc.Get("software.filter.versionNo"))}\" data-l-scope-system=\"{H(loc.Get("software.filterSystem"))}\" data-l-scope-user=\"{H(loc.Get("software.filterUser"))}\"></div>");
+
+        // Summary cards double as filters.
         sb.AppendLine("  <div class=\"sw-summary\">");
-        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.total"))}</span><strong class=\"sw-stat-v\">{swSummary.TotalCount}</strong></div>");
-        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">64-bit / 32-bit</span><strong class=\"sw-stat-v\">{swSummary.Count64Bit} / {swSummary.Count32Bit}</strong></div>");
-        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.publishers"))}</span><strong class=\"sw-stat-v\">{uniquePublishers}</strong></div>");
-        sb.AppendLine($"    <div class=\"sw-stat\"><span class=\"sw-stat-l\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.withVersion"))}</span><strong class=\"sw-stat-v\">{withVersion} / {swSummary.TotalCount}</strong></div>");
+        sb.AppendLine($"    <button type=\"button\" class=\"sw-stat sw-stat-btn\" data-sw-reset=\"1\" title=\"{H(loc.Get("software.filter.clear"))}\"><span class=\"sw-stat-l\">{H(loc.Get("software.summary.total"))}</span><strong class=\"sw-stat-v\">{swSummary.TotalCount}</strong></button>");
+        sb.AppendLine("    <div class=\"sw-stat sw-stat-split\"><span class=\"sw-stat-l\">64-bit / 32-bit</span><span class=\"sw-stat-pair\">"
+            + $"<button type=\"button\" class=\"sw-mini\" data-sw-arch=\"64-bit\" aria-pressed=\"false\">{swSummary.Count64Bit}<small>64</small></button>"
+            + $"<button type=\"button\" class=\"sw-mini\" data-sw-arch=\"32-bit\" aria-pressed=\"false\">{swSummary.Count32Bit}<small>32</small></button></span></div>");
+        sb.AppendLine($"    <button type=\"button\" class=\"sw-stat sw-stat-btn\" data-sw-action=\"pubs\" aria-controls=\"swPublisherChips\"><span class=\"sw-stat-l\">{H(loc.Get("software.summary.publishers"))}</span><strong class=\"sw-stat-v\">{swSummary.UniquePublisherCount}</strong></button>");
+        sb.AppendLine($"    <div class=\"sw-stat sw-stat-split\"><span class=\"sw-stat-l\">{H(loc.Get("software.summary.withVersion"))}</span><span class=\"sw-stat-pair\">"
+            + $"<button type=\"button\" class=\"sw-mini\" data-sw-ver=\"yes\" aria-pressed=\"false\" title=\"{H(loc.Get("software.filter.versionYes"))}\">{withVersion}<small>/ {swSummary.TotalCount}</small></button>"
+            + (missingVersion > 0
+                ? $"<button type=\"button\" class=\"sw-mini sw-mini-warn\" data-sw-ver=\"no\" aria-pressed=\"false\" title=\"{H(loc.Get("software.filter.versionNo"))}\">{missingVersion}<small>{H(loc.Get("software.filter.missing"))}</small></button>"
+                : string.Empty)
+            + "</span></div>");
         sb.AppendLine("  </div>");
 
         if (swSummary.CategoryCounts.Count > 0)
         {
-            sb.AppendLine("  <div class=\"sw-pubs\">");
-            sb.AppendLine($"    <span class=\"sw-pubs-label\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.categories"))}:</span>");
-            foreach (KeyValuePair<string, int> kv in swSummary.CategoryCounts)
+            sb.AppendLine("  <div class=\"sw-pubs\" role=\"group\">");
+            sb.AppendLine($"    <span class=\"sw-pubs-label\">{H(loc.Get("software.summary.categories"))}</span>");
+            foreach (KeyValuePair<string, int> kv in swSummary.CategoryCounts.OrderByDescending(k => k.Value).ThenBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
             {
-                sb.AppendLine($"    <span class=\"sw-pub-chip\">{SafeTextEncoder.HtmlEncode(kv.Key)} <em>({kv.Value})</em></span>");
+                sb.AppendLine($"    <button type=\"button\" class=\"sw-pub-chip sw-chip-cat\" data-sw-cat=\"{H(kv.Key)}\" aria-pressed=\"false\">{H(kv.Key)} <em>{kv.Value}</em></button>");
             }
             sb.AppendLine("  </div>");
         }
 
-        if (topPublishers.Count > 0)
+        if (publishers.Count > 0)
         {
-            sb.AppendLine("  <div class=\"sw-pubs\">");
-            sb.AppendLine($"    <span class=\"sw-pubs-label\">{SafeTextEncoder.HtmlEncode(loc.Get("software.summary.topPublishers"))}:</span>");
-            foreach ((string pub, int cnt) in topPublishers)
+            sb.AppendLine("  <div class=\"sw-pubs\" id=\"swPublisherChips\" role=\"group\">");
+            sb.AppendLine($"    <span class=\"sw-pubs-label\">{H(loc.Get("software.summary.topPublishers"))}</span>");
+            for (int p = 0; p < publishers.Count; p++)
             {
-                sb.AppendLine($"    <span class=\"sw-pub-chip\">{SafeTextEncoder.HtmlEncode(pub)} <em>({cnt})</em></span>");
+                (string key, string label, int count) = publishers[p];
+                string extra = p >= visiblePublisherChips ? " sw-chip-extra" : string.Empty;
+                string none = key == "__none__" ? " sw-chip-none" : string.Empty;
+                sb.AppendLine($"    <button type=\"button\" class=\"sw-pub-chip{extra}{none}\" data-sw-pub=\"{H(key)}\" aria-pressed=\"false\">{H(label)} <em>{count}</em></button>");
+            }
+            if (publishers.Count > visiblePublisherChips)
+            {
+                sb.AppendLine($"    <button type=\"button\" class=\"sw-more no-print\" data-sw-action=\"pubs\" data-extra=\"{publishers.Count - visiblePublisherChips}\" aria-expanded=\"false\">{H(loc.Format("software.filter.morePublishers", publishers.Count - visiblePublisherChips))}</button>");
             }
             sb.AppendLine("  </div>");
         }
 
-        // Interactive Search, Scope, Architecture & Category Filter Toolbar (screen-only)
+        // Search, scope, architecture & category toolbar (screen-only)
         sb.AppendLine("  <div class=\"sw-toolbar no-print\">");
-        sb.AppendLine($"    <input id=\"softwareSearch\" type=\"search\" class=\"sw-search\" placeholder=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.searchPlaceholder"))}\" aria-label=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.searchPlaceholder"))}\">");
+        sb.AppendLine($"    <input id=\"softwareSearch\" type=\"search\" class=\"sw-search\" placeholder=\"{H(loc.Get("software.searchPlaceholder"))}\" aria-label=\"{H(loc.Get("software.searchPlaceholder"))}\">");
+        sb.AppendLine("    <div class=\"sw-toolbar-right\">");
         if (swSummary.CategoryCounts.Count > 1)
         {
-            sb.AppendLine($"    <select id=\"softwareCategory\" class=\"sw-select\" aria-label=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.col.category"))}\">");
-            sb.AppendLine($"      <option value=\"all\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterAllCategories"))} ({software.Count})</option>");
+            sb.AppendLine($"    <select id=\"softwareCategory\" class=\"sw-select\" aria-label=\"{H(loc.Get("software.col.category"))}\">");
+            sb.AppendLine($"      <option value=\"all\">{H(loc.Get("software.filterAllCategories"))} ({software.Count})</option>");
             foreach (KeyValuePair<string, int> kv in swSummary.CategoryCounts)
             {
-                sb.AppendLine($"      <option value=\"{SafeTextEncoder.HtmlEncode(kv.Key)}\">{SafeTextEncoder.HtmlEncode(kv.Key)} ({kv.Value})</option>");
+                sb.AppendLine($"      <option value=\"{H(kv.Key)}\">{H(kv.Key)} ({kv.Value})</option>");
             }
             sb.AppendLine("    </select>");
         }
         if (swSummary.Count64Bit > 0 && swSummary.Count32Bit > 0)
         {
-            sb.AppendLine("    <div class=\"sw-filters\">");
-            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-arch-btn active\" data-arch=\"all\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterAllArch"))}</button>");
+            sb.AppendLine("    <div class=\"sw-filters seg\">");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-arch-btn active\" data-arch=\"all\">{H(loc.Get("software.filterAllArch"))}</button>");
             sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-arch-btn\" data-arch=\"64-bit\">64-bit ({swSummary.Count64Bit})</button>");
             sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-arch-btn\" data-arch=\"32-bit\">32-bit ({swSummary.Count32Bit})</button>");
             sb.AppendLine("    </div>");
         }
         if (userCount > 0 && systemCount > 0)
         {
-            sb.AppendLine("    <div class=\"sw-filters\">");
-            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn active\" data-scope=\"all\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterAll"))} ({software.Count})</button>");
-            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn\" data-scope=\"system\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterSystem"))} ({systemCount})</button>");
-            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn\" data-scope=\"user\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterUser"))} ({userCount})</button>");
+            sb.AppendLine("    <div class=\"sw-filters seg\">");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn active\" data-scope=\"all\">{H(loc.Get("software.filterAll"))} ({software.Count})</button>");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn\" data-scope=\"system\">{H(loc.Get("software.filterSystem"))} ({systemCount})</button>");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-filter-btn\" data-scope=\"user\">{H(loc.Get("software.filterUser"))} ({userCount})</button>");
             sb.AppendLine("    </div>");
         }
+        sb.AppendLine("    </div>");
+        sb.AppendLine("  </div>");
+
+        // Active filter summary + result count (screen-only)
+        sb.AppendLine("  <div class=\"sw-active no-print\" id=\"swActive\">");
+        sb.AppendLine($"    <span class=\"sw-count\" id=\"swCount\">{H(loc.Format("software.filter.showing", software.Count, software.Count))}</span>");
+        sb.AppendLine("    <span class=\"sw-tags\" id=\"swTags\"></span>");
+        sb.AppendLine($"    <button type=\"button\" class=\"sw-clear\" id=\"swClear\" data-sw-reset=\"1\" hidden>{H(loc.Get("software.filter.clear"))}</button>");
+        sb.AppendLine($"    <span class=\"sw-hint muted\" id=\"swHint\">{H(loc.Get("software.filter.hint"))}</span>");
         sb.AppendLine("  </div>");
 
         sb.AppendLine("  <div class=\"table-wrap\"><table id=\"softwareTable\" class=\"data-table sw-table sortable\"><thead><tr>");
         sb.AppendLine("    <th class=\"sw-col-idx\">#</th>");
-        sb.AppendLine($"    <th class=\"sw-col-name\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.name"))}</th>");
-        sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(loc.Get("software.col.category"))}</th>");
-        sb.AppendLine($"    <th class=\"sw-col-ver\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.version"))}</th>");
-        sb.AppendLine($"    <th class=\"sw-col-pub\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.publisher"))}</th>");
-        sb.AppendLine($"    <th class=\"sw-col-date\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.installDate"))}</th>");
-        sb.AppendLine($"    <th class=\"sw-col-arch\">{SafeTextEncoder.HtmlEncode(loc.Get("software.col.arch"))}</th>");
-        sb.AppendLine($"    <th>{SafeTextEncoder.HtmlEncode(loc.Get("software.col.scope"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-name\">{H(loc.Get("software.col.name"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-cat\">{H(loc.Get("software.col.category"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-ver\">{H(loc.Get("software.col.version"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-pub\">{H(loc.Get("software.col.publisher"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-date\">{H(loc.Get("software.col.installDate"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-arch\">{H(loc.Get("software.col.arch"))}</th>");
+        sb.AppendLine($"    <th class=\"sw-col-scope\">{H(loc.Get("software.col.scope"))}</th>");
         sb.AppendLine("  </tr></thead><tbody>");
 
         for (int i = 0; i < software.Count; i++)
         {
             InstalledSoftwareInfo app = software[i];
             string scopeKey = app.Scope.Equals("User", StringComparison.OrdinalIgnoreCase) ? "user" : "system";
-            string category = string.IsNullOrWhiteSpace(app.Category) ? SoftwareCategorizer.Categorize(app.Name, app.Publisher) : app.Category;
-            string verCell = string.IsNullOrWhiteSpace(app.Version)
+            string category = SoftwareCategorizer.ResolveCategory(app);
+            bool hasVersion = !string.IsNullOrWhiteSpace(app.Version);
+            string pubKey = PublisherKey(app.Publisher);
+            string verCell = !hasVersion
                 ? "<span class=\"muted\">—</span>"
-                : $"<code class=\"{(app.Version.Length > 18 ? "code-wrap" : "code-nowrap")}\">{SafeTextEncoder.HtmlEncode(app.Version)}</code>";
+                : $"<code class=\"{(app.Version.Length > 18 ? "code-wrap" : "code-nowrap")}\">{H(app.Version)}</code>";
             string pubCell = string.IsNullOrWhiteSpace(app.Publisher)
                 ? "<span class=\"muted\">—</span>"
-                : SafeTextEncoder.HtmlEncode(app.Publisher);
+                : $"<button type=\"button\" class=\"cell-link\" data-sw-pub=\"{H(pubKey)}\">{H(app.Publisher)}</button>";
             string dateCell = string.IsNullOrWhiteSpace(app.InstallDate)
                 ? "<span class=\"muted\">—</span>"
-                : $"<span class=\"nowrap\">{SafeTextEncoder.HtmlEncode(app.InstallDate)}</span>";
+                : $"<span class=\"nowrap\">{H(app.InstallDate)}</span>";
+            string archDisplay = SoftwareCategorizer.NormalizeArchitecture(app.Architecture);
+            string archKey = string.IsNullOrWhiteSpace(archDisplay) ? "unknown" : archDisplay.ToLowerInvariant();
             string archCell = string.IsNullOrWhiteSpace(app.Architecture)
                 ? "<span class=\"muted\">—</span>"
-                : $"<span class=\"pill pill-muted\">{SafeTextEncoder.HtmlEncode(app.Architecture)}</span>";
+                : $"<button type=\"button\" class=\"pill pill-muted pill-btn\" data-sw-arch=\"{H(archKey)}\">{H(archDisplay)}</button>";
             string scopeDisplay = !string.IsNullOrWhiteSpace(app.InstallSource) ? app.InstallSource : app.Scope;
             string scopeCell = string.IsNullOrWhiteSpace(scopeDisplay)
                 ? "<span class=\"muted\">—</span>"
-                : $"<span class=\"muted\">{SafeTextEncoder.HtmlEncode(scopeDisplay)}</span>";
+                : $"<span class=\"muted\">{H(scopeDisplay)}</span>";
 
-            string archKey = string.IsNullOrWhiteSpace(app.Architecture) ? "unknown" : app.Architecture.Trim().ToLowerInvariant();
-            sb.AppendLine($"  <tr data-scope=\"{scopeKey}\" data-arch=\"{SafeTextEncoder.HtmlEncode(archKey)}\" data-category=\"{SafeTextEncoder.HtmlEncode(category)}\">");
+            sb.AppendLine($"  <tr data-scope=\"{scopeKey}\" data-arch=\"{H(archKey)}\" data-category=\"{H(category)}\" data-publisher=\"{H(pubKey)}\" data-hasver=\"{(hasVersion ? "yes" : "no")}\">");
             sb.AppendLine($"    <td class=\"sw-idx muted\">{i + 1}</td>");
-            sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(app.Name)}</strong></td>");
-            sb.AppendLine($"    <td><span class=\"pill pill-info\">{SafeTextEncoder.HtmlEncode(category)}</span></td>");
+            sb.AppendLine($"    <td><strong>{H(app.Name)}</strong></td>");
+            sb.AppendLine($"    <td><button type=\"button\" class=\"pill pill-info pill-btn\" data-sw-cat=\"{H(category)}\">{H(category)}</button></td>");
             sb.AppendLine($"    <td>{verCell}</td>");
             sb.AppendLine($"    <td>{pubCell}</td>");
             sb.AppendLine($"    <td>{dateCell}</td>");
@@ -928,6 +965,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine("  </tr>");
         }
         sb.AppendLine("  </tbody></table></div>");
+        sb.AppendLine($"  <p class=\"sw-empty muted no-print\" id=\"swEmpty\" hidden>{H(loc.Get("software.filter.noResults"))}</p>");
         sb.AppendLine("</section>");
     }
 
@@ -1325,7 +1363,8 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         .container { max-width: 1320px; margin: 20px auto 48px; padding: 0 20px; }
         .readonly-banner { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 18px; }
         .section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; scroll-margin-top: 120px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
-        .section-title { margin: 0 0 14px; font-size: 17px; color: var(--navy); border-bottom: 2px solid #E2E8F0; padding-bottom: 8px; }
+        .section-title { margin: 0 0 14px; font-size: 17px; color: var(--navy); border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; display: flex; align-items: center; gap: 10px; letter-spacing: -.005em; }
+        .section-title::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #38BDF8, var(--accent)); flex-shrink: 0; }
         .sub-title { margin: 18px 0 8px; font-size: 14px; color: #1E293B; }
         .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
         .kpi-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
@@ -1338,7 +1377,10 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         .data-table th, .data-table td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
         .data-table thead th { background: #F8FAFC; color: var(--navy); font-weight: 600; cursor: pointer; user-select: none; }
         .kv-table th { width: 240px; background: #F8FAFC; color: var(--navy); font-weight: 600; }
-        .data-table tbody tr:hover { background: #F8FAFC; }
+        .data-table tbody tr:hover, .sw-table tbody tr:nth-child(even):hover { background: #EFF6FF; }
+        .sortable thead th::after { content: " \2195"; color: #CBD5E1; font-size: 10px; font-weight: 400; }
+        .sortable thead th:hover { background: #EEF2F7; }
+        .data-table thead th { text-transform: none; font-size: 12.5px; }
         code { background: #F1F5F9; padding: 2px 5px; border-radius: 4px; font-size: 12px; font-family: Consolas, "Cascadia Mono", monospace; }
         .code-nowrap { white-space: nowrap; }
         .code-wrap { overflow-wrap: anywhere; word-break: break-word; }
@@ -1346,26 +1388,64 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         .val-chip { display: inline-block; background: #F1F5F9; border: 1px solid #E2E8F0; color: #0F172A; padding: 2px 7px; border-radius: 5px; font-size: 12px; font-weight: 600; overflow-wrap: break-word; word-break: normal; }
         .section-compact { padding: 12px 18px; }
         .warn-ok-line { font-size: 13px; color: var(--navy); }
-        .sw-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-        .sw-stat { background: #F8FAFC; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-        .sw-stat-l { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
-        .sw-stat-v { font-size: 15px; font-weight: 700; color: var(--navy); }
-        .sw-pubs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 12px; }
-        .sw-pubs-label { color: var(--muted); font-weight: 600; }
-        .sw-pub-chip { background: #F1F5F9; border: 1px solid #CBD5E1; color: #1E293B; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; }
-        .sw-pub-chip em { font-style: normal; color: var(--muted); font-weight: 600; }
-        .sw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        [hidden] { display: none !important; }
+        button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outline-offset: 2px; }
+        .sw-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .sw-stat { font: inherit; text-align: left; color: inherit; background: linear-gradient(180deg, #FFFFFF, #F8FAFC); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+        .sw-stat-btn { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+        .sw-stat-btn:hover { border-color: #93C5FD; box-shadow: 0 4px 12px rgba(29,78,216,.10); transform: translateY(-1px); }
+        .sw-stat-l { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+        .sw-stat-v { font-size: 22px; font-weight: 700; color: var(--navy); line-height: 1.15; font-variant-numeric: tabular-nums; }
+        .sw-stat-pair { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sw-mini { font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; color: var(--navy); background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 2px 10px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; transition: background .15s, border-color .15s; }
+        .sw-mini small { font-size: 11px; font-weight: 600; color: var(--muted); }
+        .sw-mini:hover { border-color: #93C5FD; background: #EFF6FF; }
+        .sw-mini-warn { color: #B45309; }
+        .sw-mini.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .sw-mini.on small { color: #DBEAFE; }
+        .sw-pubs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; }
+        .sw-pubs-label { color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; min-width: 150px; }
+        .sw-pub-chip { font: inherit; font-size: 12px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; padding: 3px 4px 3px 11px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, color .15s, background .15s; }
+        .sw-pub-chip em { font-style: normal; font-weight: 700; font-size: 11px; color: var(--muted); background: #F1F5F9; border-radius: 999px; padding: 0 7px; }
+        .sw-pub-chip:hover { border-color: var(--accent); color: var(--accent); }
+        .sw-pub-chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+        .sw-pub-chip.on em { background: rgba(255,255,255,.2); color: #fff; }
+        .sw-chip-none { border-style: dashed; }
+        .sw-chip-extra { display: none; }
+        .sw-pubs.expanded .sw-chip-extra { display: inline-flex; }
+        .sw-more { font: inherit; font-size: 12px; font-weight: 600; background: none; border: none; color: var(--accent); cursor: pointer; padding: 3px 6px; text-decoration: underline; text-underline-offset: 2px; }
+        .sw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 8px; padding: 10px; background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; }
+        .sw-toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .sw-search { padding: 7px 11px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: var(--text); font-size: 13px; min-width: 240px; flex: 1; max-width: 420px; }
+        .sw-search:focus, .sw-select:focus { outline: 2px solid #93C5FD; outline-offset: 1px; border-color: var(--accent); }
         .sw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-        .sw-select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border, #CBD5E1); background: var(--surface, #FFFFFF); color: inherit; font: inherit; font-size: 12.5px; max-width: 260px; }
-        .sw-table { table-layout: fixed; }
+        .seg { gap: 0; }
+        .seg .filter-btn { border-radius: 0; margin-left: -1px; }
+        .seg .filter-btn:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+        .seg .filter-btn:last-child { border-radius: 0 999px 999px 0; }
+        .sw-select { padding: 6px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: inherit; font: inherit; font-size: 12.5px; max-width: 260px; }
+        .sw-active { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 8px; font-size: 12px; }
+        .sw-count { font-weight: 700; color: var(--navy); }
+        .sw-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sw-tag { font: inherit; font-size: 12px; background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; padding: 2px 10px; border-radius: 999px; cursor: pointer; }
+        .sw-tag:hover { background: #DBEAFE; }
+        .sw-clear { font: inherit; font-size: 12px; font-weight: 600; color: #B91C1C; background: none; border: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+        .sw-empty { text-align: center; padding: 18px; border: 1px dashed var(--border); border-radius: 10px; margin-top: 8px; }
+        .pill-btn { font: inherit; font-size: 11px; font-weight: 600; border: 1px solid transparent; cursor: pointer; line-height: 1.5; }
+        .pill-btn:hover { border-color: currentColor; }
+        .pill-btn.on { box-shadow: 0 0 0 2px var(--accent); }
+        .cell-link { font: inherit; color: inherit; background: none; border: none; padding: 0; text-align: left; cursor: pointer; border-bottom: 1px dashed #94A3B8; }
+        .cell-link:hover, .cell-link.on { color: var(--accent); border-bottom-color: var(--accent); }
+        .sw-table { table-layout: fixed; min-width: 960px; }
         .sw-table tbody tr:nth-child(even) { background: #FAFBFD; }
-        .sw-col-idx { width: 40px; text-align: right; }
-        .sw-col-name { width: 35%; }
-        .sw-col-ver { width: 15%; }
-        .sw-col-pub { width: 24%; }
-        .sw-col-date { width: 12%; }
-        .sw-col-arch { width: 10%; }
+        .sw-col-idx { width: 44px; text-align: right; }
+        .sw-col-name { width: 24%; }
+        .sw-col-cat { width: 12%; }
+        .sw-col-ver { width: 12%; }
+        .sw-col-pub { width: 18%; }
+        .sw-col-date { width: 10%; }
+        .sw-col-arch { width: 8%; }
+        .sw-col-scope { width: 12%; }
         .sw-idx { text-align: right; font-variant-numeric: tabular-nums; }
         .muted { color: var(--muted); }
         .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
@@ -1403,6 +1483,9 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           .health-grid { grid-template-columns: 1fr; }
           .kv-table th { width: 150px; }
           .search-input { min-width: 140px; }
+          .sw-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .sw-pubs-label { min-width: 0; width: 100%; }
+          .sw-search { min-width: 0; max-width: none; width: 100%; }
         }
         @media print {
           * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -1426,12 +1509,19 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           .data-table td code.code-wrap { overflow-wrap: anywhere; }
           .val-chip { font-size: 8pt; padding: 1.5px 5px; }
           .pill, .sev { white-space: nowrap; }
-          .sw-summary { gap: 6px; margin-bottom: 8px; }
-          .sw-stat { padding: 5px 8px; }
+          .sw-summary { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+          .sw-stat { padding: 5px 8px; border-top-width: 2px; }
           .sw-stat-l { font-size: 7pt; }
-          .sw-stat-v { font-size: 10pt; }
+          .sw-stat-v, .sw-mini { font-size: 10pt; }
+          .sw-mini { padding: 0 5px; }
+          .sw-mini small { font-size: 6.5pt; }
           .sw-pubs { margin-bottom: 7px; font-size: 7.5pt; }
-          .sw-pub-chip { font-size: 7.2pt; padding: 1px 6px; }
+          .sw-pubs-label { font-size: 6.8pt; min-width: 0; }
+          .sw-pub-chip { font-size: 7.2pt; padding: 1px 3px 1px 6px; }
+          .sw-pub-chip em { font-size: 6.8pt; }
+          .cell-link { border-bottom: none; }
+          .sortable thead th::after { content: none; }
+          .section-title::before { height: 12px; }
           #software .data-table { font-size: 7.4pt; line-height: 1.25; }
           #software .data-table th, #software .data-table td { padding: 2.5px 5px; }
           .kv-table th { width: 180px; }
@@ -1464,10 +1554,9 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           // Unified table visibility state so global search, findings severity filter, and software filters compose cleanly
           let globalQuery = '';
           let activeFindingSev = 'all';
-          let activeSwScope = 'all';
-          let activeSwArch = 'all';
-          let activeSwCategory = 'all';
+          const sw = { scope: 'all', arch: 'all', cat: 'all', pub: 'all', ver: 'all' };
           let swQuery = '';
+          let swRender = null;
 
           const syncRowVisibility = (tr) => {
             const text = tr.textContent.toLowerCase();
@@ -1482,11 +1571,14 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
               return;
             }
             if (table && table.id === 'softwareTable') {
-              const scopeOk = activeSwScope === 'all' || tr.dataset.scope === activeSwScope;
-              const archOk = activeSwArch === 'all' || tr.dataset.arch === activeSwArch;
-              const catOk = activeSwCategory === 'all' || tr.dataset.category === activeSwCategory;
-              const swTextOk = !swQuery || text.includes(swQuery);
-              tr.style.display = (scopeOk && archOk && catOk && swTextOk) ? '' : 'none';
+              const d = tr.dataset;
+              const ok = (sw.scope === 'all' || d.scope === sw.scope)
+                && (sw.arch === 'all' || d.arch === sw.arch)
+                && (sw.cat === 'all' || d.category === sw.cat)
+                && (sw.pub === 'all' || d.publisher === sw.pub)
+                && (sw.ver === 'all' || d.hasver === sw.ver)
+                && (!swQuery || text.includes(swQuery));
+              tr.style.display = ok ? '' : 'none';
               return;
             }
             tr.style.display = '';
@@ -1514,43 +1606,100 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             search.addEventListener('input', () => {
               globalQuery = search.value.trim().toLowerCase();
               applyAllFilters();
+              if (swRender) swRender();
             });
           }
 
-          // Installed software inline search & scope filter
-          const swSearch = document.getElementById('softwareSearch');
-          const swFilterBtns = document.querySelectorAll('.sw-filter-btn');
-          const swRows = document.querySelectorAll('#softwareTable tbody tr');
-          if (swRows.length) {
-            const applySwFilter = () => {
-              swQuery = swSearch ? swSearch.value.trim().toLowerCase() : '';
-              swRows.forEach(syncRowVisibility);
-            };
-            if (swSearch) swSearch.addEventListener('input', applySwFilter);
-            swFilterBtns.forEach(btn => {
-              btn.addEventListener('click', () => {
-                swFilterBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                activeSwScope = btn.dataset.scope || 'all';
-                applySwFilter();
-              });
-            });
-            const swArchBtns = document.querySelectorAll('.sw-arch-btn');
-            swArchBtns.forEach(btn => {
-              btn.addEventListener('click', () => {
-                swArchBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                activeSwArch = btn.dataset.arch || 'all';
-                applySwFilter();
-              });
-            });
+          // Installed software: one filter state shared by summary cards, chips, table cells, toolbar and search
+          const swSection = document.getElementById('software');
+          const swLabels = document.getElementById('swFilterState');
+          const swRows = Array.from(document.querySelectorAll('#softwareTable tbody tr'));
+          if (swSection && swLabels && swRows.length) {
+            const L = swLabels.dataset;
+            const swSearch = document.getElementById('softwareSearch');
             const swCategory = document.getElementById('softwareCategory');
-            if (swCategory) {
-              swCategory.addEventListener('change', () => {
-                activeSwCategory = swCategory.value || 'all';
-                applySwFilter();
-              });
-            }
+            const swCount = document.getElementById('swCount');
+            const swTags = document.getElementById('swTags');
+            const swClear = document.getElementById('swClear');
+            const swHint = document.getElementById('swHint');
+            const swEmpty = document.getElementById('swEmpty');
+            const pubChips = document.getElementById('swPublisherChips');
+            const moreBtn = swSection.querySelector('.sw-more');
+            const fmt = (t, a, b) => (t || '').replace('{0}', a).replace('{1}', b);
+            const setOn = (el, on) => {
+              el.classList.toggle('on', on);
+              if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', on ? 'true' : 'false');
+            };
+            const pubLabel = (key) => {
+              const chip = Array.from(swSection.querySelectorAll('.sw-pub-chip')).find(c => c.dataset.swPub === key);
+              return chip && chip.firstChild ? chip.firstChild.textContent.trim() : key;
+            };
+            const setPubsExpanded = (open) => {
+              if (!pubChips) return;
+              pubChips.classList.toggle('expanded', open);
+              if (moreBtn) {
+                moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                moreBtn.textContent = open ? L.lFewer : fmt(L.lMore, moreBtn.dataset.extra, '');
+              }
+            };
+            const addTag = (label, value, clear) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'sw-tag';
+              b.textContent = label + ': ' + value + '  ×';
+              b.addEventListener('click', () => { clear(); render(); });
+              swTags.appendChild(b);
+            };
+            const render = () => {
+              swRows.forEach(syncRowVisibility);
+              const visible = swRows.filter(r => r.style.display !== 'none').length;
+              if (swCount) swCount.textContent = fmt(L.lShowing, visible, swRows.length);
+              if (swEmpty) swEmpty.hidden = visible !== 0;
+              swSection.querySelectorAll('[data-sw-cat]').forEach(el => setOn(el, sw.cat === el.dataset.swCat));
+              swSection.querySelectorAll('[data-sw-pub]').forEach(el => setOn(el, sw.pub === el.dataset.swPub));
+              swSection.querySelectorAll('[data-sw-arch]').forEach(el => setOn(el, sw.arch === el.dataset.swArch));
+              swSection.querySelectorAll('[data-sw-ver]').forEach(el => setOn(el, sw.ver === el.dataset.swVer));
+              swSection.querySelectorAll('.sw-arch-btn').forEach(b => b.classList.toggle('active', (b.dataset.arch || 'all') === sw.arch));
+              swSection.querySelectorAll('.sw-filter-btn').forEach(b => b.classList.toggle('active', (b.dataset.scope || 'all') === sw.scope));
+              if (swCategory) swCategory.value = Array.from(swCategory.options).some(o => o.value === sw.cat) ? sw.cat : 'all';
+              if (swTags) {
+                swTags.replaceChildren();
+                if (sw.cat !== 'all') addTag(L.lCategory, sw.cat, () => { sw.cat = 'all'; });
+                if (sw.pub !== 'all') addTag(L.lPublisher, pubLabel(sw.pub), () => { sw.pub = 'all'; });
+                if (sw.arch !== 'all') addTag(L.lArch, sw.arch, () => { sw.arch = 'all'; });
+                if (sw.scope !== 'all') addTag(L.lScope, sw.scope === 'user' ? L.lScopeUser : L.lScopeSystem, () => { sw.scope = 'all'; });
+                if (sw.ver !== 'all') addTag(L.lVersion, sw.ver === 'yes' ? L.lVerYes : L.lVerNo, () => { sw.ver = 'all'; });
+                if (swQuery) addTag(L.lSearch, '“' + swQuery + '”', () => { swQuery = ''; if (swSearch) swSearch.value = ''; });
+                const any = swTags.childElementCount > 0;
+                if (swClear) swClear.hidden = !any;
+                if (swHint) swHint.hidden = any;
+              }
+            };
+            swRender = render;
+            const toggle = (key, value) => { sw[key] = sw[key] === value ? 'all' : value; render(); };
+            const reset = () => {
+              Object.keys(sw).forEach(k => { sw[k] = 'all'; });
+              swQuery = '';
+              if (swSearch) swSearch.value = '';
+              render();
+            };
+
+            swSection.addEventListener('click', (ev) => {
+              const el = ev.target.closest('button');
+              if (!el || !swSection.contains(el)) return;
+              const d = el.dataset;
+              if (d.swReset) reset();
+              else if (d.swAction === 'pubs') setPubsExpanded(!(pubChips && pubChips.classList.contains('expanded')));
+              else if (d.swCat !== undefined) toggle('cat', d.swCat);
+              else if (d.swPub !== undefined) toggle('pub', d.swPub);
+              else if (d.swArch !== undefined) toggle('arch', d.swArch);
+              else if (d.swVer !== undefined) toggle('ver', d.swVer);
+              else if (el.classList.contains('sw-arch-btn')) { sw.arch = d.arch || 'all'; render(); }
+              else if (el.classList.contains('sw-filter-btn')) { sw.scope = d.scope || 'all'; render(); }
+            });
+            if (swSearch) swSearch.addEventListener('input', () => { swQuery = swSearch.value.trim().toLowerCase(); render(); });
+            if (swCategory) swCategory.addEventListener('change', () => { sw.cat = swCategory.value || 'all'; render(); });
+            render();
           }
 
           // Simple column sort on .sortable tables (scoped per-table via th.cellIndex)

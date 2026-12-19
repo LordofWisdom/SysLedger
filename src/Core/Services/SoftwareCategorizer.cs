@@ -35,6 +35,44 @@ public static class SoftwareCategorizer
         CatOther
     ];
 
+    /// <summary>
+    /// Category used by every report format: a stored category wins unless it is empty or the generic
+    /// "Other" written by older versions / imported JSON, in which case the current rules are applied.
+    /// </summary>
+    public static string ResolveCategory(InstalledSoftwareInfo app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        return string.IsNullOrWhiteSpace(app.Category) || app.Category.Equals(CatOther, StringComparison.OrdinalIgnoreCase)
+            ? Categorize(app.Name, app.Publisher)
+            : app.Category;
+    }
+
+    /// <summary>Most frequent publishers (case-insensitive, trimmed), for the static report formats.</summary>
+    public static List<(string Publisher, int Count)> TopPublishers(IEnumerable<InstalledSoftwareInfo> software, int take)
+    {
+        ArgumentNullException.ThrowIfNull(software);
+        return software
+            .Where(a => !string.IsNullOrWhiteSpace(a.Publisher))
+            .GroupBy(a => a.Publisher.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Publisher: g.First().Publisher.Trim(), Count: g.Count()))
+            .OrderByDescending(x => x.Count)
+            .ThenBy(x => x.Publisher, StringComparer.OrdinalIgnoreCase)
+            .Take(take)
+            .ToList();
+    }
+
+    /// <summary>Maps x64/AMD64/ARM64 and x86 spellings (older reports, imported JSON) to "64-bit" / "32-bit".</summary>
+    public static string NormalizeArchitecture(string? architecture)
+    {
+        string a = (architecture ?? string.Empty).Trim();
+        return a.ToLowerInvariant() switch
+        {
+            "64-bit" or "64bit" or "x64" or "amd64" or "arm64" or "x86_64" or "x86-64" => "64-bit",
+            "32-bit" or "32bit" or "x86" or "i386" or "i686" => "32-bit",
+            _ => a
+        };
+    }
+
     public static string Categorize(string? name, string? publisher = null)
     {
         string n = (name ?? string.Empty).Trim();
@@ -177,8 +215,8 @@ public static class SoftwareCategorizer
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Count(),
             WithVersionCount = software.Count(a => !string.IsNullOrWhiteSpace(a.Version)),
-            Count64Bit = software.Count(a => a.Architecture.Equals("64-bit", StringComparison.OrdinalIgnoreCase)),
-            Count32Bit = software.Count(a => a.Architecture.Equals("32-bit", StringComparison.OrdinalIgnoreCase)),
+            Count64Bit = software.Count(a => NormalizeArchitecture(a.Architecture) == "64-bit"),
+            Count32Bit = software.Count(a => NormalizeArchitecture(a.Architecture) == "32-bit"),
             CountUnknownArch = software.Count(a => string.IsNullOrWhiteSpace(a.Architecture)),
             SystemScopeCount = software.Count(a => !a.Scope.Equals("User", StringComparison.OrdinalIgnoreCase)),
             UserScopeCount = software.Count(a => a.Scope.Equals("User", StringComparison.OrdinalIgnoreCase))
@@ -188,7 +226,7 @@ public static class SoftwareCategorizer
         foreach (InstalledSoftwareInfo app in software)
         {
             // Same fallback as the report tables so category statistics always match the per-row category column
-            string cat = string.IsNullOrWhiteSpace(app.Category) ? Categorize(app.Name, app.Publisher) : app.Category;
+            string cat = ResolveCategory(app);
             counts[cat] = counts.TryGetValue(cat, out int existing) ? existing + 1 : 1;
         }
 
