@@ -213,9 +213,7 @@ public sealed class CsvReportGenerator : IReportGenerator
 
             foreach (InstalledSoftwareInfo app in report.Core.InstalledSoftware)
             {
-                string cat = string.IsNullOrWhiteSpace(app.Category)
-                    ? Core.Services.SoftwareCategorizer.Categorize(app.Name, app.Publisher)
-                    : app.Category;
+                string cat = Core.Services.SoftwareCategorizer.ResolveCategory(app);
                 string scopeVal = !string.IsNullOrWhiteSpace(app.InstallSource) ? app.InstallSource : app.Scope;
                 sb.AppendLine(string.Join(sep, [
                     SafeTextEncoder.CsvEscape(app.Name),
@@ -223,7 +221,7 @@ public sealed class CsvReportGenerator : IReportGenerator
                     SafeTextEncoder.CsvEscape(app.Version),
                     SafeTextEncoder.CsvEscape(app.Publisher),
                     SafeTextEncoder.CsvEscape(app.InstallDate),
-                    SafeTextEncoder.CsvEscape(app.Architecture),
+                    SafeTextEncoder.CsvEscape(Core.Services.SoftwareCategorizer.NormalizeArchitecture(app.Architecture)),
                     SafeTextEncoder.CsvEscape(scopeVal)
                 ]));
             }

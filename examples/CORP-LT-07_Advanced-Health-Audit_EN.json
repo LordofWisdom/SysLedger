@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "exportedAt": "2026-12-19T15:51:09.2329099+02:00",
+  "exportedAt": "2026-12-19T16:41:44.7631724+02:00",
   "report": {
     "appVersion": "0.9.4",
     "isMasked": false,
@@ -180,6 +180,7 @@
         "secureBootText": "Enabled",
         "secureBootEnabled": true,
         "secureBootReliability": "Verified",
+        "firmwareType": "",
         "tpmText": "TPM 2.0 (Active)",
         "tpmPresent": true,
         "tpmReady": true,
@@ -654,6 +655,7 @@
       "diskErrorEventCount": 0,
       "wheaErrorEventCount": 0,
       "serviceCrashEventCount": 0,
+      "serviceCrashTopServices": [],
       "displayDriverResetCount": 0,
       "applicationCrashCount": 1,
       "recentImportantEvents": [],
