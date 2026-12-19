@@ -369,7 +369,7 @@ public sealed class V094ImprovementsTests
         return reader.ReadToEnd();
     }
 
-    private static FullDeviceReport BuildSyntheticReport(
+    internal static FullDeviceReport BuildSyntheticReport(
         string langCode,
         string joinStatusText,
         bool isDomain = false,
