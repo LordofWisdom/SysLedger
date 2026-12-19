@@ -187,7 +187,8 @@ public static class SoftwareCategorizer
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (InstalledSoftwareInfo app in software)
         {
-            string cat = string.IsNullOrWhiteSpace(app.Category) ? CatOther : app.Category;
+            // Same fallback as the report tables so category statistics always match the per-row category column
+            string cat = string.IsNullOrWhiteSpace(app.Category) ? Categorize(app.Name, app.Publisher) : app.Category;
             counts[cat] = counts.TryGetValue(cat, out int existing) ? existing + 1 : 1;
         }
 

@@ -280,13 +280,9 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         {
             rows.Add((loc.Get("serial.conflictDetail"), svConflict.ConflictSummary, DataReliability.Conflicting));
         }
-        if (report.Handover is { HasAnyValue: true } h)
+        foreach ((string hk, string hv) in BuildHandoverRows(report.Handover, loc))
         {
-            if (!string.IsNullOrWhiteSpace(h.OrganizationName)) rows.Add((loc.Get("handover.organization"), h.OrganizationName, DataReliability.Verified));
-            if (!string.IsNullOrWhiteSpace(h.Department)) rows.Add((loc.Get("handover.department"), h.Department, DataReliability.Verified));
-            if (!string.IsNullOrWhiteSpace(h.AssetTag)) rows.Add((loc.Get("handover.assetTag"), h.AssetTag, DataReliability.Verified));
-            if (!string.IsNullOrWhiteSpace(h.AssignedTo)) rows.Add((loc.Get("handover.assignedTo"), h.AssignedTo, DataReliability.Verified));
-            if (!string.IsNullOrWhiteSpace(h.Notes)) rows.Add((loc.Get("handover.notes"), h.Notes, DataReliability.Verified));
+            rows.Add((hk, hv, DataReliability.Verified));
         }
 
         AppendVerifiedKvTable(sb, rows, loc);
@@ -855,9 +851,27 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine("  </div>");
         }
 
-        // Interactive Search & Scope Filter Toolbar (screen-only)
+        // Interactive Search, Scope, Architecture & Category Filter Toolbar (screen-only)
         sb.AppendLine("  <div class=\"sw-toolbar no-print\">");
         sb.AppendLine($"    <input id=\"softwareSearch\" type=\"search\" class=\"sw-search\" placeholder=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.searchPlaceholder"))}\" aria-label=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.searchPlaceholder"))}\">");
+        if (swSummary.CategoryCounts.Count > 1)
+        {
+            sb.AppendLine($"    <select id=\"softwareCategory\" class=\"sw-select\" aria-label=\"{SafeTextEncoder.HtmlEncode(loc.Get("software.col.category"))}\">");
+            sb.AppendLine($"      <option value=\"all\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterAllCategories"))} ({software.Count})</option>");
+            foreach (KeyValuePair<string, int> kv in swSummary.CategoryCounts)
+            {
+                sb.AppendLine($"      <option value=\"{SafeTextEncoder.HtmlEncode(kv.Key)}\">{SafeTextEncoder.HtmlEncode(kv.Key)} ({kv.Value})</option>");
+            }
+            sb.AppendLine("    </select>");
+        }
+        if (swSummary.Count64Bit > 0 && swSummary.Count32Bit > 0)
+        {
+            sb.AppendLine("    <div class=\"sw-filters\">");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-arch-btn active\" data-arch=\"all\">{SafeTextEncoder.HtmlEncode(loc.Get("software.filterAllArch"))}</button>");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-arch-btn\" data-arch=\"64-bit\">64-bit ({swSummary.Count64Bit})</button>");
+            sb.AppendLine($"      <button type=\"button\" class=\"filter-btn sw-arch-btn\" data-arch=\"32-bit\">32-bit ({swSummary.Count32Bit})</button>");
+            sb.AppendLine("    </div>");
+        }
         if (userCount > 0 && systemCount > 0)
         {
             sb.AppendLine("    <div class=\"sw-filters\">");
@@ -901,7 +915,8 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
                 ? "<span class=\"muted\">—</span>"
                 : $"<span class=\"muted\">{SafeTextEncoder.HtmlEncode(scopeDisplay)}</span>";
 
-            sb.AppendLine($"  <tr data-scope=\"{scopeKey}\">");
+            string archKey = string.IsNullOrWhiteSpace(app.Architecture) ? "unknown" : app.Architecture.Trim().ToLowerInvariant();
+            sb.AppendLine($"  <tr data-scope=\"{scopeKey}\" data-arch=\"{SafeTextEncoder.HtmlEncode(archKey)}\" data-category=\"{SafeTextEncoder.HtmlEncode(category)}\">");
             sb.AppendLine($"    <td class=\"sw-idx muted\">{i + 1}</td>");
             sb.AppendLine($"    <td><strong>{SafeTextEncoder.HtmlEncode(app.Name)}</strong></td>");
             sb.AppendLine($"    <td><span class=\"pill pill-info\">{SafeTextEncoder.HtmlEncode(category)}</span></td>");
@@ -1150,6 +1165,44 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
     private static DataReliability? GetRel(CoreInventoryData c, string key) =>
         c.FieldReliabilities.TryGetValue(key, out DataReliability rel) ? rel : null;
 
+    /// <summary>
+    /// Localizes a handover physical condition code ("Good", "MinorWear", "Damaged"); returns empty when unspecified/unknown.
+    /// </summary>
+    public static string LocalizePhysicalCondition(string? code, ILocalizer loc) => (code ?? string.Empty).Trim() switch
+    {
+        var c when c.Equals("Good", StringComparison.OrdinalIgnoreCase) => loc.Get("handover.condition.good"),
+        var c when c.Equals("MinorWear", StringComparison.OrdinalIgnoreCase) => loc.Get("handover.condition.minorWear"),
+        var c when c.Equals("Damaged", StringComparison.OrdinalIgnoreCase) => loc.Get("handover.condition.damaged"),
+        _ => string.Empty
+    };
+
+    /// <summary>
+    /// Single source of truth for the corporate handover rows shown in Standard/Advanced HTML, PDF, DOCX and CSV outputs,
+    /// so every format lists the same non-empty fields in the same order.
+    /// </summary>
+    public static List<(string Key, string Value)> BuildHandoverRows(CorporateHandoverMetadata? h, ILocalizer loc)
+    {
+        var rows = new List<(string Key, string Value)>();
+        if (h is null || !h.HasAnyValue)
+        {
+            return rows;
+        }
+
+        void Add(string key, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value)) rows.Add((loc.Get(key), value.Trim()));
+        }
+
+        Add("handover.organization", h.OrganizationName);
+        Add("handover.department", h.Department);
+        Add("handover.assetTag", h.AssetTag);
+        Add("handover.assignedTo", h.AssignedTo);
+        Add("handover.technicianName", h.TechnicianName);
+        Add("handover.physicalCondition", LocalizePhysicalCondition(h.PhysicalCondition, loc));
+        Add("handover.notes", h.Notes);
+        return rows;
+    }
+
     public static string LocalizeReliability(DataReliability rel, ILocalizer loc) => rel switch
     {
         DataReliability.Verified => loc.Get("reliability.verified"),
@@ -1304,6 +1357,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         .sw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
         .sw-search { padding: 7px 11px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: var(--text); font-size: 13px; min-width: 240px; flex: 1; max-width: 420px; }
         .sw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sw-select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border, #CBD5E1); background: var(--surface, #FFFFFF); color: inherit; font: inherit; font-size: 12.5px; max-width: 260px; }
         .sw-table { table-layout: fixed; }
         .sw-table tbody tr:nth-child(even) { background: #FAFBFD; }
         .sw-col-idx { width: 40px; text-align: right; }
@@ -1411,6 +1465,8 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           let globalQuery = '';
           let activeFindingSev = 'all';
           let activeSwScope = 'all';
+          let activeSwArch = 'all';
+          let activeSwCategory = 'all';
           let swQuery = '';
 
           const syncRowVisibility = (tr) => {
@@ -1427,8 +1483,10 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             }
             if (table && table.id === 'softwareTable') {
               const scopeOk = activeSwScope === 'all' || tr.dataset.scope === activeSwScope;
+              const archOk = activeSwArch === 'all' || tr.dataset.arch === activeSwArch;
+              const catOk = activeSwCategory === 'all' || tr.dataset.category === activeSwCategory;
               const swTextOk = !swQuery || text.includes(swQuery);
-              tr.style.display = (scopeOk && swTextOk) ? '' : 'none';
+              tr.style.display = (scopeOk && archOk && catOk && swTextOk) ? '' : 'none';
               return;
             }
             tr.style.display = '';
@@ -1477,6 +1535,22 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
                 applySwFilter();
               });
             });
+            const swArchBtns = document.querySelectorAll('.sw-arch-btn');
+            swArchBtns.forEach(btn => {
+              btn.addEventListener('click', () => {
+                swArchBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeSwArch = btn.dataset.arch || 'all';
+                applySwFilter();
+              });
+            });
+            const swCategory = document.getElementById('softwareCategory');
+            if (swCategory) {
+              swCategory.addEventListener('change', () => {
+                activeSwCategory = swCategory.value || 'all';
+                applySwFilter();
+              });
+            }
           }
 
           // Simple column sort on .sortable tables (scoped per-table via th.cellIndex)

@@ -65,6 +65,19 @@ public sealed class CsvReportGenerator : IReportGenerator
         sb.AppendLine(string.Join(sep, headers));
         sb.AppendLine(string.Join(sep, values));
 
+        // Optional Corporate Handover section (technician, physical condition, asset tag, assignee, notes).
+        // Emitted as a separate key/value block so the primary asset row keeps its column layout across devices.
+        List<(string Key, string Value)> handoverRows = HtmlReportGenerator.BuildHandoverRows(report.Handover, loc);
+        if (handoverRows.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine(string.Join(sep, [SafeTextEncoder.CsvEscape(loc.Get("handover.label")), SafeTextEncoder.CsvEscape(loc.Get("health.value"))]));
+            foreach ((string key, string value) in handoverRows)
+            {
+                sb.AppendLine(string.Join(sep, [SafeTextEncoder.CsvEscape(key), SafeTextEncoder.CsvEscape(value)]));
+            }
+        }
+
         // In Advanced mode, append structured Peripherals rows with DataReliability
         if (report.Mode == ReportMode.Advanced && report.Peripherals is not null && report.Peripherals.TotalActiveCount > 0)
         {
@@ -138,6 +151,48 @@ public sealed class CsvReportGenerator : IReportGenerator
                     SafeTextEncoder.CsvEscape(f.CurrentValue),
                     SafeTextEncoder.CsvEscape(f.ExpectedValue),
                     SafeTextEncoder.CsvEscape(f.Recommendation)
+                ]));
+            }
+        }
+
+        // v0.9.4: Structured Network Adapters section (appended below Row 1 so the primary asset row stays backward compatible)
+        if (report.Core.NetworkAdapters.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine(string.Join(sep, [
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.adapter")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.description")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.category")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.media")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.status")),
+                SafeTextEncoder.CsvEscape("IPv4"),
+                SafeTextEncoder.CsvEscape("IPv6"),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.subnet")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.mac")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.gateway")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.dns")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.dhcp")),
+                SafeTextEncoder.CsvEscape(loc.Get("net.col.linkSpeed")),
+                SafeTextEncoder.CsvEscape("VLAN")
+            ]));
+
+            foreach (NetworkAdapterInfo n in report.Core.NetworkAdapters)
+            {
+                sb.AppendLine(string.Join(sep, [
+                    SafeTextEncoder.CsvEscape(n.Name),
+                    SafeTextEncoder.CsvEscape(n.Description),
+                    SafeTextEncoder.CsvEscape(n.AdapterCategory),
+                    SafeTextEncoder.CsvEscape(n.MediaKind),
+                    SafeTextEncoder.CsvEscape(n.IsUp ? loc.Get("common.connected") : loc.Get("common.disconnected")),
+                    SafeTextEncoder.CsvEscape(n.Ipv4Addresses),
+                    SafeTextEncoder.CsvEscape(n.Ipv6Addresses),
+                    SafeTextEncoder.CsvEscape(n.SubnetMasks),
+                    SafeTextEncoder.CsvEscape(n.MacAddress),
+                    SafeTextEncoder.CsvEscape(n.DefaultGateway),
+                    SafeTextEncoder.CsvEscape(n.DnsServers),
+                    SafeTextEncoder.CsvEscape(n.DhcpEnabled ? loc.Get("common.yes") : loc.Get("common.no")),
+                    SafeTextEncoder.CsvEscape(n.LinkSpeed),
+                    SafeTextEncoder.CsvEscape(n.VlanId)
                 ]));
             }
         }

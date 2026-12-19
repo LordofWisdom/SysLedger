@@ -303,19 +303,30 @@ public sealed partial class HtmlReportGenerator
         sb.AppendLine("  </main>");
 
         // Structured Technician Physical Condition & Sign-Off Footer
+        string condCode = report.Handover?.PhysicalCondition?.Trim() ?? string.Empty;
+        string BoxMarkup(string targetCode) =>
+            condCode.Equals(targetCode, StringComparison.OrdinalIgnoreCase)
+                ? "<span class=\"op-box op-box-checked\">&#10003;</span>"
+                : "<span class=\"op-box\"></span>";
+        string prefilledNotes = SafeTextEncoder.HtmlEncode(report.Handover?.Notes?.Trim() ?? string.Empty);
+        string prefilledTech = SafeTextEncoder.HtmlEncode(report.Handover?.TechnicianName?.Trim() ?? string.Empty);
+        string prefilledDate = (!string.IsNullOrWhiteSpace(report.Handover?.TechnicianName) || !string.IsNullOrWhiteSpace(condCode))
+            ? report.GeneratedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : string.Empty;
+
         sb.AppendLine("  <footer class=\"op-footer\">");
         sb.AppendLine("    <div class=\"op-sign-box\">");
         sb.AppendLine("      <div class=\"op-sign-row\">");
         sb.AppendLine($"        <span class=\"op-sign-lbl\">{SafeTextEncoder.HtmlEncode(condTitle)}</span>");
-        sb.AppendLine($"        <span class=\"op-chk\"><span class=\"op-box\"></span>{SafeTextEncoder.HtmlEncode(condGood)}</span>");
-        sb.AppendLine($"        <span class=\"op-chk\"><span class=\"op-box\"></span>{SafeTextEncoder.HtmlEncode(condWear)}</span>");
-        sb.AppendLine($"        <span class=\"op-chk\"><span class=\"op-box\"></span>{SafeTextEncoder.HtmlEncode(condDmg)}</span>");
-        sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(noteLbl)}</span><span class=\"op-line op-grow\"></span>");
+        sb.AppendLine($"        <span class=\"op-chk\">{BoxMarkup("Good")}{SafeTextEncoder.HtmlEncode(condGood)}</span>");
+        sb.AppendLine($"        <span class=\"op-chk\">{BoxMarkup("MinorWear")}{SafeTextEncoder.HtmlEncode(condWear)}</span>");
+        sb.AppendLine($"        <span class=\"op-chk\">{BoxMarkup("Damaged")}{SafeTextEncoder.HtmlEncode(condDmg)}</span>");
+        sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(noteLbl)}</span><span class=\"op-line op-grow\">{prefilledNotes}</span>");
         sb.AppendLine("      </div>");
         sb.AppendLine("      <div class=\"op-sign-row\">");
-        sb.AppendLine($"        <span class=\"op-sign-lbl\">{SafeTextEncoder.HtmlEncode(techLbl)}</span><span class=\"op-line op-w1\"></span>");
+        sb.AppendLine($"        <span class=\"op-sign-lbl\">{SafeTextEncoder.HtmlEncode(techLbl)}</span><span class=\"op-line op-w1\"><strong>{prefilledTech}</strong></span>");
         sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(sigLbl)}</span><span class=\"op-line op-w2\"></span>");
-        sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(dateLbl)}</span><span class=\"op-line op-w3\"></span>");
+        sb.AppendLine($"        <span class=\"op-sign-lbl op-ml\">{SafeTextEncoder.HtmlEncode(dateLbl)}</span><span class=\"op-line op-w3\">{prefilledDate}</span>");
         sb.AppendLine("      </div>");
         sb.AppendLine("    </div>");
         sb.AppendLine($"    <div class=\"op-fmeta\"><span>{e(loc.Get("about.createdBy"))} · {e(loc.Get("app.fullTitle"))} v{e(report.AppVersion)}</span><span>{e(loc.Get("common.readOnlyShort"))} · 1 / 1</span></div>");
@@ -365,8 +376,9 @@ public sealed partial class HtmlReportGenerator
         .op-sign-row { display: flex; align-items: baseline; gap: 6px; font-size: 7.3pt; color: #0F172A; }
         .op-sign-lbl { font-weight: 700; color: #0F2942; white-space: nowrap; }
         .op-chk { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-        .op-box { display: inline-block; width: 9px; height: 9px; border: 1px solid #475569; border-radius: 2px; background: #FFFFFF; }
-        .op-line { display: inline-block; border-bottom: 1px solid #94A3B8; height: 10px; }
+        .op-box { display: inline-flex; align-items: center; justify-content: center; width: 10px; height: 10px; border: 1px solid #475569; border-radius: 2px; background: #FFFFFF; font-size: 7.5pt; line-height: 1; font-weight: 800; color: #1D4ED8; }
+        .op-box-checked { border-color: #1D4ED8; background: #EFF6FF; }
+        .op-line { display: inline-block; border-bottom: 1px solid #94A3B8; min-height: 11px; padding: 0 3px; font-size: 7.1pt; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .op-grow { flex: 1; min-width: 60px; }
         .op-w1 { flex: 1.4; }
         .op-w2 { flex: 1.1; }

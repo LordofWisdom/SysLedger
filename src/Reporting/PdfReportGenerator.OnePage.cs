@@ -233,7 +233,7 @@ public sealed partial class PdfReportGenerator
         DrawOnePageCard(gfx, rightX, rightY, colW, loc.Get("nav.section.os"), sysRows, maxCardBottom);
 
         // 4. Technician Physical Condition & Sign-Off Block (Guaranteed on Page 1 for Win10/11 handovers)
-        DrawOnePageSignOffBox(gfx, margin, signBoxY, contentW, signBoxH, loc);
+        DrawOnePageSignOffBox(gfx, margin, signBoxY, contentW, signBoxH, report.Handover, report.GeneratedAt, loc);
 
         // 5. Crisp Single-Page Footer
         gfx.DrawLine(new XPen(BorderSoftColor, 0.7), margin, footY, pageW - margin, footY);
@@ -244,15 +244,27 @@ public sealed partial class PdfReportGenerator
         gfx.DrawString(pageLabel, fFoot, new XSolidBrush(MutedColor), new XRect(margin, footY + 3, contentW, 14), XStringFormats.CenterRight);
     }
 
-    private static void DrawOnePageSignOffBox(XGraphics gfx, double x, double y, double w, double h, ILocalizer loc)
+    private static void DrawOnePageSignOffBox(
+        XGraphics gfx,
+        double x,
+        double y,
+        double w,
+        double h,
+        CorporateHandoverMetadata? handover,
+        DateTimeOffset generatedAt,
+        ILocalizer loc)
     {
         bool isTr = loc.LanguageCode.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
         DrawRoundedRect(gfx, x, y, w, h, 6, new XSolidBrush(SurfaceAltColor), new XPen(BorderColor, 0.75));
 
         var fLbl = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Bold);
         var fTxt = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Regular);
+        var fVal = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Bold);
         var boxPen = new XPen(MutedColor, 0.8);
+        var checkedPen = new XPen(AccentColor, 1.1);
         var linePen = new XPen(BorderColor, 0.8);
+
+        string condCode = handover?.PhysicalCondition?.Trim() ?? string.Empty;
 
         // Row 1: Physical Condition checkboxes + Notes line
         double r1Y = y + 14;
@@ -260,11 +272,25 @@ public sealed partial class PdfReportGenerator
         gfx.DrawString(condLabel, fLbl, new XSolidBrush(NavyColor), x + 8, r1Y);
 
         double cx = x + (isTr ? 78 : 88);
-        string[] states = isTr ? ["İyi", "Hafif İz", "Hasarlı"] : ["Good", "Minor Wear", "Damaged"];
-        foreach (string st in states)
+        (string Code, string Label)[] states = isTr
+            ? [("Good", "İyi"), ("MinorWear", "Hafif İz"), ("Damaged", "Hasarlı")]
+            : [("Good", "Good"), ("MinorWear", "Minor Wear"), ("Damaged", "Damaged")];
+        foreach ((string code, string st) in states)
         {
-            gfx.DrawRectangle(boxPen, XBrushes.White, cx, r1Y - 7.5, 8, 8);
-            gfx.DrawString(st, fTxt, new XSolidBrush(TextColor), cx + 11, r1Y);
+            bool isChecked = condCode.Equals(code, StringComparison.OrdinalIgnoreCase);
+            if (isChecked)
+            {
+                gfx.DrawRectangle(checkedPen, new XSolidBrush(InfoBannerBg), cx, r1Y - 7.5, 8.5, 8.5);
+                var tickPen = new XPen(AccentColor, 1.25);
+                gfx.DrawLine(tickPen, cx + 1.6, r1Y - 3.2, cx + 3.5, r1Y - 1.1);
+                gfx.DrawLine(tickPen, cx + 3.5, r1Y - 1.1, cx + 7.0, r1Y - 5.9);
+            }
+            else
+            {
+                gfx.DrawRectangle(boxPen, XBrushes.White, cx, r1Y - 7.5, 8.5, 8.5);
+            }
+
+            gfx.DrawString(st, isChecked ? fVal : fTxt, new XSolidBrush(isChecked ? NavyColor : TextColor), cx + 11.5, r1Y);
             cx += gfx.MeasureString(st, fTxt).Width + 22;
         }
 
@@ -273,6 +299,12 @@ public sealed partial class PdfReportGenerator
         double noteLineX = cx + 4 + gfx.MeasureString(noteLbl, fLbl).Width + 5;
         if (noteLineX < x + w - 20)
         {
+            double noteAvailW = (x + w - 10) - noteLineX;
+            if (!string.IsNullOrWhiteSpace(handover?.Notes))
+            {
+                string noteText = WrapText(gfx, handover.Notes.Trim(), fTxt, noteAvailW - 2, maxLines: 1)[0];
+                gfx.DrawString(noteText, fTxt, new XSolidBrush(TextColor), noteLineX + 2, r1Y - 1);
+            }
             gfx.DrawLine(linePen, noteLineX, r1Y + 1, x + w - 10, r1Y + 1);
         }
 
@@ -292,6 +324,11 @@ public sealed partial class PdfReportGenerator
 
         gfx.DrawString(techLbl, fLbl, new XSolidBrush(NavyColor), x + 8, r2Y);
         double l1 = x + 8 + gfx.MeasureString(techLbl, fLbl).Width + 5;
+        if (!string.IsNullOrWhiteSpace(handover?.TechnicianName) && seg1End - l1 > 16)
+        {
+            string techText = WrapText(gfx, handover.TechnicianName.Trim(), fVal, seg1End - l1 - 2, maxLines: 1)[0];
+            gfx.DrawString(techText, fVal, new XSolidBrush(TextColor), l1 + 2, r2Y - 1);
+        }
         gfx.DrawLine(linePen, l1, r2Y + 1, seg1End, r2Y + 1);
 
         gfx.DrawString(sigLbl, fLbl, new XSolidBrush(NavyColor), seg2Start, r2Y);
@@ -300,6 +337,11 @@ public sealed partial class PdfReportGenerator
 
         gfx.DrawString(dateLbl, fLbl, new XSolidBrush(NavyColor), seg3Start, r2Y);
         double l3 = seg3Start + gfx.MeasureString(dateLbl, fLbl).Width + 5;
+        if ((!string.IsNullOrWhiteSpace(handover?.TechnicianName) || !string.IsNullOrWhiteSpace(condCode)) && (x + w - 10) - l3 > 32)
+        {
+            string dateStr = generatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            gfx.DrawString(dateStr, fTxt, new XSolidBrush(TextColor), l3 + 2, r2Y - 1);
+        }
         gfx.DrawLine(linePen, l3, r2Y + 1, x + w - 10, r2Y + 1);
     }
 
