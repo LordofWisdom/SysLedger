@@ -449,8 +449,10 @@ public sealed class HealthEvaluator
             int penalty = tel.KernelPowerOrBugCheckCount >= 3 ? 35 : 20;
             score -= penalty;
             factors.Add(loc.Format("factor.osCrash", tel.KernelPowerOrBugCheckCount.Value, penalty));
+            int crashTotal = tel.KernelPowerOrBugCheckCount.Value;
+            int bsod = Math.Min(crashTotal, tel.BsodEventCount ?? 0);
             findings.Add(BuildFinding("OS-03", "issue.os.crash", loc.Get("component.osEventLog"),
-                $"{tel.KernelPowerOrBugCheckCount}", "0",
+                loc.Format("issue.os.crash.breakdown", crashTotal, bsod, crashTotal - bsod), "0",
                 tel.KernelPowerOrBugCheckCount >= 3 ? FindingSeverity.High : FindingSeverity.Medium,
                 StandardsCatalog.NistCsf, loc));
         }
@@ -515,8 +517,11 @@ public sealed class HealthEvaluator
         {
             score -= 12;
             factors.Add(loc.Format("factor.serviceCrash", tel.ServiceCrashEventCount.Value));
+            string crashValue = tel.ServiceCrashTopServices.Count > 0
+                ? $"{tel.ServiceCrashEventCount} — {string.Join(", ", tel.ServiceCrashTopServices)}"
+                : $"{tel.ServiceCrashEventCount}";
             findings.Add(BuildFinding("OS-08", "issue.os.serviceCrash", loc.Get("component.services"),
-                $"{tel.ServiceCrashEventCount}", "< 3", FindingSeverity.Medium, StandardsCatalog.MsBaseline, loc));
+                crashValue, "< 3", FindingSeverity.Medium, StandardsCatalog.MsBaseline, loc));
         }
 
         // Stale Windows Updates (> 90 days since last verified update)
@@ -552,8 +557,11 @@ public sealed class HealthEvaluator
             {
                 score -= 15;
                 factors.Add(loc.Get("factor.secureBoot"));
-                findings.Add(BuildFinding("SEC-01", "issue.sec.secureBoot", loc.Get("component.secureBoot"),
-                    loc.Get("common.disabled"), loc.Get("common.enabled"), FindingSeverity.Medium, StandardsCatalog.MsBaseline, loc));
+                bool legacyBoot = core.Security.FirmwareType == "Legacy BIOS";
+                findings.Add(BuildFinding("SEC-01", legacyBoot ? "issue.sec.legacyBoot" : "issue.sec.secureBoot", loc.Get("component.secureBoot"),
+                    legacyBoot ? loc.Get("secureBoot.legacyBios") : loc.Get("common.disabled"),
+                    legacyBoot ? "UEFI + Secure Boot" : loc.Get("common.enabled"),
+                    FindingSeverity.Medium, StandardsCatalog.MsBaseline, loc));
             }
         }
 
@@ -584,8 +592,15 @@ public sealed class HealthEvaluator
             {
                 score -= 20;
                 factors.Add(loc.Get("factor.bitlocker"));
-                findings.Add(BuildFinding("SEC-03", "issue.sec.bitlocker", loc.Get("component.bitlocker"),
-                    core.Security.BitLockerText, loc.Get("common.enabled"), FindingSeverity.High, StandardsCatalog.Iso27001, loc));
+                HealthFinding bitLocker = BuildFinding("SEC-03", "issue.sec.bitlocker", loc.Get("component.bitlocker"),
+                    core.Security.BitLockerText, loc.Get("common.enabled"), FindingSeverity.High, StandardsCatalog.Iso27001, loc);
+                // Without a usable TPM, BitLocker on the OS drive needs a startup PIN/password or USB key (policy change).
+                if (core.Security.TpmPresent == false || core.Security.TpmReady == false)
+                {
+                    bitLocker.Recommendation = $"{bitLocker.Recommendation} {loc.Get("issue.sec.bitlocker.noTpm")}";
+                }
+
+                findings.Add(bitLocker);
             }
         }
 

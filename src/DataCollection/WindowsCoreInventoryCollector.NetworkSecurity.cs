@@ -370,8 +370,16 @@ public sealed partial class WindowsCoreInventoryCollector
         }
 
         // 2. Secure Boot (Registry — readable without admin)
+        sec.FirmwareType = Win32HardwareNative.GetBootFirmwareType();
         int? sbVal = ReadRegistryInt(RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled");
-        if (sbVal == 1)
+        if (sec.FirmwareType == "Legacy BIOS")
+        {
+            // Legacy (CSM/MBR) boot: Secure Boot cannot be turned on without converting to UEFI first.
+            sec.SecureBootEnabled = false;
+            sec.SecureBootText = loc.Get("secureBoot.legacyBios");
+            sec.SecureBootReliability = DataReliability.Verified;
+        }
+        else if (sbVal == 1)
         {
             sec.SecureBootEnabled = true;
             sec.SecureBootText = loc.Get("common.enabled");

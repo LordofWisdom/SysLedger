@@ -593,9 +593,16 @@
   "issue.os.uptime.adv": "Hızlı Başlatma (Fast Startup) nedeniyle tam yeniden başlatma yapılmamış olabilir; 'Yeniden Başlat' seçeneğini kullanın.",
 
   "issue.os.crash.title": "Beklenmeyen Kapanma / Mavi Ekran (BSOD) Kayıtları",
-  "issue.os.crash.cause": "Son 14 günde Kernel-Power (41) veya BugCheck (1001) olayları kaydedilmiş.",
-  "issue.os.crash.rec": "Sürücü ve BIOS güncellemelerini kontrol edin; güç adaptörü veya donanım kararlılığını gözden geçirin.",
-  "issue.os.crash.adv": "C:\\Windows\\Minidump dosyalarını WinDbg ile analiz edin.",
+  "issue.os.crash.cause": "Son 30 günde Kernel-Power (41), beklenmeyen kapanma (EventLog 6008) veya BugCheck (1001) olayları kaydedilmiş; 3 dakika içindeki tekrarlar tek olay sayılır.",
+  "issue.os.crash.rec": "BugCheck varsa sürücü ve BIOS/UEFI güncellemelerini kontrol edin; yalnızca beklenmeyen kapanma varsa güç kaynağını (PSU/adaptör/pil), aşırı ısınmayı ve elle kapatma alışkanlığını gözden geçirin.",
+  "issue.os.crash.adv": "Olay Görüntüleyicisi > Sistem'de 41/6008/1001 kayıtlarını ve C:\\Windows\\Minidump dosyalarını yerel WinDbg (!analyze -v) ile inceleyin.",
+  "issue.os.crash.breakdown": "{0} olay (BugCheck/BSOD: {1}, beklenmeyen kapanma: {2})",
+  "issue.sec.legacyBoot.title": "Legacy BIOS Önyükleme — Secure Boot Kullanılamıyor",
+  "issue.sec.legacyBoot.cause": "Sistem eski (Legacy/CSM) BIOS modunda açılıyor; Secure Boot yalnızca UEFI modunda çalışır ve Windows 11 için UEFI gereklidir.",
+  "issue.sec.legacyBoot.rec": "Diski MBR2GPT ile GPT'ye dönüştürüp (önce mbr2gpt /validate /allowFullOS) firmware'i UEFI moduna alın, ardından Secure Boot'u etkinleştirin.",
+  "issue.sec.legacyBoot.adv": "msinfo32'de 'BIOS Modu: Eski' değerini doğrulayın; dönüştürmeden önce yedek alın ve BitLocker'ı askıya alın.",
+  "issue.sec.bitlocker.noTpm": "Not: Bu cihazda kullanılabilir TPM tespit edilmedi; sistem diskinde BitLocker için önce TPM'i firmware'den etkinleştirin veya grup ilkesiyle başlangıç PIN/parolası kullanın.",
+  "secureBoot.legacyBios": "Desteklenmiyor (Legacy BIOS önyükleme)",
 
   "issue.os.whea.title": "Donanım Hata Kayıtları (WHEA)",
   "issue.os.whea.cause": "İşlemci, bellek veya PCIe veri yolunda düzeltilen/düzeltilemeyen donanım hataları kaydedilmiş.",
@@ -614,8 +621,8 @@
 
   "issue.sec.secureBoot.title": "Secure Boot Devre Dışı",
   "issue.sec.secureBoot.cause": "UEFI Güvenli Önyükleme kapalı; önyükleme düzeyinde yetkisiz kod riskine karşı koruma zayıf.",
-  "issue.sec.secureBoot.rec": "Disk bölümleme yapısı GPT ise UEFI/BIOS üzerinden Secure Boot'un etkinleştirilmesini planlayın.",
-  "issue.sec.secureBoot.adv": "msinfo32 çıktısında BIOS Modu (UEFI) ve Secure Boot durumunu teyit edin.",
+  "issue.sec.secureBoot.rec": "UEFI kurulum ekranından Secure Boot'u etkinleştirin (öncesinde BitLocker korumasını askıya alın: manage-bde -protectors -disable C:).",
+  "issue.sec.secureBoot.adv": "msinfo32'de 'BIOS Modu: UEFI' ve 'Güvenli Önyükleme Durumu' alanlarını veya PowerShell'de Confirm-SecureBootUEFI çıktısını doğrulayın.",
 
   "issue.sec.tpm.title": "TPM Modülü Algılanmadı veya Hazır Değil",
   "issue.sec.tpm.cause": "TPM 2.0 kapalı, desteklenmiyor veya erişim yetkisi yetersiz.",
@@ -711,7 +718,7 @@
   "component.crashDumps": "BSOD / Çökme Dökümleri",
   "component.windowsUpdate": "Windows Update",
   "factor.crashDumps": "Çökme döküm dosyası (30 gün): {0} (-{1})",
-  "factor.serviceCrash": "Tekrarlanan Windows servis çökmesi (30 gün): {0} (-12)",
+  "factor.serviceCrash": "Beklenmeyen Windows servis sonlanması (30 gün): {0} (-12)",
   "factor.staleUpdate": "Doğrulanan son Windows güncellemesi {0} gün önce (-12)",
 
   "issue.os.crashDumps.title": "Son 30 Günde BSOD / Minidump Dosyası Tespit Edildi",
@@ -719,10 +726,10 @@
   "issue.os.crashDumps.rec": "Sürücü güncellemelerini, BIOS/UEFI sürümünü ve bellek kararlılığını kontrol edin.",
   "issue.os.crashDumps.adv": "Hatalı sürücüyü görmek için döküm dosyasını yerel WinDbg ile (!analyze -v) inceleyin; dökümleri dışarıya göndermeyin.",
 
-  "issue.os.serviceCrash.title": "Tekrarlanan Windows Servis Çökmeleri (30 Gün)",
-  "issue.os.serviceCrash.cause": "Service Control Manager son 30 gün içinde birden fazla beklenmedik servis sonlanması kaydetti.",
-  "issue.os.serviceCrash.rec": "30 günlük olay tablosundan çöken servisi belirleyip ilgili bileşeni onarın veya güncelleyin.",
-  "issue.os.serviceCrash.adv": "Olay Görüntüleyicisi > Sistem altında 7031, 7034 ve 7023 olay kimliklerini inceleyin.",
+  "issue.os.serviceCrash.title": "Beklenmeyen Windows Servis Sonlanmaları (30 Gün)",
+  "issue.os.serviceCrash.cause": "Service Control Manager son 30 günde 3 veya daha fazla beklenmeyen servis sonlanması (7031/7034) kaydetti. Değer en sık sonlanan servisleri gösterir.",
+  "issue.os.serviceCrash.rec": "Listelenen servis(ler)in ait olduğu uygulamayı güncelleyin veya onarın; tek bir servis tekrar ediyorsa o bileşenin günlüklerine odaklanın.",
+  "issue.os.serviceCrash.adv": "Olay Görüntüleyicisi > Sistem günlüğünü Service Control Manager kaynağı ve 7031, 7034 olay kimlikleriyle filtreleyin.",
 
   "issue.os.staleUpdate.title": "Windows Güvenlik Güncellemeleri Gecikmiş Görünüyor",
   "issue.os.staleUpdate.cause": "Son 90 gün içinde doğrulanmış bir Windows güncelleme kurulumu tespit edilmedi.",
@@ -851,5 +858,17 @@
   "serial.verificationLabel": "Seri Numarası Doğrulaması",
   "serial.sourcesChecked": "kaynak kontrol edildi",
   "software.filterAllArch": "Tüm Mimariler",
-  "software.filterAllCategories": "Tüm Kategoriler"
+  "software.filterAllCategories": "Tüm Kategoriler",
+  "software.filter.search": "Arama",
+  "software.filter.showing": "{0} / {1} uygulama gösteriliyor",
+  "software.filter.morePublishers": "Tüm yayıncılar (+{0})",
+  "software.filter.fewerPublishers": "Daha az göster",
+  "software.filter.noPublisher": "Yayıncı belirtilmemiş",
+  "software.filter.missing": "eksik",
+  "software.filter.versionYes": "Sürüm bilgisi var",
+  "software.filter.versionNo": "Sürüm bilgisi eksik",
+  "software.filter.clear": "Filtreleri temizle",
+  "software.filter.hint": "Filtrelemek için kartlara, kategori/yayıncı etiketlerine veya tablodaki kategori, yayıncı ve mimari değerlerine tıklayın.",
+  "software.filter.noResults": "Seçili filtrelere uyan uygulama yok.",
+  "software.summary.scopeSplit": "{0} sistem / {1} kullanıcı"
 }

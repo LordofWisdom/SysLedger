@@ -655,6 +655,7 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
             int diskErr = 0;
             int whea = 0;
             int serviceCrash = 0;
+            var serviceCrashByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             int displayReset = 0;
             var recentEvents = new List<SystemEventRecord>();
 
@@ -696,10 +697,14 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                     whea++;
                     category = loc.Get("diag.cat.hardware");
                 }
-                // Windows Service Crashes (Service Control Manager 7031/7034/7023)
-                else if (id is 7031 or 7034 or 7023 && source.Equals("Service Control Manager", StringComparison.OrdinalIgnoreCase))
+                // Unexpected Windows service terminations only (Service Control Manager 7031 = terminated unexpectedly,
+                // 7034 = terminated unexpectedly N times). 7023 ("terminated with an error") is excluded: healthy services
+                // that stop with a non-zero exit code log it routinely, which inflated the crash count.
+                else if (id is 7031 or 7034 && source.Equals("Service Control Manager", StringComparison.OrdinalIgnoreCase))
                 {
                     serviceCrash++;
+                    string svc = ReadServiceNameFromEvent(rec);
+                    if (svc.Length > 0) serviceCrashByName[svc] = serviceCrashByName.GetValueOrDefault(svc) + 1;
                     category = loc.Get("diag.cat.serviceCrash");
                 }
                 // Display driver reset / TDR / GPU error
@@ -779,6 +784,12 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
             data.DiskErrorEventCount = diskErr;
             data.WheaErrorEventCount = whea;
             data.ServiceCrashEventCount = serviceCrash;
+            data.ServiceCrashTopServices = serviceCrashByName
+                .OrderByDescending(kv => kv.Value)
+                .ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                .Take(3)
+                .Select(kv => $"{kv.Key} (x{kv.Value})")
+                .ToList();
             data.DisplayDriverResetCount = displayReset;
             data.RecentImportantEvents = recentEvents;
         }
@@ -810,6 +821,20 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         catch (Exception ex)
         {
             warnings.Add(new CollectionWarning { Category = "OS", FieldName = "EventLog:Application", Reason = ex.Message });
+        }
+    }
+
+    private static string ReadServiceNameFromEvent(EventRecord rec)
+    {
+        try
+        {
+            string name = rec.Properties.Count > 0 ? rec.Properties[0]?.Value?.ToString() ?? string.Empty : string.Empty;
+            name = name.Trim();
+            return name.Length > 80 ? name[..80] : name;
+        }
+        catch (EventLogException)
+        {
+            return string.Empty;
         }
     }
 

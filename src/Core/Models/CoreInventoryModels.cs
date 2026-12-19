@@ -217,6 +217,8 @@ public sealed class SecuritySummary
     public string SecureBootText { get; set; } = string.Empty;
     public bool? SecureBootEnabled { get; set; }
     public DataReliability SecureBootReliability { get; set; } = DataReliability.Unavailable;
+    /// <summary>Boot firmware: "UEFI", "Legacy BIOS", or empty when it could not be determined.</summary>
+    public string FirmwareType { get; set; } = string.Empty;
     public string TpmText { get; set; } = string.Empty;
     public bool? TpmPresent { get; set; }
     public bool? TpmReady { get; set; }

@@ -593,9 +593,16 @@
   "issue.os.uptime.adv": "Fast Startup may skip full kernel reinitialization; use 'Restart' rather than 'Shut down'.",
 
   "issue.os.crash.title": "Unexpected Shutdown / BSOD Events Detected",
-  "issue.os.crash.cause": "Kernel-Power (41) or BugCheck (1001) events were recorded in the last 14 days.",
-  "issue.os.crash.rec": "Verify driver and BIOS updates and inspect power delivery or hardware stability.",
-  "issue.os.crash.adv": "Analyze files in C:\\Windows\\Minidump using WinDbg.",
+  "issue.os.crash.cause": "Kernel-Power (41), unexpected shutdown (EventLog 6008) or BugCheck (1001) events were recorded in the last 30 days; repeats within 3 minutes count as one event.",
+  "issue.os.crash.rec": "If BugChecks are present, check driver and BIOS/UEFI updates; if only unexpected shutdowns occur, review the power supply (PSU/adapter/battery), overheating and forced power-off habits.",
+  "issue.os.crash.adv": "Inspect 41/6008/1001 entries in Event Viewer > System and analyze C:\\Windows\\Minidump files locally with WinDbg (!analyze -v).",
+  "issue.os.crash.breakdown": "{0} event(s) (BugCheck/BSOD: {1}, unexpected shutdown: {2})",
+  "issue.sec.legacyBoot.title": "Legacy BIOS Boot — Secure Boot Not Available",
+  "issue.sec.legacyBoot.cause": "The system boots in legacy (CSM) BIOS mode; Secure Boot only works in UEFI mode and Windows 11 requires UEFI.",
+  "issue.sec.legacyBoot.rec": "Convert the disk to GPT with MBR2GPT (run mbr2gpt /validate /allowFullOS first), switch the firmware to UEFI mode, then enable Secure Boot.",
+  "issue.sec.legacyBoot.adv": "Confirm 'BIOS Mode: Legacy' in msinfo32; take a backup and suspend BitLocker before converting.",
+  "issue.sec.bitlocker.noTpm": "Note: no usable TPM was detected on this device; enable the TPM in firmware first, or allow a startup PIN/password via Group Policy for the OS drive.",
+  "secureBoot.legacyBios": "Not available (Legacy BIOS boot)",
 
   "issue.os.whea.title": "Hardware Error Events (WHEA)",
   "issue.os.whea.cause": "Corrected or uncorrected CPU, memory, or PCIe bus hardware errors were logged.",
@@ -614,8 +621,8 @@
 
   "issue.sec.secureBoot.title": "Secure Boot Disabled",
   "issue.sec.secureBoot.cause": "UEFI Secure Boot is disabled, reducing protection against boot-level tampering.",
-  "issue.sec.secureBoot.rec": "If the OS disk uses GPT partitioning, plan enabling Secure Boot in UEFI/BIOS.",
-  "issue.sec.secureBoot.adv": "Verify BIOS Mode (UEFI) and Secure Boot State in msinfo32.",
+  "issue.sec.secureBoot.rec": "Enable Secure Boot in the UEFI setup (suspend BitLocker first: manage-bde -protectors -disable C:).",
+  "issue.sec.secureBoot.adv": "Verify 'BIOS Mode: UEFI' and 'Secure Boot State' in msinfo32, or run Confirm-SecureBootUEFI in PowerShell.",
 
   "issue.sec.tpm.title": "TPM Module Not Detected or Not Ready",
   "issue.sec.tpm.cause": "TPM 2.0 is disabled, unsupported, or inaccessible due to insufficient privileges.",
@@ -711,7 +718,7 @@
   "component.crashDumps": "BSOD / Crash Dumps",
   "component.windowsUpdate": "Windows Update",
   "factor.crashDumps": "Crash dump files (30d): {0} (-{1})",
-  "factor.serviceCrash": "Repeated Windows service crashes (30d): {0} (-12)",
+  "factor.serviceCrash": "Unexpected Windows service terminations (30d): {0} (-12)",
   "factor.staleUpdate": "Last verified Windows Update is {0} days old (-12)",
 
   "issue.os.crashDumps.title": "Recent BSOD / Minidump Files Detected",
@@ -719,10 +726,10 @@
   "issue.os.crashDumps.rec": "Inspect driver updates, firmware stability, and memory diagnostics.",
   "issue.os.crashDumps.adv": "Open the dump file locally in WinDbg (!analyze -v) to identify the faulting driver; never upload dumps externally.",
 
-  "issue.os.serviceCrash.title": "Repeated Windows Service Crashes (30 Days)",
-  "issue.os.serviceCrash.cause": "Service Control Manager logged repeated unexpected service terminations within the last 30 days.",
-  "issue.os.serviceCrash.rec": "Review the 30-day diagnostic events table to identify the crashing service and reinstall or patch its component.",
-  "issue.os.serviceCrash.adv": "Inspect Event IDs 7031, 7034, and 7023 in Event Viewer > System.",
+  "issue.os.serviceCrash.title": "Unexpected Windows Service Terminations (30 Days)",
+  "issue.os.serviceCrash.cause": "Service Control Manager logged 3 or more unexpected service terminations (7031/7034) in the last 30 days. The value lists the most frequent services.",
+  "issue.os.serviceCrash.rec": "Update or repair the application that owns the listed service(s); if a single service repeats, focus on that component's logs.",
+  "issue.os.serviceCrash.adv": "Filter Event Viewer > System by source Service Control Manager and Event IDs 7031 and 7034.",
 
   "issue.os.staleUpdate.title": "Windows Security Patching Appears Outdated",
   "issue.os.staleUpdate.cause": "No verified Windows Update installation was recorded within the last 90 days.",
@@ -851,5 +858,17 @@
   "serial.verificationLabel": "Serial Number Verification",
   "serial.sourcesChecked": "sources checked",
   "software.filterAllArch": "All Architectures",
-  "software.filterAllCategories": "All Categories"
+  "software.filterAllCategories": "All Categories",
+  "software.filter.search": "Search",
+  "software.filter.showing": "Showing {0} of {1} applications",
+  "software.filter.morePublishers": "All publishers (+{0})",
+  "software.filter.fewerPublishers": "Show fewer",
+  "software.filter.noPublisher": "No publisher",
+  "software.filter.missing": "missing",
+  "software.filter.versionYes": "Version known",
+  "software.filter.versionNo": "Version missing",
+  "software.filter.clear": "Clear filters",
+  "software.filter.hint": "Click the cards, category/publisher chips, or the category, publisher and architecture values in the table to filter.",
+  "software.filter.noResults": "No applications match the selected filters.",
+  "software.summary.scopeSplit": "{0} system / {1} user"
 }

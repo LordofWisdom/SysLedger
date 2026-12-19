@@ -58,6 +58,34 @@ public static class Win32HardwareNative
         public uint Pid = pid;
     }
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFirmwareType(out int firmwareType);
+
+    /// <summary>
+    /// Boot firmware of the running Windows instance via kernel32 GetFirmwareType (Windows 8+, no admin rights):
+    /// "UEFI", "Legacy BIOS", or empty when unknown. Distinguishes "Secure Boot off" from "Secure Boot impossible (legacy boot)".
+    /// </summary>
+    public static string GetBootFirmwareType()
+    {
+        try
+        {
+            if (GetFirmwareType(out int type))
+            {
+                return type switch
+                {
+                    1 => "Legacy BIOS",
+                    2 => "UEFI",
+                    _ => string.Empty
+                };
+            }
+        }
+        catch (EntryPointNotFoundException) { }
+        catch (DllNotFoundException) { }
+
+        return string.Empty;
+    }
+
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     private static extern uint CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
 

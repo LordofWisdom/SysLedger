@@ -58,6 +58,8 @@ public sealed class HealthTelemetryData
     public int? DiskErrorEventCount { get; set; }
     public int? WheaErrorEventCount { get; set; }
     public int? ServiceCrashEventCount { get; set; }
+    /// <summary>Services with unexpected terminations (7031/7034), most frequent first, e.g. "Example Service (x3)".</summary>
+    public List<string> ServiceCrashTopServices { get; set; } = [];
     public int? DisplayDriverResetCount { get; set; }
     public int? ApplicationCrashCount { get; set; }
     public List<SystemEventRecord> RecentImportantEvents { get; set; } = [];
