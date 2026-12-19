@@ -8,6 +8,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+# Least privilege: the job only checks out code and uploads build artifacts.
+permissions:
+  contents: read
+
 jobs:
   build-test-publish:
     runs-on: windows-latest
