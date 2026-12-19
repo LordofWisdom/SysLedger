@@ -30,6 +30,9 @@
 - **Fixes from the v0.9.4 completion pass:**
   - 9 localization keys that showed up as raw names in CSV/DOCX/HTML; checkbox and toggle selection that ignored keyboard/accessibility input; the Physical Condition list showing raw text; the CA1859 build warning.
   - **SysBrief name collision:** the installer now removes an old SysBrief (v0.9.0 – v0.9.2) installation and its shortcut/Start menu entries, so Apps & Features shows only SysLedger. Settings and archived reports are kept.
+  - **Windows 10 network inventory (field finding):** NDIS LightWeight Filter / WFP / QoS pseudo-interfaces are no longer reported as extra physical or VPN adapters; the Windows license query is several times faster.
+  - **Findings that state exactly what was measured:** service terminations count only Event 7031/7034 and name the services (7023 inflated the count); the crash finding uses the correct 30-day wording and separates BugCheck from unexpected shutdowns; Secure Boot distinguishes Legacy BIOS from UEFI; the BitLocker recommendation notes when no usable TPM is present.
+- **Interactive Installed-Software View (HTML):** Summary cards, category and publisher chips, and the category/publisher/architecture values in the table are clickable filters that combine with search and scope buttons, with removable filter tags and a live result count. Older reports with `x64`/`x86` spellings are normalized. PDF/DOCX list the top publishers.
 - **International Product Identity & AI Discoverability:**
   - Added root `llms.txt` and `docs/TESTING_ENTERPRISE_SCENARIOS.md` for Windows 10/11, Entra ID, Active Directory Domain, Hybrid Join, and Workgroup field validation.
 
