@@ -13,7 +13,7 @@ public partial class MainWindow : Window, IDisposable
     private static readonly Geometry MoonIcon = Geometry.Parse("M12,3a9,9 0 1,0 9,9a7,7 0 0,1 -9,-9Z");
     private static readonly Geometry SunIcon = Geometry.Parse("M12,7a5,5 0 1,0 5,5A5,5 0 0,0 12,7ZM12,1V4M12,20V23M4.22,4.22L6.34,6.34M17.66,17.66L19.78,19.78M1,12H4M20,12H23M4.22,19.78L6.34,17.66M17.66,6.34L19.78,4.22");
 
-    private const string CurrentAppVersion = "0.9.4";
+    private static readonly string CurrentAppVersion = ITDeviceReporting.Core.AppInfo.Version;
 
     private readonly ILocalizer _loc;
     private readonly UserPreferences _prefs;

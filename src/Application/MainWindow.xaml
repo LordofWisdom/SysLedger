@@ -44,7 +44,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="TxtAppTitle" Text="SysLedger" Foreground="{DynamicResource HeaderTitleBrush}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
                                 <Border Background="{DynamicResource HeaderButtonBgBrush}" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtVersion" Text="v0.9.4" Foreground="#38BDF8" FontSize="10.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="TxtVersion" Text="" Foreground="#38BDF8" FontSize="10.5" FontWeight="SemiBold"/>
                                 </Border>
                                 <Border x:Name="BadgeDevStatus" Background="{DynamicResource DevBadgeBgBrush}" CornerRadius="10" Padding="7,2" Margin="6,0,0,0" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtDevBadge" Text="Active Development" Foreground="{DynamicResource DevBadgeFgBrush}" FontSize="10" FontWeight="SemiBold"/>
