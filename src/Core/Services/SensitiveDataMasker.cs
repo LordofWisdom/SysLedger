@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using ITDeviceReporting.Core.Models;
 
@@ -5,16 +7,32 @@ namespace ITDeviceReporting.Core.Services;
 
 /// <summary>
 /// Redacts personally identifiable and asset-identifying fields (serial numbers, UUID, MAC, IPv4/IPv6,
-/// USB/PnP instance IDs, RAM serials, usernames, user profile paths) when generating shareable masked reports
+/// USB/PnP instance IDs, RAM serials, usernames, user profile paths) and organization identifiers (computer name,
+/// domain / workgroup name, Microsoft Entra tenant name, account prefixes) when generating shareable masked reports
 /// (--mask / Settings toggle), while preserving technical diagnostics.
+/// The computer name is replaced with a keyed, deterministic alias (HOST-xxxxxx) so masked reports from the same
+/// installation stay comparable, yet the alias cannot be reversed without the local key.
 /// </summary>
 public static partial class SensitiveDataMasker
 {
-    public static void Apply(FullDeviceReport report)
+    public const string MaskedToken = "***";
+    public const string HostAliasPrefix = "HOST-";
+    private const string DefaultWorkgroupName = "WORKGROUP";
+
+    /// <summary>Minimum length for an identifier to be replaced inside free text (avoids over-masking short tokens).</summary>
+    private const int MinFreeTextIdentifierLength = 3;
+
+    public static void Apply(FullDeviceReport report) => Apply(report, aliasKey: null);
+
+    /// <param name="report">Report to redact in place.</param>
+    /// <param name="aliasKey">Per-installation secret for the computer-name alias. When null, a random key is used
+    /// for this call only, so aliases are still non-reversible but not stable across runs.</param>
+    public static void Apply(FullDeviceReport report, byte[]? aliasKey)
     {
         report.IsMasked = true;
 
         CoreInventoryData c = report.Core;
+        byte[] key = aliasKey is { Length: > 0 } ? aliasKey : RandomNumberGenerator.GetBytes(32);
 
         // Capture raw sensitive strings BEFORE redacting so free-text fields (StandardFields, Warnings, Health)
         // can also replace exact literal matches cleanly.
@@ -28,15 +46,30 @@ public static partial class SensitiveDataMasker
         string maskedSerial = MaskIdentifierIfReal(rawSerial);
         string maskedUuid = MaskUuid(rawUuid);
 
+        // Organization identifiers: computer name(s), domain / workgroup, Entra tenant, account prefixes.
+        IReadOnlyList<KeyValuePair<string, string>> identityTokens = BuildIdentityTokens(report, key);
+
         report.TargetUser = maskedTargetUser;
         c.ActiveUser = maskedActiveUser;
         c.SerialNumber = maskedSerial;
         c.SystemUuid = maskedUuid;
 
+        report.ComputerName = ReplaceIdentityTokens(report.ComputerName, identityTokens);
+        c.ComputerName = ReplaceIdentityTokens(c.ComputerName, identityTokens);
+        if (!string.IsNullOrWhiteSpace(c.Security.WorkplaceTenantName))
+        {
+            c.Security.WorkplaceTenantName = MaskedToken;
+        }
+
+        c.Security.JoinStatusText = ReplaceIdentityTokens(c.Security.JoinStatusText, identityTokens);
+
+        string Free(string? value) =>
+            ReplaceIdentityTokens(MaskFreeText(value, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial), identityTokens);
+
         if (c.SerialVerification is not null)
         {
             c.SerialVerification.ResolvedSerial = MaskIdentifierIfReal(c.SerialVerification.ResolvedSerial);
-            c.SerialVerification.ConflictSummary = MaskFreeText(c.SerialVerification.ConflictSummary, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
+            c.SerialVerification.ConflictSummary = Free(c.SerialVerification.ConflictSummary);
             foreach (SerialSourceReading src in c.SerialVerification.Sources)
             {
                 if (!src.IsPlaceholder)
@@ -77,7 +110,7 @@ public static partial class SensitiveDataMasker
             sw.InstallLocation = MaskUserProfilePaths(sw.InstallLocation);
         }
 
-        c.NetworkSummary = MaskFreeText(c.NetworkSummary, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
+        c.NetworkSummary = Free(c.NetworkSummary);
 
         for (int i = 0; i < c.StandardFields.Count; i++)
         {
@@ -107,7 +140,7 @@ public static partial class SensitiveDataMasker
                 }
                 else
                 {
-                    val = MaskFreeText(val, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
+                    val = Free(val);
                 }
             }
 
@@ -139,7 +172,7 @@ public static partial class SensitiveDataMasker
             report.Telemetry.TestedDnsServer = MaskIpList(report.Telemetry.TestedDnsServer);
             foreach (SystemEventRecord ev in report.Telemetry.RecentImportantEvents)
             {
-                ev.MessageSummary = MaskFreeText(ev.MessageSummary, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
+                ev.MessageSummary = Free(ev.MessageSummary);
             }
         }
 
@@ -148,10 +181,10 @@ public static partial class SensitiveDataMasker
             report.Handover.AssignedTo = MaskUser(report.Handover.AssignedTo);
             report.Handover.TechnicianName = MaskUser(report.Handover.TechnicianName);
             report.Handover.AssetTag = MaskIdentifierIfReal(report.Handover.AssetTag);
-            report.Handover.Notes = MaskFreeText(report.Handover.Notes, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
+            report.Handover.Notes = Free(report.Handover.Notes);
         }
 
-        MaskPostEvaluation(report, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial);
+        MaskPostEvaluation(report, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial, identityTokens);
     }
 
     /// <summary>
@@ -163,25 +196,126 @@ public static partial class SensitiveDataMasker
         string? rawUser = null,
         string? maskedUser = null,
         string? rawSerial = null,
-        string? maskedSerial = null)
+        string? maskedSerial = null,
+        IReadOnlyList<KeyValuePair<string, string>>? identityTokens = null)
     {
+        string Free(string? value) =>
+            ReplaceIdentityTokens(MaskFreeText(value, rawUser, maskedUser, rawSerial, maskedSerial), identityTokens);
+
         if (report.Health is not null)
         {
             foreach (HealthFinding f in report.Health.Findings)
             {
-                f.CurrentValue = MaskFreeText(f.CurrentValue, rawUser, maskedUser, rawSerial, maskedSerial);
+                f.CurrentValue = Free(f.CurrentValue);
             }
 
             for (int i = 0; i < report.Health.ImpactFactors.Count; i++)
             {
-                report.Health.ImpactFactors[i] = MaskFreeText(report.Health.ImpactFactors[i], rawUser, maskedUser, rawSerial, maskedSerial);
+                report.Health.ImpactFactors[i] = Free(report.Health.ImpactFactors[i]);
             }
         }
 
         foreach (CollectionWarning w in report.Warnings)
         {
-            w.Reason = MaskFreeText(w.Reason, rawUser, maskedUser, rawSerial, maskedSerial);
+            w.Reason = Free(w.Reason);
         }
+    }
+
+    /// <summary>
+    /// Builds a deterministic, non-reversible alias for a computer name: HOST- + first 6 hex chars of
+    /// HMAC-SHA256(key, upper-cased name). The same name and key always give the same alias.
+    /// </summary>
+    public static string BuildHostAlias(string? computerName, byte[] key)
+    {
+        if (string.IsNullOrWhiteSpace(computerName)) return computerName ?? string.Empty;
+        ArgumentNullException.ThrowIfNull(key);
+
+        byte[] mac = HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(computerName.Trim().ToUpperInvariant()));
+        return HostAliasPrefix + Convert.ToHexString(mac, 0, 3);
+    }
+
+    /// <summary>
+    /// Extracts the domain or workgroup name from a join status text such as
+    /// "Domain (corp.example.local)", "Hybrid Joined (corp.example.local + Entra ID)" or "Workgroup (WORKGROUP)".
+    /// </summary>
+    public static string ExtractJoinDomainName(string? joinStatusText)
+    {
+        if (string.IsNullOrWhiteSpace(joinStatusText)) return string.Empty;
+        Match m = JoinDomainRegex().Match(joinStatusText);
+        if (!m.Success) return string.Empty;
+
+        string inner = m.Groups[1].Value;
+        int plus = inner.IndexOf(" + ", StringComparison.Ordinal);
+        return (plus >= 0 ? inner[..plus] : inner).Trim();
+    }
+
+    private static List<KeyValuePair<string, string>> BuildIdentityTokens(FullDeviceReport report, byte[] key)
+    {
+        var tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        void Add(string? raw, string replacement)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return;
+            string trimmed = raw.Trim();
+            bool alreadyMasked = trimmed == MaskedToken ||
+                (trimmed.StartsWith(HostAliasPrefix, StringComparison.Ordinal) && trimmed.Length == HostAliasPrefix.Length + 6);
+            if (alreadyMasked) return;
+            tokens.TryAdd(trimmed, replacement);
+        }
+
+        string reportHost = report.ComputerName ?? string.Empty;
+        string coreHost = report.Core.ComputerName ?? string.Empty;
+        Add(reportHost, BuildHostAlias(reportHost, key));
+        Add(coreHost, BuildHostAlias(coreHost, key));
+
+        SecuritySummary sec = report.Core.Security;
+        string joinName = ExtractJoinDomainName(sec.JoinStatusText);
+        // The Windows default workgroup name identifies nobody and is useful for diagnostics.
+        if (!joinName.Equals(DefaultWorkgroupName, StringComparison.OrdinalIgnoreCase))
+        {
+            Add(joinName, MaskedToken);
+        }
+
+        Add(sec.WorkplaceTenantName, MaskedToken);
+
+        foreach (string? account in new[] { report.TargetUser, report.Core.ActiveUser })
+        {
+            if (string.IsNullOrWhiteSpace(account)) continue;
+            int slash = account.IndexOf('\\');
+            if (slash <= 0) continue;
+            string prefix = account[..slash].Trim();
+            // A local account prefix is the computer name: keep the alias so the text stays consistent.
+            Add(prefix, tokens.TryGetValue(prefix, out string? existing) ? existing : MaskedToken);
+        }
+
+        // Longest first, so "corp.example.local" is replaced before a shorter "CORP" prefix.
+        return tokens.OrderByDescending(t => t.Key.Length).ToList();
+    }
+
+    /// <summary>
+    /// Replaces whole-token, case-insensitive occurrences of organization identifiers in free text.
+    /// Identifiers shorter than 3 characters are only replaced when they are the entire value.
+    /// </summary>
+    private static string ReplaceIdentityTokens(string? value, IReadOnlyList<KeyValuePair<string, string>>? tokens)
+    {
+        if (string.IsNullOrEmpty(value) || tokens is null || tokens.Count == 0) return value ?? string.Empty;
+
+        string result = value;
+        foreach (KeyValuePair<string, string> token in tokens)
+        {
+            if (string.Equals(result.Trim(), token.Key, StringComparison.OrdinalIgnoreCase))
+            {
+                return token.Value;
+            }
+
+            if (token.Key.Length < MinFreeTextIdentifierLength) continue;
+
+            string pattern = $"(?<![A-Za-z0-9]){Regex.Escape(token.Key)}(?![A-Za-z0-9])";
+            result = Regex.Replace(result, pattern, token.Value.Replace("$", "$", StringComparison.Ordinal),
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
+        }
+
+        return result;
     }
 
     public static string MaskIdentifierIfReal(string? value)
@@ -212,8 +346,9 @@ public static partial class SensitiveDataMasker
     public static string MaskUser(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return value ?? string.Empty;
-        int slash = value.IndexOf('\\');
-        return slash >= 0 ? $"{value[..slash]}\\***" : "***";
+        // The account prefix is a domain (NetBIOS) name or, for local accounts, the computer name itself,
+        // so it is redacted together with the account name.
+        return value.Contains('\\') ? @"***\***" : MaskedToken;
     }
 
     public static string MaskMac(string? value)
@@ -325,6 +460,9 @@ public static partial class SensitiveDataMasker
 
     [GeneratedRegex(@"\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b")]
     private static partial Regex UuidRegex();
+
+    [GeneratedRegex(@"\(([^()]+)\)")]
+    private static partial Regex JoinDomainRegex();
 
     [GeneratedRegex(@"([A-Za-z]:\\Users)\\[^\\/:*?""<>|\r\n]+", RegexOptions.IgnoreCase)]
     private static partial Regex UserProfilePathRegex();

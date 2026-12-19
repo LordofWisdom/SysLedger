@@ -172,7 +172,7 @@ public sealed class ReportOrchestrator
         // Apply sensitive data masking BEFORE health evaluation so finding/factor strings never capture raw IPs or identifiers
         if (options.MaskSensitiveData)
         {
-            SensitiveDataMasker.Apply(report);
+            SensitiveDataMasker.Apply(report, options.MaskAliasKey ?? MaskAliasKeyStore.GetOrCreate());
         }
 
         if (isAdvanced && report.Telemetry is not null)

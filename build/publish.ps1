@@ -21,7 +21,8 @@ param(
     [switch]$SkipTests,
     [switch]$SkipVulnerabilityCheck,
     [switch]$SkipInstaller,
-    [string]$ReleaseVersion = '0.9.4'
+    # Optional. When omitted, the version is read from Directory.Build.props (the single version source).
+    [string]$ReleaseVersion
 )
 
 Set-StrictMode -Version Latest
@@ -47,6 +48,20 @@ $publishTempRoot = $null
 Push-Location $repoRoot
 
 try {
+    $propsPath = Join-Path $repoRoot 'Directory.Build.props'
+    [xml]$props = Get-Content -LiteralPath $propsPath -Raw
+    $versionNode = $props.SelectSingleNode('/Project/PropertyGroup/Version')
+    $declaredVersion = if ($versionNode) { $versionNode.InnerText } else { $null }
+    if ([string]::IsNullOrWhiteSpace($declaredVersion)) { throw "No <Version> found in $propsPath" }
+    $declaredVersion = $declaredVersion.Trim()
+    if ([string]::IsNullOrWhiteSpace($ReleaseVersion)) {
+        $ReleaseVersion = $declaredVersion
+    }
+    elseif ($ReleaseVersion -ne $declaredVersion) {
+        throw "-ReleaseVersion '$ReleaseVersion' does not match Directory.Build.props <Version> '$declaredVersion'. Change the version only in Directory.Build.props."
+    }
+    Write-Host "==> Release version: $ReleaseVersion (from Directory.Build.props)" -ForegroundColor Cyan
+
     Write-Host '==> [1/6] Restoring and building solution (Release, -warnaserror)...' -ForegroundColor Cyan
     dotnet build SysLedger.sln -c Release -warnaserror -m:1 -nr:false -p:UseSharedCompilation=false
     if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }

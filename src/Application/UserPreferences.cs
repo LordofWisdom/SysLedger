@@ -19,7 +19,9 @@ public sealed class UserPreferences
     public bool IncludeDocx { get; set; }
     public bool IncludeInstalledSoftware { get; set; } = true;
     public bool MaskSensitiveData { get; set; }
-    public bool CheckUpdatesOnStartup { get; set; } = true;
+    // Off by default so a fresh install makes no network call at all (offline-first promise).
+    // An existing preferences.json keeps whatever value the user saved.
+    public bool CheckUpdatesOnStartup { get; set; }
     public bool EnableNetworkProbe { get; set; }
     public bool DeveloperModeEnabled { get; set; }
     public bool VerboseDiagnosticLogging { get; set; }

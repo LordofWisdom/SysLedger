@@ -6,6 +6,22 @@
 
 ---
 
+## 0. Unreleased Changes (after `v0.9.4`, not yet released)
+
+**Date:** 2026-12-19 · Windows 11 (`x64`), `.NET 10 SDK`
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Release Build (`-warnaserror`)** | `dotnet build SysLedger.sln -c Release -warnaserror` | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test SysLedger.sln -c Release --no-build` | **PASSED** | **203 / 203** passed (188 existing + 10 `MaskingCoverageTests` incl. 3 theory rows and the alias key-store test + 4 `VersionSourceTests` + 1 `DependencyLicenseTests`). Two existing assertions were updated for intended behavior: account prefix `CORP\***` → `***\***`, domain name in the diagnostic summary is now masked. |
+| **Masked Output Coverage** | `MaskingCoverageTests` | **PASSED** | Orchestrator runs (One-Page, Standard, Advanced) with synthetic host / domain / tenant / account values: none appear in any HTML, CSV, JSON or DOCX content, output file name or `Reports_Index.json`. PDF text is not extracted; the masked model is checked field by field instead. |
+| **Live Masked CLI Run** | `SysLedger.exe --mode {OnePageSummary,Standard,Advanced} --lang en-US --silent --mask` | **PASSED** | Exit code 0 for all three modes; the real computer name appears in no file name or content (searched all 13 output files incl. PDF bytes and `Reports_Index.json`); all files use the same alias `HOST-xxxxxx`. The machine was in the default `WORKGROUP`, so domain masking was verified only by unit tests. Output folder deleted after the check. |
+| **Version Source** | `VersionSourceTests`, `publish.ps1 -ReleaseVersion 9.9.9` | **PASSED** | EXE `FileVersion` = `<Version>.0`; a mismatching `-ReleaseVersion` stops the script. |
+| **Update Check Default (GUI)** | Manual Smoke Test steps 2–3 (`docs/DEVELOPMENT.md`) | **NOT TESTED** | Code default verified (`CheckUpdatesOnStartup` = `false`); the GUI and Resource Monitor check has not been run yet. |
+| **Windows 10 22H2** | Manual Smoke Test | **NOT TESTED** | No Windows 10 machine or VM used. |
+
+---
+
 ## 1. Automated Build, Security & Unit Verification (`v0.9.4`)
 
 | Check | Command / Scope | Result | Details |

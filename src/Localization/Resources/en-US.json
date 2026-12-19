@@ -680,7 +680,7 @@
   "settings.docxTitle": "Word (DOCX) Export",
   "settings.updateSection": "Updates & Network Policy",
   "settings.checkUpdatesTitle": "Check for new releases on startup",
-  "settings.checkUpdatesDesc": "Normal operation is strictly offline. When enabled, a single HTTPS request checks GitHub Releases once on startup with zero telemetry or device data.",
+  "settings.checkUpdatesDesc": "Normal operation is strictly offline and this check is off by default. When enabled, a single HTTPS request checks GitHub Releases once on startup with zero telemetry or device data.",
   "settings.openFolder": "Open Folder",
   "settings.folderStatus.ready": "Accessible · Ready",
   "settings.folderStatus.willCreate": "Will be created",

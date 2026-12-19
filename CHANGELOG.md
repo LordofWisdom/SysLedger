@@ -2,6 +2,20 @@
 
 All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are documented in this file.
 
+## [Unreleased]
+
+### Security
+- **Masked reports no longer reveal the computer or organization (`SensitiveDataMasker`, `MaskAliasKeyStore`):** With `--mask` / the Settings toggle, the computer name was still written into output file names, the HTML `<title>` and `Reports_Index.json`. It is now replaced everywhere by a keyed alias `HOST-xxxxxx` (HMAC-SHA256 with a random 32-byte per-installation key in `%LocalAppData%\ITDeviceReporting\mask-alias.key`). The domain / workgroup name (the Windows default `WORKGROUP` is kept), the Microsoft Entra tenant name and account prefixes (`CORP\user` → `***\***`) are masked as well, including inside free-text fields.
+- **PDFsharp stays on the MIT-licensed 6.2.x line:** PDFsharp 6.5.0 and later are dual-licensed (AGPL / commercial) and fail at runtime without a license key. Dependabot now ignores PDFsharp `>= 6.5.0` and `DependencyLicenseTests` fails the build if the version is raised.
+
+### Changed
+- **Update check is off by default for new installations:** `CheckUpdatesOnStartup` now defaults to `false`; users who already enabled it keep their setting. The README, SECURITY and architecture documents describe the check as opt-in.
+- **Single version source for packaging:** `AssemblyVersion` / `FileVersion` are derived from `<Version>` in `Directory.Build.props`; `build/publish.ps1` reads the version from there and fails on a mismatching `-ReleaseVersion`; `build/installer.iss` no longer has a fallback version; `app.manifest` uses a fixed identity version. Guarded by `VersionSourceTests`.
+
+### Added
+- `MaskingCoverageTests` (masked output content, file names and index stay free of synthetic host / domain / tenant / account values; alias determinism; unmasked path unchanged), `VersionSourceTests`, `DependencyLicenseTests`.
+- Release checklist and manual smoke test in `docs/DEVELOPMENT.md`.
+
 ## [0.9.4] - 2026-12-16 (Developer Mode Diagnostic Export Center, Reliable Inventory Engine, UI Bug Fixes & AI Discoverability · Active Development)
 
 Product quality, inventory accuracy, diagnostics, and international documentation release preparing SysLedger for large-scale multi-device Windows 10/11 field testing.

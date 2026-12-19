@@ -2,8 +2,10 @@
 ; Produces SysLedger-v<AppVersion>-Setup-win-x64.exe
 ; Preserves user preferences (%LocalAppData%\ITDeviceReporting) and report archives across upgrades and uninstalls.
 
+; The version is passed by build/publish.ps1 (/DMyAppVersion=...), which reads it from Directory.Build.props.
+; There is intentionally no fallback here, so the installer can never be built with a stale version.
 #ifndef MyAppVersion
-  #define MyAppVersion "0.9.4"
+  #error MyAppVersion is not defined. Build the installer through build/publish.ps1.
 #endif
 
 #define MyAppName "SysLedger"

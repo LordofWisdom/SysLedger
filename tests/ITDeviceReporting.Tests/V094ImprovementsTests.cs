@@ -337,7 +337,10 @@ public sealed class V094ImprovementsTests
             Assert.Contains("## 4. Entra ID / Domain / Workgroup Status", summaryMd);
             Assert.Contains("## 12. Device Serial Number Verification", summaryMd);
             Assert.Contains("## 14. Recommended Investigation & Development Areas", summaryMd);
-            Assert.Contains(joinStatusText, summaryMd);
+            // SL-001: the domain name is an organization identifier and is masked; the default WORKGROUP name is kept.
+            string expectedJoinText = joinStatusText.Replace("corp.example.local", SensitiveDataMasker.MaskedToken, StringComparison.Ordinal);
+            Assert.Contains(expectedJoinText, summaryMd);
+            Assert.DoesNotContain("corp.example.local", summaryMd, StringComparison.OrdinalIgnoreCase);
 
             string deviceIdentityJson = ReadZipEntry(zip, "system/device_identity.json");
             string netJson = ReadZipEntry(zip, "inventory/network_inventory.json");

@@ -155,7 +155,7 @@ public sealed class HardeningAndSnapshotTests
         SensitiveDataMasker.Apply(report);
 
         Assert.True(report.IsMasked);
-        Assert.Equal(@"CORP\***", report.Core.ActiveUser);
+        Assert.Equal(@"***\***", report.Core.ActiveUser);
         Assert.DoesNotContain("5CG4099887", report.Core.SerialNumber);
         Assert.Contains("****", report.Core.SerialNumber);
         Assert.DoesNotContain("BBCCDD", report.Core.SystemUuid);

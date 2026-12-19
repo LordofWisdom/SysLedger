@@ -6,8 +6,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # PDFsharp 6.5.0 and later is dual-licensed AGPL / commercial and enforces a runtime license check.
+      # SysLedger stays on the MIT-licensed 6.2 line (see THIRD_PARTY_NOTICES.md).
+      - dependency-name: "PDFsharp"
+        versions: [">= 6.5.0"]
 
-  # Pinned GitHub Actions used by the CI workflow
+  # GitHub Actions used by the CI workflow
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

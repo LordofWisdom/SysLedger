@@ -68,6 +68,12 @@ public sealed class ReportOptions
     public bool MaskSensitiveData { get; set; }
 
     /// <summary>
+    /// Optional secret for the masked computer-name alias. When null, the per-installation key from
+    /// MaskAliasKeyStore is used (stored under %LocalAppData%\ITDeviceReporting). Intended for tests.
+    /// </summary>
+    public byte[]? MaskAliasKey { get; set; }
+
+    /// <summary>
     /// Opt-in local LAN connectivity probe in Advanced mode (Gateway ICMP Ping + DNS TCP 53).
     /// Disabled by default (false) to guarantee strictly zero outbound network traffic during data collection.
     /// </summary>

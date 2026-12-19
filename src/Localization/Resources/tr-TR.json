@@ -680,7 +680,7 @@
   "settings.docxTitle": "Word (DOCX) Çıktısı",
   "settings.updateSection": "Güncelleme ve Ağ Politikası",
   "settings.checkUpdatesTitle": "Başlangıçta yeni sürüm kontrolü yap",
-  "settings.checkUpdatesDesc": "Normal çalışma tamamen çevrimdışıdır. Etkinleştirildiğinde yalnızca uygulama açılışında GitHub Releases API'ye telemetrisiz tek bir HTTPS isteği yapılır.",
+  "settings.checkUpdatesDesc": "Normal çalışma tamamen çevrimdışıdır ve bu kontrol varsayılan olarak kapalıdır. Etkinleştirildiğinde yalnızca uygulama açılışında GitHub Releases API'ye telemetrisiz tek bir HTTPS isteği yapılır.",
   "settings.openFolder": "Klasörü Aç",
   "settings.folderStatus.ready": "Erişilebilir · Hazır",
   "settings.folderStatus.willCreate": "Kaydedince oluşturulacak",
