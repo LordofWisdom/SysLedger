@@ -1,4 +1,4 @@
-# Technical Architecture — SysLedger v0.9.3
+# Technical Architecture — SysLedger v0.9.4
 
 **SysLedger** *(formerly previewed as SysBrief)* is structured as a modular `.NET 10 LTS` solution with strict separation between UI, orchestration, read-only Windows data collection, reporting engines, localization, and security controls.
 
@@ -59,3 +59,6 @@ flowchart TD
 2. **Pre-Evaluation Masking & Schema Preservation:** `SensitiveDataMasker.Apply` runs *before* `HealthEvaluator.Evaluate`, with `MaskPostEvaluation` after evaluation. `JsonReportGenerator` redacts local filesystem paths on a shallow clone of `ReportOutputFiles` when `IsMasked == true` so `schemaVersion: 1` and `ReportDiffService` remain 100% compatible without breaking live UI "Open Report/Folder" actions.
 3. **Zero-Network Default Reporting:** `ReportOptions.EnableNetworkProbe` defaults to `false`. Only the user-controllable single-shot startup update check (`UpdateCheckService`, disabled in `--silent`) or an explicit opt-in `--net-probe` / Settings toggle initiates network activity.
 4. **Defense-in-Depth Archive Isolation:** `Reports_Index.json` is treated as untrusted input — every loaded path is validated for archive-root containment and expected extension before preview, shell-open, rename, delete, or export.
+5. **Single Version Source:** `ITDeviceReporting.Core.AppInfo.Version` is read from the assembly version (set once in `Directory.Build.props`); UI, report metadata and diagnostic packages never hard-code a version.
+6. **One Handover Row Builder:** `HtmlReportGenerator.BuildHandoverRows` is the single source for the technician / handover rows rendered by the HTML, PDF, DOCX and CSV generators, so every format shows the same fields in the same order.
+7. **Read-Only Comparison:** `ReportDiffService` compares two archived JSON snapshots (`Compare`, `BuildAnalysis`, `BuildMarkdownSummary`) without touching the live system; Report Center passes the two checked entries to `ReportDiffWindow`, which always uses the older one as the baseline.

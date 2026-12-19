@@ -1,4 +1,4 @@
-# GitHub SEO & Discoverability Report — SysLedger v0.9.3
+# GitHub SEO & Discoverability Report — SysLedger v0.9.4
 
 **Repository Target:** `https://github.com/LordofWisdom/SysLedger` *(migrated from `SysBrief` upon maintainer release approval)*  
 **License:** MIT  
@@ -17,7 +17,7 @@
 
 ## 2. Recommended GitHub Topics (12 Verified Scope-Aligned Topics)
 
-Only topics matching actual verified capabilities of `SysLedger v0.9.3` (`.NET 10` / C# WPF desktop & CLI utility) are included:
+Only topics matching actual verified capabilities of `SysLedger v0.9.4` (`.NET 10` / C# WPF desktop & CLI utility) are included:
 
 ```text
 windows
@@ -43,4 +43,4 @@ dotnet
 - **Natural Keyword Coverage (Zero Keyword Stuffing):** `README.md` naturally incorporates *Windows system information*, *hardware inventory*, *IT asset inventory*, *hardware and software audit*, *system administration*, *Windows reporting*, *PDF system report*, *HTML system report*, *IT asset documentation*, and *offline Windows diagnostics* inside real feature descriptions, use cases, and CLI examples.
 - **Bilingual Reach:** Main `README.md` is English-first for global GitHub search indexing, linked prominently at the top to `README_TR.md` for Turkish IT teams.
 - **Trust Signals:** Badges (Version, Platform, .NET 10, License, CI Build), transparent `AI_DISCLOSURE.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, and explicit honest disclosure of tested vs. untested OS environments.
-- **Social Preview Image (Ready to Upload):** `assets/social-preview.png` (`1280×640` PNG banner featuring the `SysLedger v0.9.3` mark, tagline, feature pills, and a clean synthetic English `CORP-LT-07` A4 preview card — zero personal data). Upload via **GitHub Repository Settings → General → Social preview**.
+- **Social Preview Image (Ready to Upload):** `assets/social-preview.png` (`1280×640` PNG banner featuring the `SysLedger v0.9.4` Shielded Audit Mark, tagline, feature pills, and a clean synthetic English `CORP-LT-07` A4 preview card — zero personal data). Upload via **GitHub Repository Settings → General → Social preview**.

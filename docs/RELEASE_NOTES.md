@@ -21,6 +21,15 @@
   - Fixed Report Center search box placeholder/caret overlap, focus border jitter, and accidental empty selection; added inline Clear (`✕`) button and `Escape` key clearing.
   - Fixed navigation after deleting reports in Report Center so returning to **Generate Report** always resets cleanly to the mode selection home screen, plus a direct **Generate Another Report** button in the empty state.
   - Added a dedicated, print-safe **Physical Condition** (`Good / Minor Wear / Damaged`), **Notes**, **Technician Name**, **Signature**, and **Date** sign-off block to both native `PdfReportGenerator.OnePage` and `HtmlReportGenerator.OnePage` while preserving strict single-page A4 output (`Page 1 / 1`).
+- **Report Comparison with Analysis (Report Center):**
+  - Tick two reports and press **Compare Selected**; the older one becomes the baseline automatically.
+  - The comparison window shows an overall trend (Improved / Regressed / Mixed / Stable), key findings, category filters with search, serial-number and network adapter changes, and **Copy Analysis** as Markdown for tickets.
+- **Generate Report Panel & Technician Handover:**
+  - Redesigned report panel with per-format output hints, privilege and archive indicators, and a collapsible **Technician & Handover** drawer (technician, asset tag, assigned user, physical condition, notes).
+  - Handover details now appear in every output (PDF, HTML, DOCX, CSV, JSON) and pre-fill the One-Page sign-off block.
+- **Fixes from the v0.9.4 completion pass:**
+  - 9 localization keys that showed up as raw names in CSV/DOCX/HTML; checkbox and toggle selection that ignored keyboard/accessibility input; the Physical Condition list showing raw text; the CA1859 build warning.
+  - **SysBrief name collision:** the installer now removes an old SysBrief (v0.9.0 – v0.9.2) installation and its shortcut/Start menu entries, so Apps & Features shows only SysLedger. Settings and archived reports are kept.
 - **International Product Identity & AI Discoverability:**
   - Added root `llms.txt` and `docs/TESTING_ENTERPRISE_SCENARIOS.md` for Windows 10/11, Entra ID, Active Directory Domain, Hybrid Join, and Workgroup field validation.
 
@@ -33,4 +42,4 @@
 - `SysLedger-v0.9.4-Slim-win-x64.zip` — Framework-dependent archive (requires .NET 10 Desktop Runtime x64).
 - `SHA256SUMS.txt` — Unified SHA-256 verification manifest.
 
-> **Verification Transparency:** Release build (`-warnaserror`, 0 warnings), automated xUnit suite (**138 / 138 passing**), NuGet vulnerability scan (0 vulnerabilities), and live Windows 11 (x64) zero-network CLI smoke tests passed. Physical Windows 10 22H2 / LTSC, physical 125%/150% DPI scaling, Active Directory GPO domains, Entra ID live endpoints, ARM64, and Authenticode code signing remain to be field-tested — see [docs/TEST_REPORT.md](TEST_REPORT.md) and [docs/TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md).
+> **Verification Transparency:** Release build (`-warnaserror`, 0 warnings), automated xUnit suite (**154 / 154 passing**), NuGet vulnerability scan (0 vulnerabilities), and live Windows 11 (x64) zero-network CLI smoke tests passed. Physical Windows 10 22H2 / LTSC, physical 125%/150% DPI scaling, Active Directory GPO domains, Entra ID live endpoints, ARM64, and Authenticode code signing remain to be field-tested, as does the SysBrief → SysLedger upgrade on a machine with a real SysBrief installation — see [docs/TEST_REPORT.md](https://github.com/LordofWisdom/SysLedger/blob/main/docs/TEST_REPORT.md) and [docs/TESTING_ENTERPRISE_SCENARIOS.md](https://github.com/LordofWisdom/SysLedger/blob/main/docs/TESTING_ENTERPRISE_SCENARIOS.md).

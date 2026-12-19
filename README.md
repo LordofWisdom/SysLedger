@@ -42,7 +42,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 
 ## 2. Screenshots
 
-> All screenshots below use 100% synthetic demo data (`CORP-LT-07`, `C:\Users\Demo\Documents\SysLedger\Reports`) captured directly from **SysLedger v0.9.3** — zero real hostnames, serial numbers, or personal data.
+> All screenshots below use 100% synthetic demo data (`CORP-LT-07`, `C:\Users\Demo\Documents\SysLedger\Reports`) captured directly from the **SysLedger v0.9.3** UI — zero real hostnames, serial numbers, or personal data. The v0.9.4 additions (Compare Selected, diff analysis panel, Technician & Handover drawer) are not yet in these screenshots.
 
 | Language Selection | Main Window — Light Mode |
 | :---: | :---: |
@@ -61,7 +61,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 ## 3. Key Features
 
 - **Three Purpose-Built Reporting Modes**
-  - **One-Page Summary Report:** Strict single-page A4 PDF + HTML + JSON + CSV executive summary with structured **Physical Condition** checkboxes (`Good / Minor Wear / Damaged`), notes, and **Technician Name / Signature / Date** sign-off.
+  - **One-Page Summary Report:** Strict single-page A4 PDF + HTML + JSON + CSV executive summary with structured **Physical Condition** checkboxes (`Good / Minor Wear / Damaged`), notes, and **Technician Name / Signature / Date** sign-off. Technician name, asset tag, assigned user, physical condition and notes are entered once in the **Technician & Handover** panel and appear in every output format (PDF, HTML, DOCX, CSV, JSON).
   - **Standard Reporting:** Core hardware inventory, BIOS/motherboard, multi-source verified serial numbers, CPU, RAM modules, GPU, storage volumes, OS & licensing, Entra ID / Active Directory Domain / Workgroup join status, Physical/Virtual/VPN network adapters, security posture (Secure Boot, TPM, BitLocker, Antivirus), and categorized 32-bit/64-bit installed software inventory.
   - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (`CfgMgr32` present-only, EDID monitors, docking/power, HID, USB), 30-day Windows Event Log diagnostics (dedicated `Level=1` Critical pass + `Level=2`/`Level=3` Storage/WHEA/Display/Service crash analysis), local `Minidump` & `MEMORY.DMP` metadata inspection, strictly offline Windows Update / KB analysis, detailed Pending Reboot breakdown, deterministic 0–100 health scoring with 4-state status (`Good`, `Needs Attention`, `Critical`, `Insufficient Data`) and independent **Data Coverage (%)**.
 - **Multi-Source Device Serial Verification (`SerialNumberVerifier`):** Cross-checks `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure`, and `Win32_BaseBoard`, rejects OEM placeholders, detects conflicts, and reports explicit verification statuses (`Verified`, `Detected`, `Missing`, `InvalidPlaceholder`, `Conflicting`, `Unavailable`) without fabricating values.
@@ -70,7 +70,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 - **Developer Mode & Diagnostic Export Center:** Opt-in **Developer Options** in Settings providing structured JSONL/text diagnostics, WMI/CIM timing & HResult tracking, performance metrics, and one-click privacy-masked `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` packages (with a 14-section `DEVELOPER_SUMMARY.md` and SHA-256 manifest) for multi-device troubleshooting.
 - **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT):** In-process A4 PDF system reports with embedded Unicode TrueType fonts (`Segoe UI` / `Arial` / `Consolas`), repeating table headers, orphan-heading protection, and strict 1-page executive summaries — zero browser or internet dependency.
 - **Offline Interactive HTML System Reports:** Single-file HTML5 reports protected by a deterministic **`script-src 'sha256-...'`** Content-Security-Policy, unified global search + severity/software filters, per-table column sorting, and print-friendly Light styling.
-- **Report Center (`Raporlarım`) & Two-Report Diff:** Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) with hardened WebView2 in-app PDF/HTML preview, zoom controls, search, safe rename with rollback, root-validated export, confirmed single/visible-batch deletion, and side-by-side JSON comparison (`ReportDiffWindow`).
+- **Report Center (`Raporlarım`) & Two-Report Diff:** Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) with hardened WebView2 in-app PDF/HTML preview, zoom controls, search, safe rename with rollback, root-validated export, confirmed single/visible-batch deletion, and side-by-side JSON comparison (`ReportDiffWindow`): tick two reports and press **Compare Selected** to get an overall trend (Improved / Regressed / Mixed / Stable), key findings, category filters and a Markdown summary you can paste into a ticket.
 - **Privacy-Safe Masked Sharing (`--mask`):** Redacts system/disk/RAM/peripheral/monitor serials, UUIDs, MACs, IPv4 & IPv6 addresses, USB/PnP instance IDs, usernames, findings/warnings free text, and local user-profile JSON paths before external sharing.
 - **Strictly Offline Default + Opt-In Network Probe:** Zero outbound network calls during default reporting; optional local LAN gateway ICMP ping and DNS TCP 53 probing can be enabled explicitly in Settings or via `--net-probe`.
 - **Headless Fleet Automation (`--silent`):** Unattended CLI scanning for GPO, Intune, SCCM, or scheduled IT asset documentation with clean exit codes (`0` / `1`) and zero modal popups.
@@ -83,7 +83,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 - **IT Asset Handover & Onboarding:** Print or archive a 1-page A4 hardware & security handover sheet signed by the technician.
 - **Hardware & Software Audits:** Capture multi-view Windows Uninstall software inventories (64-bit/32-bit, MSI/EXE, ISO-8601 install dates) alongside hardware specs in CSV/JSON/PDF/DOCX.
 - **Air-Gapped & GPO-Locked Endpoints:** Generate full A4 PDF and HTML reports on isolated Windows 10/11 machines without Edge, Chrome, or internet access.
-- **Before/After Maintenance Diffing:** Compare two archived JSON snapshots side-by-side to track RAM upgrades, disk space trends, BIOS/OS updates, battery wear, and software changes.
+- **Before/After Maintenance Diffing:** Compare two archived JSON snapshots side-by-side to track RAM upgrades, disk space trends, BIOS/OS updates, battery wear, serial-number, network adapter and software changes, with an automatic trend verdict.
 - **Helpdesk & External Ticket Sharing:** Export `--mask` sanitized reports with zero serial numbers, usernames, or internal IPs exposed.
 
 ---
@@ -105,6 +105,8 @@ Download the package matching your workflow from [GitHub Releases](https://githu
 1. **Windows Installer (Recommended):** `SysLedger-v0.9.4-Setup-win-x64.exe` — Turkish/English wizard, least-privilege per-user default, preserves user preferences and report archives across upgrades and uninstallation.
 2. **Portable Single-File EXE (USB / Zero-Install):** `SysLedger-v0.9.4-Portable-win-x64.exe` — run directly with no installation.
 3. **Compact Slim ZIP:** `SysLedger-v0.9.4-Slim-win-x64.zip` — requires `.NET 10 Desktop Runtime (x64)`.
+
+**Upgrading from SysBrief (v0.9.0 – v0.9.2):** The SysLedger installer detects an existing SysBrief installation, removes it silently (shortcut, Start menu group, old `SysBrief.exe`) and installs under the SysLedger name. Your preferences in `%LocalAppData%\ITDeviceReporting` and archived reports are kept.
 
 Always verify integrity against `SHA256SUMS.txt`:
 
@@ -154,10 +156,10 @@ dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
 
 ## 9. Sample Reports & Output Formats
 
-Browse real, ready-to-open **100% synthetic** (`CORP-LT-07`) sample outputs generated by `SysLedger v0.9.3` in [examples/](examples/README.md):
+Browse real, ready-to-open **100% synthetic** (`CORP-LT-07`) sample outputs generated by `SysLedger v0.9.4` (reproducible via `ExampleReportsTests`) in [examples/](examples/README.md):
 
 - **One-Page A4 PDF Summary:** [English PDF](examples/CORP-LT-07_OnePage-Summary_EN.pdf) · [Turkish PDF](examples/CORP-LT-07_TekSayfa-Ozet_TR.pdf) · [Offline HTML](examples/CORP-LT-07_OnePage-Summary_EN.html)
-- **Full Advanced Health & Inventory Audit:** [3-Page A4 PDF](examples/CORP-LT-07_Advanced-Health-Audit_EN.pdf) · [Interactive Offline HTML](examples/CORP-LT-07_Advanced-Health-Audit_EN.html) · [CMDB JSON (`schemaVersion: 1`)](examples/CORP-LT-07_Advanced-Health-Audit_EN.json) · [Excel-Safe CSV](examples/CORP-LT-07_Advanced-Health-Audit_EN.csv)
+- **Full Advanced Health & Inventory Audit:** [4-Page A4 PDF](examples/CORP-LT-07_Advanced-Health-Audit_EN.pdf) · [Interactive Offline HTML](examples/CORP-LT-07_Advanced-Health-Audit_EN.html) · [CMDB JSON (`schemaVersion: 1`)](examples/CORP-LT-07_Advanced-Health-Audit_EN.json) · [Excel-Safe CSV](examples/CORP-LT-07_Advanced-Health-Audit_EN.csv)
 
 | Format | Generator | Highlights |
 | --- | --- | --- |
@@ -184,7 +186,7 @@ SysLedger/
 ├── build/               # publish.ps1 (build/test/audit/package) & installer.iss (Inno Setup 6)
 ├── docs/                # Architecture, Code Review, Patch, Test, Enterprise Field Test Scenarios & SEO reports
 ├── examples/            # 100% synthetic sample PDF, HTML, JSON, and CSV outputs (CORP-LT-07)
-├── tests/               # Automated xUnit suite (138 tests)
+├── tests/               # Automated xUnit suite (154 tests)
 ├── llms.txt             # Structured product metadata for AI assistants and search discoverability
 ├── SysLedger.sln        # Visual Studio / .NET 10 solution
 └── .github/             # CI workflow (build.yml), Issue & PR templates
@@ -235,7 +237,7 @@ Full details: [SECURITY.md](SECURITY.md) · [docs/CODE_REVIEW_FINDINGS.md](docs/
 ## 15. Testing
 
 - **Release Build (`-warnaserror`):** Passing (**0 Warnings, 0 Errors**)
-- **Automated xUnit Test Suite:** Passing (**138 / 138** tests, including software categorization, multi-source serial verification, network adapter classification, 1-page technician sign-off PDF, secret redaction, and masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios)
+- **Automated xUnit Test Suite:** Passing (**154 / 154** tests, including software categorization, multi-source serial verification, network adapter classification, 1-page technician sign-off PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, report-diff trend analysis, handover fields in every format, localization key coverage, and reproducible synthetic samples)
 - **NuGet Vulnerability Scan:** **0 vulnerable packages** across all 7 projects
 - **Live Windows 11 (x64) Zero-Network `--silent --mask` CLI Smoke Tests:** Passing (`OnePageSummary` + `Standard --software`, exit code `0`, valid PDF/HTML/JSON/CSV outputs)
 
@@ -246,8 +248,7 @@ Detailed verification matrix (including explicitly **untested** environments): [
 ## 16. Roadmap
 
 - Complete live physical field validation across 10–15 Windows 10 22H2 / LTSC, Windows 11, Entra ID, Domain, and Workgroup devices using the new Diagnostic Export Center.
-- Recapture synthetic `v0.9.4` UI screenshots featuring the updated Shielded Audit Mark logo and Developer Options panel.
-- Add optional Corporate / Asset Handover UI form on top of the existing `CorporateHandoverMetadata` model.
+- Recapture synthetic `v0.9.4` UI screenshots featuring the Shielded Audit Mark logo, Developer Options panel, Compare Selected / diff analysis, and the Technician & Handover drawer.
 - Integrate Authenticode code signing into release builds before `v1.0.0`.
 
 ---
@@ -257,7 +258,7 @@ Detailed verification matrix (including explicitly **untested** environments): [
 - Standard user execution cannot read ACL-restricted TPM WMI, some NVMe SMART counters, or restricted `Minidump` folders (reported honestly as `Unverified` / `Administrator privileges required`).
 - Crash dump inspection reads local metadata only; stack trace symbol analysis requires local WinDbg.
 - Release binaries are currently unsigned (SmartScreen prompt possible).
-- Physical Windows 10 22H2 / LTSC, physical 125%/150% DPI, GPO-locked AD domain, and ARM64 have not been live-tested on `v0.9.3`.
+- Physical Windows 10 22H2 / LTSC, physical 125%/150% DPI, GPO-locked AD domain, and ARM64 have not been live-tested on `v0.9.4`.
 
 See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
@@ -265,6 +266,7 @@ See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## 18. Version History
 
+- **`v0.9.4` (2026-12-16, updated 2026-12-19):** Developer Mode & Diagnostic Export Center, multi-source serial verification, categorized software and multi-adapter network inventory, Report Center checkbox comparison with trend analysis and Markdown export, technician & handover details in every output format, SysBrief → SysLedger installer migration, 154 xUnit tests.
 - **`v0.9.3` (2026-12-15):** Rebrand to `SysLedger`, P0–P3 security & data-accuracy hardening (22 findings resolved), opt-in network probe, SHA-256 HTML CSP, 109 xUnit tests, bilingual docs & AI transparency disclosure.
 - **`v0.9.2` (2026-12-15):** Browser-independent `PDFsharp 6.2.4` PDF engine, 30-day diagnostics, bulk archive delete, Inno Setup 6 installer, responsive UI redesign *(as SysBrief)*.
 - **`v0.9.1` (2026-12-15):** Windows 10 field fixes, redesigned Installed Software report, home quick toggles *(as SysBrief)*.
@@ -282,6 +284,7 @@ Full history: [CHANGELOG.md](CHANGELOG.md).
 - **Claude Code** *(development tool)* with **DeepSeek-V4.1-Flash** *(model support, user-reported):* Script and source-code editing workflow.
 - **Claude:** Independent static code audit (`SysBrief_Kod_Inceleme_Raporu.md`).
 - **Antigravity** *(IDE/agent environment, Gemini 4 Neon in `v0.9.3`):* Full-layer audit, verified patch implementation, test expansion, branding/SEO research, and documentation.
+- **Claude Code** *(Claude Opus 5.5, `v0.9.4` completion pass):* Review and debugging of the unfinished `v0.9.4` work, handover propagation, localization coverage, installer SysBrief migration, regression tests, and documentation updates.
 
 All AI-assisted outputs are verified against actual code, automated tests, and human maintainer approval. Full details: [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 

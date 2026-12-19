@@ -10,6 +10,7 @@
 - **Platform:** Windows 10 (64-bit, 1809+) and Windows 11 (64-bit)
 - **Tech Stack:** C#, .NET 10 LTS (WPF + Headless Silent CLI), native Windows WMI/CIM, Win32 (`CfgMgr32`, `User32`, `Shell32`, `Propsys`), `PDFsharp 6.2.4` (MIT)
 - **Languages:** English (`en-US`) and Turkish (`tr-TR`)
+- **Former Name:** SysBrief (v0.9.0 – v0.9.2); the SysLedger installer replaces an existing SysBrief installation and keeps user data
 
 ## What SysLedger Solves
 
@@ -25,6 +26,8 @@ SysLedger is a lightweight, zero-telemetry, strictly read-only Windows system in
 - **Categorized 32-bit & 64-bit Installed Software Inventory:** Scans `HKLM` (64-bit & 32-bit/WOW6432Node) and `HKCU` Uninstall hives, deduplicates entries, separates 64-bit vs 32-bit and System vs User installs, normalizes ISO-8601 install dates, and classifies apps across 11 enterprise categories (`Operating System`, `Security / Antivirus`, `Office & Productivity`, `Development Tools`, `Remote Access`, `Network Tools`, `Drivers & Utilities`, `Database`, `Virtualization`, `Browsers`, `Other`).
 - **Rich Multi-Adapter Network Inventory:** Combines .NET `NetworkInterface`, WMI, and NIC registry metadata to report Physical vs Virtual vs VPN adapters, Ethernet vs Wi-Fi media types, connection status, IPv4 & IPv6 addresses, subnet masks/CIDR prefixes, MAC addresses, DHCP, gateways, DNS servers, link speeds, and configured VLAN IDs (never guessed when unconfigured).
 - **Browser-Independent Native A4 PDF + Offline HTML/JSON/CSV/DOCX:** Generates PDFs directly in-process via `PDFsharp 6.2.4` (no Edge/Chrome required), single-file HTML5 with SHA-256 CSP, CMDB-ready `schemaVersion: 1` JSON with in-app Two-Report Diff, OWASP-safe Excel CSV, and optional dependency-free DOCX.
+- **Report Comparison with Analysis:** Select two archived reports in Report Center and compare them: overall trend (Improved / Regressed / Mixed / Stable), key findings, hardware, serial-number, network adapter and software changes, filters, and a Markdown summary for tickets.
+- **Technician & Handover Details:** Technician name, asset tag, assigned user, physical condition and notes are entered once and appear in every output format and the One-Page sign-off block.
 - **Headless Fleet Automation (`--silent`) & Privacy Masking (`--mask`):** Unattended CLI execution for GPO, Microsoft Intune, and SCCM with optional PII/identifier masking.
 - **Developer Mode & Diagnostic Export Center:** Opt-in Developer Options in Settings exporting a standardized, privacy-masked `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` (structured JSONL logs, WMI query timings/error codes, hardware/software/network JSON+CSV snapshots, SHA-256 manifest, and a 14-section `DEVELOPER_SUMMARY.md`) for multi-device Windows 10/11 troubleshooting.
 
