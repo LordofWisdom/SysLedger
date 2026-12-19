@@ -36,6 +36,7 @@ Product quality, inventory accuracy, diagnostics, and international documentatio
 - **Generate Report Panel UI/UX:** Redesigned mode cards with per-format output hints, privilege status pill, archive location row, active-option badges, and a responsive handover grid (4 columns on wide windows, 2 on narrow); uniform 34 px input heights.
 - **Stage Timing Metrics:** `ReportOrchestrator` records per-stage durations (core inventory, peripherals, health telemetry, health evaluation and each export format) into the diagnostic metrics buffer; `App.OnExit` records the app session duration.
 - **HTML, PDF & CSV Inventory Tables:** Added serial verification status/source badges, software 64-bit/32-bit & category breakdowns, scope/install source columns, and richer network adapter type/status/IPv4/IPv6/subnet/VLAN presentation.
+- **README Screenshots:** All seven screenshots in `docs/screenshots/` were recaptured from the v0.9.4 UI with synthetic demo data (Technician & Handover panel, Report Center HTML preview, Compare Selected trend analysis, One-Page A4 PDF); README_TR now shows them too.
 - **Consistent v0.9.4 Versioning:** Updated `Directory.Build.props`, `FullDeviceReport.AppVersion`, `MainWindow`, `AboutWindow`, `build/installer.iss`, `build/publish.ps1`, and documentation consistently to `0.9.4`.
 
 ### Fixed

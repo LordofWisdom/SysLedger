@@ -42,19 +42,19 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 
 ## 2. Screenshots
 
-> All screenshots below use 100% synthetic demo data (`CORP-LT-07`, `C:\Users\Demo\Documents\SysLedger\Reports`) captured directly from the **SysLedger v0.9.3** UI — zero real hostnames, serial numbers, or personal data. The v0.9.4 additions (Compare Selected, diff analysis panel, Technician & Handover drawer) are not yet in these screenshots.
+> All screenshots were captured from the **SysLedger v0.9.4** UI using 100% synthetic demo data (`CORP-LT-07`, `C:\SysLedger-Demo\Reports`, `Demo Technician`) — zero real hostnames, serial numbers, network addresses or personal data.
 
-| Language Selection | Main Window — Light Mode |
+| Main Window — Light Mode (Technician & Handover open) | Main Window — Dark Mode |
 | :---: | :---: |
-| ![Language Selection](docs/screenshots/01-language-selection.png) | ![Main Window Light](docs/screenshots/02-main-light.png) |
+| ![Main Window Light](docs/screenshots/02-main-light.png) | ![Main Window Dark](docs/screenshots/03-main-dark.png) |
 
-| Main Window — Dark Mode | Report Center (In-App Preview) |
+| Report Center (In-App HTML Preview) | Compare Selected — Trend Analysis |
 | :---: | :---: |
-| ![Main Window Dark](docs/screenshots/03-main-dark.png) | ![Report Center](docs/screenshots/04-report-center.png) |
+| ![Report Center](docs/screenshots/04-report-center.png) | ![Report Comparison](docs/screenshots/07-report-diff.png) |
 
-| One-Page A4 PDF Summary | Two-Report Comparison (Diff) |
-| :---: | :---: |
-| ![One-Page A4 Summary](docs/screenshots/05-one-page-pdf.png) | ![Two-Report Diff](docs/screenshots/07-report-diff.png) |
+| One-Page A4 PDF Summary | Language Selection | About |
+| :---: | :---: | :---: |
+| ![One-Page A4 Summary](docs/screenshots/05-one-page-pdf.png) | ![Language Selection](docs/screenshots/01-language-selection.png) | ![About](docs/screenshots/06-about-dialog.png) |
 
 ---
 

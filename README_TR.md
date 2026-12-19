@@ -28,6 +28,22 @@
 
 ---
 
+## Ekran Görüntüleri
+
+> Tüm görüntüler **SysLedger v0.9.4** arayüzünden %100 sentetik demo verisiyle (`CORP-LT-07`) alınmıştır; gerçek cihaz, seri numarası, ağ adresi veya kişisel veri içermez.
+
+| Ana Pencere — Açık Tema | Ana Pencere — Koyu Tema |
+| :---: | :---: |
+| ![Ana Pencere Açık](docs/screenshots/02-main-light.png) | ![Ana Pencere Koyu](docs/screenshots/03-main-dark.png) |
+
+| Rapor Merkezi (Uygulama İçi Önizleme) | Seçilenleri Karşılaştır — Trend Analizi |
+| :---: | :---: |
+| ![Rapor Merkezi](docs/screenshots/04-report-center.png) | ![Rapor Karşılaştırma](docs/screenshots/07-report-diff.png) |
+
+Daha fazlası için [İngilizce README](README.md#2-screenshots) bölümüne bakın.
+
+---
+
 ## 2. Temel Özellikler (`v0.9.4`)
 
 - **Üç Raporlama Modu:**

@@ -50,7 +50,7 @@ The following candidates were actively screened and discarded due to existing so
   - EUIPO TMview: https://www.euipo.europa.eu/en/tmview
   - WIPO Global Brand Database: https://branddb.wipo.int
   - TÜRKPATENT: https://www.turkpatent.gov.tr/arastirma-yap
-- **Visual Assets Note:** The project's vector logo (`assets/logo/logo.svg`, `app.ico`, `logo-*.png`) is purely symbolic (enterprise laptop + server rack + telemetry wave + verified checkmark, zero embedded text), so it transfers cleanly to `SysLedger`. Existing synthetic screenshots under `docs/screenshots/01..07.png` depict the `v0.9.2` UI (showing the former `SysBrief` title bar) and are documented as assets to recapture with `SysLedger v0.9.3` synthetic data.
+- **Visual Assets Note:** The project's vector logo (`assets/logo/logo.svg`, `app.ico`, `logo-*.png`) is purely symbolic (enterprise laptop + server rack + telemetry wave + verified checkmark, zero embedded text), so it transfers cleanly to `SysLedger`. The synthetic screenshots under `docs/screenshots/01..07.png` were recaptured from the `SysLedger v0.9.4` UI with synthetic demo data (no `SysBrief` title bar remains).
 
 ## v0.9.4 Update — Resolving the SysBrief / SysLedger Name Collision
 
