@@ -13,7 +13,7 @@ namespace ITDeviceReporting.Core.Services;
 public sealed class DiagnosticExportRequest
 {
     public required string OutputDirectory { get; init; }
-    public string AppVersion { get; init; } = "0.9.4";
+    public string AppVersion { get; init; } = ITDeviceReporting.Core.AppInfo.Version;
     public string LanguageCode { get; init; } = "en-US";
     public bool IsAdministrator { get; init; }
     public bool RedactSensitiveData { get; init; } = true;

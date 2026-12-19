@@ -12,6 +12,7 @@ public partial class LanguageWindow : Window
     {
         _localizer = localizer;
         InitializeComponent();
+        TxtProductVersion.Text = $"{ITDeviceReporting.Core.AppInfo.ProductName} · v{ITDeviceReporting.Core.AppInfo.Version}";
         ThemeManager.AttachTitleBarTheme(this);
     }
 
