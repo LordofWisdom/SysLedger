@@ -79,8 +79,9 @@ public partial class ReportCenterView : UserControl, IDisposable
     {
         bool hasText = !string.IsNullOrEmpty(TxtSearchReports.Text);
         bool isFocused = TxtSearchReports.IsKeyboardFocused;
-        // Hide placeholder cleanly when text is present OR while focused for typing so caret never overlaps placeholder text
-        TxtSearchPlaceholder.Visibility = (hasText || isFocused) ? Visibility.Collapsed : Visibility.Visible;
+        // Standard Fluent search UX: keep subtle dimmed placeholder when empty+focused; hide immediately once user types
+        TxtSearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
+        TxtSearchPlaceholder.Opacity = isFocused ? 0.50 : 0.85;
         BtnClearSearch.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -185,6 +186,8 @@ public partial class ReportCenterView : UserControl, IDisposable
         BtnCenterDelete.Content = _loc.Get("center.action.delete");
         ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
         BtnBulkDelete.Content = _loc.Get("center.bulk.deleteSelected");
+        BtnBulkCompare.Content = _loc.Get("center.bulk.compareSelected");
+        BtnBulkCompare.ToolTip = _loc.Get("center.bulk.compareSelectedTip");
         if (_selectedArchiveEntry is null)
         {
             TxtPreviewStatus.Text = _loc.Get("center.preview.placeholder");
@@ -239,12 +242,16 @@ public partial class ReportCenterView : UserControl, IDisposable
         }
     }
 
-    private void OnItemCheckBoxClick(object sender, RoutedEventArgs e)
+    // Checked/Unchecked (not Click) so mouse, keyboard (Space) and UI Automation toggles all update the bulk bar
+    private void OnItemCheckBoxChanged(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (sender is CheckBox { DataContext: ArchiveListItemViewModel item })
+        if (sender is CheckBox { DataContext: ArchiveListItemViewModel item } chk)
         {
-            if (item.IsChecked)
+            // Read the control state directly: the Checked event can fire before the TwoWay binding writes back
+            bool isChecked = chk.IsChecked == true;
+            item.IsChecked = isChecked;
+            if (isChecked)
             {
                 _checkedReportIds.Add(item.Entry.Id);
             }
@@ -306,6 +313,38 @@ public partial class ReportCenterView : UserControl, IDisposable
         BadgeSelectedCount.Visibility = visibleChecked > 0 ? Visibility.Visible : Visibility.Collapsed;
         TxtSelectedCount.Text = _loc.Format("center.bulk.selectedCount", visibleChecked);
         BtnBulkDelete.IsEnabled = visibleChecked > 0 && !_isBulkDeleting;
+
+        // Enable direct checkbox-driven 2-report comparison when exactly 2 checked items have valid JSON snapshots
+        List<ReportArchiveEntry> checkedEntries = _currentItems
+            .Where(i => i.IsChecked)
+            .Select(i => i.Entry)
+            .ToList();
+        bool canCompareChecked = checkedEntries.Count == 2 &&
+                                 checkedEntries.All(e => !string.IsNullOrWhiteSpace(e.JsonPath) && File.Exists(e.JsonPath));
+        BtnBulkCompare.Visibility = checkedEntries.Count == 2 ? Visibility.Visible : Visibility.Collapsed;
+        BtnBulkCompare.IsEnabled = canCompareChecked && !_isBulkDeleting;
+    }
+
+    private void OnBulkCompare(object sender, RoutedEventArgs e)
+    {
+        if (_loc is null) return;
+        List<ReportArchiveEntry> checkedJson = _currentItems
+            .Where(i => i.IsChecked)
+            .Select(i => i.Entry)
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.JsonPath) && File.Exists(entry.JsonPath))
+            .ToList();
+
+        if (checkedJson.Count != 2)
+        {
+            MessageBox.Show(_loc.Get("center.compareNoJson"), _loc.Get("diff.title"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var win = new ReportDiffWindow(_loc, checkedJson[0], _vm.AllEntries, checkedJson[1])
+        {
+            Owner = Window.GetWindow(this)
+        };
+        win.ShowDialog();
     }
 
     private async void OnBulkDelete(object sender, RoutedEventArgs e)
@@ -744,11 +783,32 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     private void OnCenterCompare(object sender, RoutedEventArgs e)
     {
-        if (_selectedArchiveEntry is null || _loc is null) return;
-        var win = new ReportDiffWindow(_loc, _selectedArchiveEntry, _vm.AllEntries)
+        if (_loc is null) return;
+
+        // If the user checked exactly 2 JSON-capable reports via checkboxes, compare those exact two directly!
+        List<ReportArchiveEntry> checkedJson = _currentItems
+            .Where(i => i.IsChecked)
+            .Select(i => i.Entry)
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.JsonPath) && File.Exists(entry.JsonPath))
+            .ToList();
+
+        ReportDiffWindow win;
+        if (checkedJson.Count == 2)
         {
-            Owner = Window.GetWindow(this)
-        };
+            win = new ReportDiffWindow(_loc, checkedJson[0], _vm.AllEntries, checkedJson[1])
+            {
+                Owner = Window.GetWindow(this)
+            };
+        }
+        else
+        {
+            if (_selectedArchiveEntry is null) return;
+            win = new ReportDiffWindow(_loc, _selectedArchiveEntry, _vm.AllEntries)
+            {
+                Owner = Window.GetWindow(this)
+            };
+        }
+
         win.ShowDialog();
     }
 

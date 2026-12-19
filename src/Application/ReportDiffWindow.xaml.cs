@@ -11,18 +11,23 @@ namespace ITDeviceReporting.App;
 public partial class ReportDiffWindow : Window
 {
     private readonly ILocalizer _loc;
-    private readonly ReportArchiveEntry _primaryEntry;
-    private readonly List<ReportArchiveEntry> _candidates;
+    private readonly List<ReportArchiveEntry> _jsonEntries;
     private readonly ReportDiffService _diffService = new();
+    private ReportDiffResult? _lastDiff;
+    private DiffAnalysisSummary? _lastAnalysis;
+    private List<DiffRowViewModel> _allRows = [];
+    private bool _isInitializing = true;
 
-    public ReportDiffWindow(ILocalizer loc, ReportArchiveEntry primaryEntry, IReadOnlyList<ReportArchiveEntry> allEntries)
+    public ReportDiffWindow(
+        ILocalizer loc,
+        ReportArchiveEntry primaryEntry,
+        IReadOnlyList<ReportArchiveEntry> allEntries,
+        ReportArchiveEntry? preselectedTarget = null)
     {
         _loc = loc;
-        _primaryEntry = primaryEntry;
-        _candidates = allEntries
-            .Where(e => !e.Id.Equals(primaryEntry.Id, StringComparison.OrdinalIgnoreCase) &&
-                        !string.IsNullOrWhiteSpace(e.JsonPath) &&
-                        File.Exists(e.JsonPath))
+        _jsonEntries = allEntries
+            .Where(e => !string.IsNullOrWhiteSpace(e.JsonPath) && File.Exists(e.JsonPath))
+            .OrderByDescending(e => e.CreatedAt)
             .ToList();
 
         InitializeComponent();
@@ -34,7 +39,6 @@ public partial class ReportDiffWindow : Window
         Title = _loc.Get("diff.title");
         TxtDiffTitle.Text = _loc.Get("diff.title");
         TxtDiffSubtitle.Text = _loc.Get("center.compareHint");
-        TxtSelectOther.Text = _loc.Get("diff.selectOther");
         TxtBaselineLabel.Text = _loc.Get("diff.baseline");
         TxtCurrentLabel.Text = _loc.Get("diff.current");
         ColCategory.Header = _loc.Get("diff.col.category");
@@ -43,59 +47,121 @@ public partial class ReportDiffWindow : Window
         ColCurrent.Header = _loc.Get("diff.col.current");
         ColDelta.Header = _loc.Get("diff.col.delta");
         TxtNoDiff.Text = _loc.Get("diff.noDiff");
+        TxtDiffSearchPlaceholder.Text = _loc.Get("diff.filterSearchPlaceholder");
+        BtnCopyAnalysis.Content = _loc.Get("diff.copyAnalysis");
         BtnClose.Content = _loc.Get("about.close");
+        TxtDiffFooterHint.Text = _loc.Get("diff.chronologicalHint");
 
-        foreach (ReportArchiveEntry entry in _candidates)
+        foreach (ReportArchiveEntry entry in _jsonEntries)
         {
-            CmbCompareTarget.Items.Add(new ComboBoxItem
-            {
-                Content = $"{entry.DisplayName} ({entry.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm})",
-                Tag = entry
-            });
+            string label = $"{entry.DisplayName} ({entry.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm})";
+            CmbPrimaryReport.Items.Add(new ComboBoxItem { Content = label, Tag = entry });
+            CmbCompareTarget.Items.Add(new ComboBoxItem { Content = label, Tag = entry });
         }
 
-        if (CmbCompareTarget.Items.Count > 0)
+        if (_jsonEntries.Count >= 2)
         {
-            // Prefer comparing against another report of the same mode (e.g. older Advanced vs newer Advanced)
-            int preferredIdx = _candidates.FindIndex(c => c.Mode == _primaryEntry.Mode);
-            CmbCompareTarget.SelectedIndex = preferredIdx >= 0 ? preferredIdx : 0;
+            int idxA = _jsonEntries.FindIndex(e => e.Id.Equals(primaryEntry.Id, StringComparison.OrdinalIgnoreCase));
+            if (idxA < 0) idxA = 0;
+
+            int idxB = preselectedTarget is not null
+                ? _jsonEntries.FindIndex(e => e.Id.Equals(preselectedTarget.Id, StringComparison.OrdinalIgnoreCase))
+                : _jsonEntries.FindIndex(e => !e.Id.Equals(_jsonEntries[idxA].Id, StringComparison.OrdinalIgnoreCase) && e.Mode == _jsonEntries[idxA].Mode);
+
+            if (idxB < 0 || idxB == idxA)
+            {
+                idxB = idxA == 0 ? 1 : 0;
+            }
+
+            // Place chronologically older entry in Left (Baseline) and newer in Right (Current)
+            if (_jsonEntries[idxA].CreatedAt > _jsonEntries[idxB].CreatedAt)
+            {
+                (idxA, idxB) = (idxB, idxA);
+            }
+
+            CmbPrimaryReport.SelectedIndex = idxA;
+            CmbCompareTarget.SelectedIndex = idxB;
+            _isInitializing = false;
+            RunComparison();
         }
         else
         {
-            TxtSummaryStrip.Text = _loc.Get("center.compareNoJson");
-            TxtNoDiff.Text = _loc.Get("center.compareNoJson");
-            TxtNoDiff.Visibility = Visibility.Visible;
+            _isInitializing = false;
+            ShowUnavailableState(_loc.Get("center.compareNoJson"));
         }
     }
 
-    private void OnTargetChanged(object sender, SelectionChangedEventArgs e)
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (CmbCompareTarget.SelectedItem is not ComboBoxItem { Tag: ReportArchiveEntry other })
+        if (_isInitializing) return;
+        RunComparison();
+    }
+
+    private void RunComparison()
+    {
+        if (CmbPrimaryReport.SelectedItem is not ComboBoxItem { Tag: ReportArchiveEntry entryA } ||
+            CmbCompareTarget.SelectedItem is not ComboBoxItem { Tag: ReportArchiveEntry entryB })
         {
+            return;
+        }
+
+        if (entryA.Id.Equals(entryB.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            ShowUnavailableState(_loc.Get("diff.selectTwoDistinct"));
             return;
         }
 
         try
         {
-            ReportDiffResult diff = _diffService.CompareFiles(_primaryEntry.JsonPath, other.JsonPath, _loc);
-            RenderDiff(diff);
+            ReportDiffResult diff = _diffService.CompareFiles(entryA.JsonPath, entryB.JsonPath, _loc);
+            DiffAnalysisSummary analysis = ReportDiffService.BuildAnalysis(diff, _loc);
+            _lastDiff = diff;
+            _lastAnalysis = analysis;
+            RenderDiff(diff, analysis);
         }
         catch (Exception ex)
         {
             App.Logger.Warning("ReportDiff", $"Diff comparison failed: {ex.GetType().Name}");
-            TxtBaselineValue.Text = "—";
-            TxtCurrentValue.Text = "—";
-            TxtSummaryStrip.Text = _loc.Get("center.compareNoJson");
-            TxtNoDiff.Text = _loc.Get("center.compareNoJson");
-            ListDiffItems.ItemsSource = null;
-            TxtNoDiff.Visibility = Visibility.Visible;
+            ShowUnavailableState(_loc.Get("center.compareNoJson"));
         }
     }
 
-    private void RenderDiff(ReportDiffResult diff)
+    private void ShowUnavailableState(string message)
     {
-        TxtBaselineValue.Text = $"{diff.BaselineName}  ·  {diff.BaselineComputer}  ·  {diff.BaselineDate.ToLocalTime():yyyy-MM-dd HH:mm}";
-        TxtCurrentValue.Text = $"{diff.CurrentName}  ·  {diff.CurrentComputer}  ·  {diff.CurrentDate.ToLocalTime():yyyy-MM-dd HH:mm}";
+        _lastDiff = null;
+        _lastAnalysis = null;
+        _allRows = [];
+        TxtBaselineValue.Text = "—";
+        TxtCurrentValue.Text = "—";
+        TxtAnalysisHeadline.Text = message;
+        TxtSummaryStrip.Text = string.Empty;
+        TxtTrendLabel.Text = "—";
+        ListAnalysisHighlights.ItemsSource = null;
+        ListDiffItems.ItemsSource = null;
+        TxtNoDiff.Text = message;
+        TxtNoDiff.Visibility = Visibility.Visible;
+        BtnCopyAnalysis.IsEnabled = false;
+        UpdateFilterLabels(0, 0, 0, 0, 0);
+    }
+
+    private void RenderDiff(ReportDiffResult diff, DiffAnalysisSummary analysis)
+    {
+        TxtBaselineValue.Text = $"{diff.BaselineComputer}  ·  {diff.BaselineDate.ToLocalTime():yyyy-MM-dd HH:mm}";
+        TxtCurrentValue.Text = $"{diff.CurrentComputer}  ·  {diff.CurrentDate.ToLocalTime():yyyy-MM-dd HH:mm}";
+        TxtAnalysisHeadline.Text = analysis.Headline;
+        TxtTrendLabel.Text = analysis.TrendLabel;
+        ListAnalysisHighlights.ItemsSource = analysis.Highlights;
+
+        (string trendBg, string trendFg) = analysis.Trend switch
+        {
+            DiffOverallTrend.Improved => ("BadgeGreenBgBrush", "BadgeGreenFgBrush"),
+            DiffOverallTrend.Regressed => ("BadgeRedBgBrush", "BadgeRedFgBrush"),
+            DiffOverallTrend.Mixed => ("BadgeAmberBgBrush", "BadgeAmberFgBrush"),
+            _ => ("BadgeBlueBgBrush", "BadgeBlueFgBrush")
+        };
+        if (TryFindResource(trendBg) is Brush tb) BadgeTrend.Background = tb;
+        if (TryFindResource(trendFg) is Brush tf) TxtTrendLabel.Foreground = tf;
+
         TxtSummaryStrip.Text = _loc.Format(
             "diff.summary",
             diff.TotalDifferences,
@@ -104,7 +170,14 @@ public partial class ReportDiffWindow : Window
             diff.ChangedCount,
             diff.AddedCount + diff.RemovedCount);
 
-        var rows = diff.Items.Select(item =>
+        UpdateFilterLabels(
+            diff.TotalDifferences,
+            diff.RegressedCount,
+            diff.ImprovedCount,
+            diff.ChangedCount,
+            diff.AddedCount + diff.RemovedCount);
+
+        _allRows = diff.Items.Select(item =>
         {
             (string bgKey, string fgKey) = item.Kind switch
             {
@@ -117,6 +190,7 @@ public partial class ReportDiffWindow : Window
 
             return new DiffRowViewModel
             {
+                Kind = item.Kind,
                 Category = item.Category,
                 Field = item.Field,
                 BaselineValue = item.BaselineValue,
@@ -127,14 +201,82 @@ public partial class ReportDiffWindow : Window
             };
         }).ToList();
 
-        ListDiffItems.ItemsSource = rows;
-        TxtNoDiff.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnCopyAnalysis.IsEnabled = true;
+        ApplyRowFilters();
+    }
+
+    private void UpdateFilterLabels(int all, int regressed, int improved, int changed, int addedRemoved)
+    {
+        RadFilterAll.Content = $"{_loc.Get("finding.filterAll")} ({all})";
+        RadFilterRegressed.Content = $"{_loc.Get("diff.filter.regressed")} ({regressed})";
+        RadFilterImproved.Content = $"{_loc.Get("diff.filter.improved")} ({improved})";
+        RadFilterChanged.Content = $"{_loc.Get("diff.filter.changed")} ({changed})";
+        RadFilterAddedRemoved.Content = $"{_loc.Get("diff.filter.addedRemoved")} ({addedRemoved})";
+    }
+
+    private void OnFilterChecked(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        ApplyRowFilters();
+    }
+
+    private void OnFilterChanged(object sender, TextChangedEventArgs e)
+    {
+        TxtDiffSearchPlaceholder.Visibility = string.IsNullOrEmpty(TxtDiffSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+        if (_isInitializing) return;
+        ApplyRowFilters();
+    }
+
+    private void ApplyRowFilters()
+    {
+        IEnumerable<DiffRowViewModel> filtered = _allRows;
+        if (RadFilterRegressed.IsChecked == true)
+            filtered = filtered.Where(r => r.Kind == DiffChangeKind.Regressed);
+        else if (RadFilterImproved.IsChecked == true)
+            filtered = filtered.Where(r => r.Kind == DiffChangeKind.Improved);
+        else if (RadFilterChanged.IsChecked == true)
+            filtered = filtered.Where(r => r.Kind == DiffChangeKind.Changed);
+        else if (RadFilterAddedRemoved.IsChecked == true)
+            filtered = filtered.Where(r => r.Kind is DiffChangeKind.Added or DiffChangeKind.Removed);
+
+        string q = (TxtDiffSearch.Text ?? string.Empty).Trim();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            filtered = filtered.Where(r =>
+                r.Category.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                r.Field.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                r.BaselineValue.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                r.CurrentValue.Contains(q, StringComparison.OrdinalIgnoreCase));
+        }
+
+        List<DiffRowViewModel> list = filtered.ToList();
+        ListDiffItems.ItemsSource = list;
+        TxtNoDiff.Text = _allRows.Count == 0 ? _loc.Get("diff.noDiff") : _loc.Get("diff.noFilterMatch");
+        TxtNoDiff.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnCopyAnalysis(object sender, RoutedEventArgs e)
+    {
+        if (_lastDiff is null || _lastAnalysis is null) return;
+        try
+        {
+            string md = ReportDiffService.BuildMarkdownSummary(_lastDiff, _lastAnalysis, _loc);
+            Clipboard.SetText(md);
+            BtnCopyAnalysis.Content = _loc.Get("result.copied");
+            await Task.Delay(1600);
+            BtnCopyAnalysis.Content = _loc.Get("diff.copyAnalysis");
+        }
+        catch
+        {
+            // Ignore clipboard contention
+        }
     }
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
     private sealed class DiffRowViewModel
     {
+        public required DiffChangeKind Kind { get; init; }
         public required string Category { get; init; }
         public required string Field { get; init; }
         public required string BaselineValue { get; init; }
