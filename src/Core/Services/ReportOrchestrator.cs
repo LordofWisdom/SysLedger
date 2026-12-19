@@ -21,6 +21,43 @@ public sealed class ReportOrchestrator
     private readonly IReportGenerator? _pdfGenerator;
     private readonly IReportGenerator? _jsonGenerator;
     private readonly ReportArchiveService _archiveService = new();
+    private readonly SafeDiagnosticLogger? _logger;
+
+    /// <summary>
+    /// Executes a report pipeline stage while recording its duration and outcome to the optional diagnostic logger
+    /// (Developer Mode / Diagnostic Export). Exceptions are logged and rethrown unchanged.
+    /// </summary>
+    private async Task<T> TimeStageAsync<T>(string stage, string correlationId, Func<Task<T>> action)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            T result = await action().ConfigureAwait(false);
+            sw.Stop();
+            _logger?.RecordMetric($"ReportStage:{stage}", sw.ElapsedMilliseconds, succeeded: true, correlationId: correlationId);
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            sw.Stop();
+            _logger?.RecordMetric($"ReportStage:{stage}", sw.ElapsedMilliseconds, succeeded: false, context: "Canceled", correlationId: correlationId);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            sw.Stop();
+            _logger?.RecordMetric($"ReportStage:{stage}", sw.ElapsedMilliseconds, succeeded: false, context: ex.GetType().Name, correlationId: correlationId);
+            _logger?.Error("ReportGeneration", $"Report stage '{stage}' failed.", ex, "REPORT_STAGE_FAILED", stage, correlationId);
+            throw;
+        }
+    }
+
+    private Task<bool> TimeStage(string stage, string correlationId, Action action) =>
+        TimeStageAsync<bool>(stage, correlationId, () =>
+        {
+            action();
+            return Task.FromResult(true);
+        });
 
     public ReportOrchestrator(
         ICoreInventoryCollector coreCollector,
@@ -31,8 +68,10 @@ public sealed class ReportOrchestrator
         IReportGenerator docxGenerator,
         IReportGenerator csvGenerator,
         IReportGenerator? pdfGenerator = null,
-        IReportGenerator? jsonGenerator = null)
+        IReportGenerator? jsonGenerator = null,
+        SafeDiagnosticLogger? logger = null)
     {
+        _logger = logger;
         _coreCollector = coreCollector;
         _peripheralCollector = peripheralCollector;
         _telemetryCollector = telemetryCollector;
@@ -78,6 +117,9 @@ public sealed class ReportOrchestrator
             });
         }
 
+        string runCorrelationId = SafeDiagnosticLogger.NewCorrelationId();
+        _logger?.Info("ReportGeneration", $"Report pipeline started (Mode={options.Mode}).", "REPORT_PIPELINE_START", $"Mode={options.Mode}", runCorrelationId);
+
         ReportStep("progress.step.init");
         string outputDir = PathSecurity.ValidateOutputDirectory(options.OutputDirectory);
         if (options.UseStructuredArchive)
@@ -103,7 +145,8 @@ public sealed class ReportOrchestrator
 
         // Core Inventory (+ optional installed software when enabled)
         ReportStep("progress.step.core");
-        report.Core = await _coreCollector.CollectAsync(options, localizer, report.Warnings, cancellationToken).ConfigureAwait(false);
+        report.Core = await TimeStageAsync("CoreInventory", runCorrelationId,
+            () => _coreCollector.CollectAsync(options, localizer, report.Warnings, cancellationToken)).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(report.Core.ComputerName))
         {
             report.ComputerName = report.Core.ComputerName;
@@ -117,11 +160,13 @@ public sealed class ReportOrchestrator
         {
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.peripherals");
-            report.Peripherals = await _peripheralCollector.CollectAsync(options, localizer, report.Warnings, cancellationToken).ConfigureAwait(false);
+            report.Peripherals = await TimeStageAsync("Peripherals", runCorrelationId,
+                () => _peripheralCollector.CollectAsync(options, localizer, report.Warnings, cancellationToken)).ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.telemetry");
-            report.Telemetry = await _telemetryCollector.CollectAsync(report.Core, options, localizer, report.Warnings, cancellationToken).ConfigureAwait(false);
+            report.Telemetry = await TimeStageAsync("HealthTelemetry", runCorrelationId,
+                () => _telemetryCollector.CollectAsync(report.Core, options, localizer, report.Warnings, cancellationToken)).ConfigureAwait(false);
         }
 
         // Apply sensitive data masking BEFORE health evaluation so finding/factor strings never capture raw IPs or identifiers
@@ -134,7 +179,9 @@ public sealed class ReportOrchestrator
         {
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.evaluate");
-            report.Health = _evaluator.Evaluate(report.Core, report.Telemetry, options.IsAdministrator, localizer);
+            HealthTelemetryData telemetry = report.Telemetry;
+            report.Health = await TimeStageAsync("HealthEvaluation", runCorrelationId,
+                () => Task.FromResult(_evaluator.Evaluate(report.Core, telemetry, options.IsAdministrator, localizer))).ConfigureAwait(false);
         }
 
         if (options.MaskSensitiveData)
@@ -171,7 +218,7 @@ public sealed class ReportOrchestrator
 
         cancellationToken.ThrowIfCancellationRequested();
         ReportStep("progress.step.html");
-        _htmlGenerator.Generate(report, localizer, htmlPath);
+        await TimeStage("HtmlExport", runCorrelationId, () => _htmlGenerator.Generate(report, localizer, htmlPath)).ConfigureAwait(false);
 
         string generatedPdfPath = string.Empty;
         string pdfSkippedReason = string.Empty;
@@ -179,9 +226,12 @@ public sealed class ReportOrchestrator
         {
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.pdf");
+            var pdfSw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 generatedPdfPath = await Task.Run(() => _pdfGenerator.Generate(report, localizer, pdfPath), cancellationToken).ConfigureAwait(false);
+                pdfSw.Stop();
+                _logger?.RecordMetric("ReportStage:PdfExport", pdfSw.ElapsedMilliseconds, succeeded: !string.IsNullOrWhiteSpace(generatedPdfPath), correlationId: runCorrelationId);
                 if (string.IsNullOrWhiteSpace(generatedPdfPath))
                 {
                     pdfSkippedReason = localizer.Get("result.pdfUnavailableNotice");
@@ -199,6 +249,9 @@ public sealed class ReportOrchestrator
             }
             catch (Exception ex)
             {
+                pdfSw.Stop();
+                _logger?.RecordMetric("ReportStage:PdfExport", pdfSw.ElapsedMilliseconds, succeeded: false, context: ex.GetType().Name, correlationId: runCorrelationId);
+                _logger?.Error("PdfExport", "PDF rendering failed; HTML/JSON/CSV outputs remain available.", ex, "PDF_RENDER_FAILED", null, runCorrelationId);
                 pdfSkippedReason = $"{localizer.Get("result.pdfRenderFailedNotice")} ({ex.Message})";
                 report.Warnings.Add(new CollectionWarning
                 {
@@ -213,12 +266,12 @@ public sealed class ReportOrchestrator
         {
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.docx");
-            _docxGenerator.Generate(report, localizer, docxPath);
+            await TimeStage("DocxExport", runCorrelationId, () => _docxGenerator.Generate(report, localizer, docxPath)).ConfigureAwait(false);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
         ReportStep("progress.step.csv");
-        _csvGenerator.Generate(report, localizer, csvPath);
+        await TimeStage("CsvExport", runCorrelationId, () => _csvGenerator.Generate(report, localizer, csvPath)).ConfigureAwait(false);
 
         report.Files.PdfPath = generatedPdfPath;
         report.Files.PdfSkippedReason = pdfSkippedReason;
@@ -230,13 +283,15 @@ public sealed class ReportOrchestrator
         {
             cancellationToken.ThrowIfCancellationRequested();
             ReportStep("progress.step.json");
-            _jsonGenerator.Generate(report, localizer, jsonPath);
+            await TimeStage("JsonExport", runCorrelationId, () => _jsonGenerator.Generate(report, localizer, jsonPath)).ConfigureAwait(false);
         }
 
         if (options.UseStructuredArchive)
         {
             _archiveService.RegisterReport(outputDir, report);
         }
+
+        _logger?.Info("ReportGeneration", $"Report pipeline completed (Warnings={report.Warnings.Count}).", "REPORT_PIPELINE_OK", $"Mode={options.Mode}", runCorrelationId);
 
         progress?.Report(new ReportProgress
         {

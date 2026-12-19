@@ -15,6 +15,23 @@ public partial class App : System.Windows.Application
 
     private JsonLocalizer? _activeLocalizer;
     private volatile bool _isSilentMode;
+    private readonly System.Diagnostics.Stopwatch _sessionStopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try
+        {
+            _sessionStopwatch.Stop();
+            Logger.RecordMetric("AppSession", _sessionStopwatch.ElapsedMilliseconds, succeeded: e.ApplicationExitCode == 0, context: _isSilentMode ? "Silent" : "Interactive");
+            Logger.Info("AppLifecycle", $"Application shutting down (ExitCode={e.ApplicationExitCode}).", "APP_SHUTDOWN", $"ExitCode={e.ApplicationExitCode}");
+        }
+        catch
+        {
+            // Logging must never block shutdown
+        }
+
+        base.OnExit(e);
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -129,7 +146,8 @@ public partial class App : System.Windows.Application
                 new DocxReportGenerator(),
                 new CsvReportGenerator(),
                 new PdfReportGenerator(htmlGen),
-                new JsonReportGenerator());
+                new JsonReportGenerator(),
+                Logger);
 
             var options = new ReportOptions
             {
