@@ -11,7 +11,7 @@
 | Check | Command / Scope | Result | Details |
 | --- | --- | :---: | --- |
 | **Clean Release Build (`-warnaserror`)** | `dotnet build SysLedger.sln -c Release -warnaserror` | **PASSED** | All 7 projects (`Localization`, `Security`, `Core`, `Reporting`, `DataCollection`, `Application -> SysLedger.dll`, `Tests`): **0 Warnings, 0 Errors**. |
-| **Automated xUnit Test Suite** | `dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build` | **PASSED** | **154 / 154** passed, 0 failed, 0 skipped (Duration: ~0.4 s). 109 baseline tests + 29 `V094ImprovementsTests` + 15 `V094CompletionTests` + 1 `ExampleReportsTests`. |
+| **Automated xUnit Test Suite** | `dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build` | **PASSED** | **170 / 170** passed, 0 failed, 0 skipped (Duration: ~0.4 s). 109 baseline tests + 29 `V094ImprovementsTests` + 15 `V094CompletionTests` + 1 `ExampleReportsTests` + 16 `NetworkFilterInterfaceTests`. |
 | **Software Categorizer & 32/64-bit Summary** | `V094ImprovementsTests.SoftwareCategorizer*` | **PASSED** | Verified all 11 standard enterprise categories, total/unique-publisher/version/64-bit/32-bit/System/User breakdown consistency. |
 | **Multi-Source Serial Verification** | `V094ImprovementsTests.SerialNumberVerifier*` | **PASSED** | Verified `Verified`, `Detected`, `Conflicting`, `InvalidPlaceholder`, `Missing`, and `Unavailable` states across `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure`, and `Win32_BaseBoard` without fabricating values. |
 | **Network Adapter Classification** | `V094ImprovementsTests.NetworkAdapterClassifier*` | **PASSED** | Verified Physical (Ethernet / Wi-Fi) vs Virtual (WSL / Hyper-V) vs VPN classification and IPv4/IPv6 splitting. |
@@ -36,6 +36,7 @@
 | **Zero-Network Sandboxed `--silent --mask` One-Page Summary (`en-US`)** | `SysLedger.exe --lang en-US --mode OnePageSummary --out <temp> --silent --mask --no-docx` | **PASSED** | `ExitCode = 0`. Produced valid 1-page PDF (70.8 KB), HTML, JSON, CSV, and `Reports_Index.json`. |
 | **Zero-Network Sandboxed `--silent --mask` Standard + Software (`en-US`)** | `SysLedger.exe --lang en-US --mode Standard --out <temp> --silent --mask --software --no-docx` | **PASSED** | `ExitCode = 0`. Collected 66 installed apps (30× 64-bit, 36× 32-bit), 10 network adapters, and gracefully reported `SerialStatus=Unavailable` across 4 WMI sources inside restricted sandbox without fabricating data. |
 
+| **Field diagnostic package review (Windows 10 22H2, Entra ID–joined desktop, masked export)** | `SysLedger_Diagnostic_*.zip` from a real device, reviewed locally and deleted afterwards | **PASSED (after fix)** | Redaction verified (no MAC/IP/user path/tenant leakage). Found NDIS filter interfaces counted as adapters and a 1.7 s license query; both fixed. The fix was verified on Windows 11 only; re-running on the Windows 10 device is still pending. |
 | **Interactive GUI walkthrough (Windows 11, dark theme, Turkish UI)** | Generate Report → *Teknisyen ve Teslim* drawer | **PASSED** | Drawer opens and closes from the toggle; 4-column field grid with equal 34 px inputs; *Fiziksel Durum* list shows localized labels (previously raw tuple text). |
 | **Interactive GUI walkthrough (Windows 11)** | Report Center search box | **PASSED** | Placeholder and caret no longer overlap. |
 | **Interactive GUI walkthrough (Windows 11, dark theme)** | Report Center → tick 2 reports → *Compare Selected* | **PASSED** | Bulk bar shows “2 selected” and enables *Compare Selected*; the diff window opens with the older report as baseline, trend badge, summary, and working category filters (empty-state message shown). Found and fixed: filter labels were invisible in dark theme. |
@@ -52,5 +53,6 @@ The following environments were **not** physically executed in this session and 
 - Live physical **125% / 150% OS DPI** multi-monitor GUI walkthrough (Search box interaction, Report Center deletion flow, Developer Mode Settings card).
 - Live **OneDrive Known Folder Move** interactive archive operations.
 - **Windows ARM64** and **Authenticode-signed** binary execution.
+- Re-run of the network adapter / license fixes on the original **Windows 10 22H2 Entra ID** device.
 - **SysBrief → SysLedger installer upgrade** on a machine with a real SysBrief v0.9.0 – v0.9.2 installation (script compiled only; the legacy uninstall path was not executed).
 - GUI: typing into the handover fields, *Copy Analysis* clipboard output, the light theme, and the narrow (2-column) handover layout.

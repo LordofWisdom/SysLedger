@@ -74,6 +74,32 @@ public static class NetworkAdapterClassifier
         return ("Physical", "Other", IsVirtual: false, IsVpn: false);
     }
 
+    /// <summary>
+    /// True for binding-layer pseudo interfaces that are not network adapters on their own:
+    /// NDIS LightWeight Filter instances (WFP, QoS, VPN client filters such as "Ethernet-WFP 802.3 MAC Layer
+    /// LightWeight Filter-0000"), filter drivers, packet schedulers, kernel debug and legacy tunnel stubs.
+    /// Windows 10 exposes these through <c>NetworkInterface.GetAllNetworkInterfaces()</c> next to the real adapter
+    /// (same MAC), which otherwise inflates Physical/VPN counts and can report a "connected VPN" that does not exist.
+    /// </summary>
+    public static bool IsFilterOrNoiseInterface(string? name, string? description)
+    {
+        string combined = $"{name} {description}";
+        return ContainsAny(combined,
+                   "LightWeight Filter", "Filter Driver", "Packet Scheduler", "WFP Native MAC Layer",
+                   "WFP 802.3 MAC Layer", "Native WiFi Filter", "Virtual WiFi Filter", "Npcap Packet Driver",
+                   "Microsoft Kernel Debug", "WAN Miniport", "Teredo Tunneling", "6to4 Adapter", "ISATAP",
+                   "Wi-Fi Direct Virtual Adapter") ||
+               // Generic NDIS filter instance naming: "<adapter>-<filter name>-0000"
+               (combined.Contains("Filter", StringComparison.OrdinalIgnoreCase) &&
+                (EndsWithFilterInstanceSuffix(name) || EndsWithFilterInstanceSuffix(description)));
+    }
+
+    private static bool EndsWithFilterInstanceSuffix(string? value)
+    {
+        string v = (value ?? string.Empty).Trim();
+        return v.Length > 5 && v[^5] == '-' && v[^4..].All(char.IsAsciiDigit);
+    }
+
     public static string MapOperationalStatus(OperationalStatus status) => status switch
     {
         OperationalStatus.Up => "Connected",

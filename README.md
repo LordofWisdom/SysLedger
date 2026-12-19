@@ -186,7 +186,7 @@ SysLedger/
 ├── build/               # publish.ps1 (build/test/audit/package) & installer.iss (Inno Setup 6)
 ├── docs/                # Architecture, Code Review, Patch, Test, Enterprise Field Test Scenarios & SEO reports
 ├── examples/            # 100% synthetic sample PDF, HTML, JSON, and CSV outputs (CORP-LT-07)
-├── tests/               # Automated xUnit suite (154 tests)
+├── tests/               # Automated xUnit suite (170 tests)
 ├── llms.txt             # Structured product metadata for AI assistants and search discoverability
 ├── SysLedger.sln        # Visual Studio / .NET 10 solution
 └── .github/             # CI workflow (build.yml), Issue & PR templates
@@ -237,7 +237,7 @@ Full details: [SECURITY.md](SECURITY.md) · [docs/CODE_REVIEW_FINDINGS.md](docs/
 ## 15. Testing
 
 - **Release Build (`-warnaserror`):** Passing (**0 Warnings, 0 Errors**)
-- **Automated xUnit Test Suite:** Passing (**154 / 154** tests, including software categorization, multi-source serial verification, network adapter classification, 1-page technician sign-off PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, report-diff trend analysis, handover fields in every format, localization key coverage, and reproducible synthetic samples)
+- **Automated xUnit Test Suite:** Passing (**170 / 170** tests, including software categorization, multi-source serial verification, network adapter classification, 1-page technician sign-off PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, report-diff trend analysis, handover fields in every format, localization key coverage, and reproducible synthetic samples)
 - **NuGet Vulnerability Scan:** **0 vulnerable packages** across all 7 projects
 - **Live Windows 11 (x64) Zero-Network `--silent --mask` CLI Smoke Tests:** Passing (`OnePageSummary` + `Standard --software`, exit code `0`, valid PDF/HTML/JSON/CSV outputs)
 
@@ -266,7 +266,7 @@ See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## 18. Version History
 
-- **`v0.9.4` (2026-12-16, updated 2026-12-19):** Developer Mode & Diagnostic Export Center, multi-source serial verification, categorized software and multi-adapter network inventory, Report Center checkbox comparison with trend analysis and Markdown export, technician & handover details in every output format, SysBrief → SysLedger installer migration, 154 xUnit tests.
+- **`v0.9.4` (2026-12-16, updated 2026-12-19):** Developer Mode & Diagnostic Export Center, multi-source serial verification, categorized software and multi-adapter network inventory, Report Center checkbox comparison with trend analysis and Markdown export, technician & handover details in every output format, SysBrief → SysLedger installer migration, 170 xUnit tests.
 - **`v0.9.3` (2026-12-15):** Rebrand to `SysLedger`, P0–P3 security & data-accuracy hardening (22 findings resolved), opt-in network probe, SHA-256 HTML CSP, 109 xUnit tests, bilingual docs & AI transparency disclosure.
 - **`v0.9.2` (2026-12-15):** Browser-independent `PDFsharp 6.2.4` PDF engine, 30-day diagnostics, bulk archive delete, Inno Setup 6 installer, responsive UI redesign *(as SysBrief)*.
 - **`v0.9.1` (2026-12-15):** Windows 10 field fixes, redesigned Installed Software report, home quick toggles *(as SysBrief)*.

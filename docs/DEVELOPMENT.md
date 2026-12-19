@@ -11,7 +11,7 @@
 # 1. Clean Release build (warnings treated as errors)
 dotnet build SysLedger.sln -c Release -warnaserror
 
-# 2. Run all xUnit tests (expected: 154 / 154 passing)
+# 2. Run all xUnit tests (expected: 170 / 170 passing)
 dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build
 
 # 3. Check NuGet dependencies for vulnerabilities (expected: 0 vulnerable packages)
