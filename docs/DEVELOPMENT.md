@@ -39,6 +39,19 @@ Run before every tag. Record the results in `docs/TEST_REPORT.md`; only mark a c
 6. Manual smoke test below passes on Windows 11 and, if available, Windows 10 22H2.
 7. Tag, release and publish only after the owner's explicit approval.
 
+### Release Pipeline (CI-built packages)
+Release packages are built by GitHub Actions, not on a developer machine (SL-017), so that the published files can be traced to a public build and later code-signed (SL-018).
+
+1. **Dry run first:** *Actions → Build, Test & Package SysLedger → Run workflow* on `main`. The `release-check` job builds and packages everything a tag would, verifies the package names, `SHA256SUMS.txt` and the `CHANGELOG.md` section, and creates nothing on GitHub.
+2. **Tag:** create a signed tag `v<Version>` (`git tag -s v0.9.6 -m "SysLedger v0.9.6"`) and push it. The workflow stops if the tag does not match `<Version>` in `Directory.Build.props` or if the `CHANGELOG.md` section is missing.
+3. **Draft release:** the `draft-release` job (the only job with write access) uploads the CI-built Setup, Portable and Slim packages with their checksums as a **draft**. It never overwrites an existing release.
+4. **Smoke test and publish:** download the draft's packages, run the manual smoke test on them, then publish the draft by hand.
+
+`build\publish.ps1` stays the local developer build. It runs in stages (`-Stage Binaries | Package | Checksums`, default `All`) so CI can sign between them, and `-OutputRoot` writes to another folder instead of `dist/`.
+
+### Code Signing (SignPath Foundation, pending)
+SysLedger has applied for free code signing from the SignPath Foundation; see the *Code signing policy* in `README.md`. The signing steps in `build.yml` run only for `v*` tags **and** when the repository variable `SIGNPATH_ENABLED` is `true`. Then the workflow signs the binaries (artifact configuration `binaries`), builds the installer from the signed EXE, signs the installer (`installer`) and writes checksums last. The artifact configurations are kept in `.signpath/artifact-configurations/`. Required repository settings: secret `SIGNPATH_API_TOKEN` (entered by the owner only) and variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_POLICY_SLUG`, `SIGNPATH_ENABLED`. Inno Setup writes the uninstaller at install time, so `unins000.exe` stays unsigned.
+
 ### Manual Smoke Test
 1. **Masked CLI run:** `SysLedger.exe --mode Standard --lang en-US --out "$env:TEMP\sysledger-smoke" --silent --mask` exits with code 0. Search the output folder (file names and contents, including `Reports_Index.json`) for the machine name (`$env:COMPUTERNAME`), the user name and the domain: there must be no match; the file names contain `HOST-xxxxxx`.
 2. **Update check default (new install):** close the app, rename `%LocalAppData%\ITDeviceReporting\preferences.json`, start the app. Settings shows the update check unchecked, and Resource Monitor (Network tab) shows no connection to `api.github.com`. Restore the file afterwards.
@@ -50,6 +63,7 @@ The version number lives in exactly one place: `<Version>` in `Directory.Build.p
 - `<AssemblyVersion>` and `<FileVersion>` are derived from it (`$(Version).0`).
 - `build/publish.ps1` reads it from `Directory.Build.props` and names the packages with it. Passing a different `-ReleaseVersion` makes the script fail instead of silently producing mismatched packages.
 - `build/installer.iss` receives it from `publish.ps1` through `/DMyAppVersion` and has no fallback value; compiling it directly with ISCC stops with an error.
+- The `release-check` CI job fails when a `v*` tag does not equal `v<Version>`.
 - `src/Application/app.manifest` carries a fixed `assemblyIdentity` value that is not the product version.
 
 The application UI, report metadata (`FullDeviceReport.AppVersion`) and diagnostic packages read the version at runtime from `ITDeviceReporting.Core.AppInfo.Version` (the assembly version set by `Directory.Build.props`), so no C# or XAML file carries a hard-coded version. `V094CompletionTests.AppInfoVersionMatchesDirectoryBuildProps` guards this.

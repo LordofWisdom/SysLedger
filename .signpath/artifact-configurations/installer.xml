@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "installer" (SL-018).
+  Input: the "unsigned-installer" GitHub artifact (the Inno Setup EXE, built from the already signed SysLedger.exe).
+  Known limit: Inno Setup writes the uninstaller (unins000.exe) at install time, so it cannot be signed here.
+  Copy this into the SignPath project as the artifact configuration with the slug "installer".
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="SysLedger-v*-Setup-win-x64.exe" product-name="SysLedger">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

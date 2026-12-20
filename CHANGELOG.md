@@ -4,13 +4,17 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
-Report quality and privacy transparency (Sprint-02 of the Phase-2 engineering plan).
+Report quality and privacy transparency (Sprint-02) and CI-built releases with code-signing preparation (Sprint-03) of the Phase-2 engineering plan.
 
 ### Security
+- **Masked reports hide the handover organization and department (SL-040):** with `--mask` / the Settings toggle, the *Organization* and *Department* fields of the Technician & Handover panel are replaced by `***` in every output, and the same text is also replaced in notes and in redacted diagnostic logs. Unmasked reports are unchanged.
+- **CI actions are pinned to commit SHAs** (`actions/checkout`, `setup-dotnet`, `upload-artifact`, `download-artifact`); Dependabot keeps updating them.
 - **Redacted diagnostic packages no longer leak identifiers in log text (`DiagnosticPackageService`):** log and exception messages inside `SysLedger_Diagnostic_*.zip` only received pattern masking (IP, MAC, UUID, profile paths), so a computer, domain or tenant name, account name or serial number written into a log message stayed readable. They now get the same identifier replacement as report free text.
 - **Diagnostic packages use the same `HOST-xxxxxx` alias as masked reports:** the package used a new random key on every export (and masked the alias a second time), so support could not match a package to a masked report from the same device. It now uses the per-installation key; the key is still never written into the package.
 
 ### Changed
+- **Release packages are built by CI (SL-017):** a `v*` tag now builds, tests and packages the Setup, Portable and Slim files on GitHub-hosted runners, checks that the tag matches `Directory.Build.props`, verifies `SHA256SUMS.txt` and creates a **draft** GitHub release with the `CHANGELOG.md` section as notes. Publishing stays a manual step. A manual workflow run is a dry run that creates nothing.
+- **`build/publish.ps1` runs in stages** (`-Stage Binaries | Package | Checksums`, default `All` with the same output as before) and accepts `-OutputRoot`; `installer.iss` takes the EXE to package through `/DPortableExe`. The unused PFX signing step was removed from the workflow.
 - **Masked IP addresses show less (SL-030):** IPv4 keeps only the first octet (`10.50.4.42` → `10.*.*.*`, was `10.50.*.*`), IPv6 only the first group (`fe80:****:****`). Masked reports created with earlier versions show the IP fields as changed in *Compare Selected*.
 - **One-Page PDF card titles are consistent:** all cards use capitalized group titles; the storage card is now `STORAGE` / `DEPOLAMA` and the second operating-system card (install date, last boot, uptime, privilege) is `SYSTEM STATUS` / `SİSTEM DURUMU` instead of repeating "Operating System".
 - **README:** links to `PRIVACY.md` instead of `llms.txt` in the header (the file stays in the repository); masking section states the IP format and points to the field list; the roadmap no longer promises a fixed number of field-test devices.
@@ -24,7 +28,8 @@ Report quality and privacy transparency (Sprint-02 of the Phase-2 engineering pl
 
 ### Added
 - **`PRIVACY.md`:** data inventory (fields, sources, masking status including the fields that stay visible), local data flow and the two opt-in network features, local storage and retention, sharing guidance. It is not a compliance statement.
-- `ReportTextCasingTests`, `Sprint02MaskingTests` (27 new tests).
+- `ReportTextCasingTests`, `Sprint02MaskingTests` (27 new tests); `Sprint03HandoverMaskingTests` (4 new tests).
+- **Code signing policy** section in `README.md` / `README_TR.md` (SignPath Foundation application in progress; packages are unsigned until it is accepted) and SignPath artifact configurations in `.signpath/`. Signing steps in the workflow stay off until the owner enables them.
 
 ## [0.9.5] - 2026-12-20 (Privacy-Safe Masking, Offline-by-Default Update Check & Release Hygiene · Active Development)
 

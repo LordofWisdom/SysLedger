@@ -53,7 +53,8 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 | Handover panel (optional, typed by the user) | Assigned to, technician name | User input | ✅ `***` |
 | | Asset tag | User input | ✅ partly hidden |
 | | Notes | User input | ⚠️ pattern masking plus the identifiers above |
-| | Organization name, department, physical condition | User input | — **not masked**; leave empty in reports that are shared outside the organization |
+| | Organization name, department | User input | ✅ `***`; also replaced where the same text appears in notes and diagnostic logs |
+| | Physical condition | User input | — not masked (Good / Minor wear / Damaged) |
 | Report metadata | App version, language, mode, generation time, administrator flag, output file paths | SysLedger | JSON: local file paths are removed in masked mode |
 
 *Pattern masking* replaces MAC addresses, IPv4 / IPv6 addresses, UUIDs and `C:\Users\<name>` paths, together with the device's own computer name, domain, tenant, account names and serial number when they appear in free text. It cannot recognize every personal detail that a person types into a note.
@@ -72,7 +73,7 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 ## 5. Sharing reports and diagnostic packages
 
 - Use `--mask` (or the Settings toggle) for any report that leaves the organization, for example a helpdesk ticket or a public issue.
-- Fields marked "—" above (hardware, software names, security posture, volume labels, handover organization / department) remain visible in masked reports. Review a masked report before sharing it.
+- Fields marked "—" above (hardware, software names, security posture, volume labels, handover physical condition) remain visible in masked reports. Review a masked report before sharing it.
 - **Diagnostic package** (`SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip`, Developer Options): created only when the user exports it. Redaction is on by default. It contains logs, WMI timing, inventory JSON / CSV and a summary. With redaction on, it uses the same `HOST-xxxxxx` alias as masked reports from the same installation, and log / exception text gets the same identifier replacement as report free text. It is never sent anywhere automatically.
 - The developer asks for masked reports or redacted diagnostic packages only and does not store them in the public repository.
 

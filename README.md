@@ -114,6 +114,8 @@ Always verify integrity against `SHA256SUMS.txt`:
 Get-FileHash .\SysLedger-v0.9.5-Setup-win-x64.exe -Algorithm SHA256
 ```
 
+Release packages are currently **not code-signed**; see the [Code signing policy](#code-signing-policy).
+
 ---
 
 ## 7. Quick Start
@@ -233,6 +235,18 @@ Full dependency attributions are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_
 
 Full details: [SECURITY.md](SECURITY.md) · [docs/CODE_REVIEW_FINDINGS.md](docs/CODE_REVIEW_FINDINGS.md).
 
+### Code signing policy
+
+**Status:** SysLedger has applied for free open-source code signing from the [SignPath Foundation](https://signpath.org). Until the application is accepted, release packages are **unsigned** and Windows SmartScreen may warn; verify every download against `SHA256SUMS.txt`.
+
+How releases are built and signed:
+
+- Release packages are built only by the public GitHub Actions workflow ([`build.yml`](.github/workflows/build.yml)) on GitHub-hosted runners, from a version tag in this repository. The workflow creates a **draft** release; the maintainer reviews and publishes it manually.
+- Once signing is enabled, only SysLedger's own files are signed (`SysLedger.exe`, `SysLedger.dll`, `ITDeviceReporting.*.dll` and the Setup installer; see [`.signpath/`](.signpath/artifact-configurations)). Third-party libraries are shipped as published by their authors. Every signing request is approved manually.
+- Team roles (single maintainer): **Author, Reviewer and Approver:** [Mustafa Gültekin (@LordofWisdom)](https://github.com/LordofWisdom). External contributions are reviewed before merge. AI tools used in development are listed in [AI_DISCLOSURE.md](AI_DISCLOSURE.md); they cannot approve signing.
+
+**Privacy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The two optional network features (update check and LAN gateway / DNS probe) are off by default; details in [PRIVACY.md](PRIVACY.md).
+
 ---
 
 ## 15. Testing
@@ -249,8 +263,8 @@ Detailed verification matrix (including explicitly **untested** environments): [
 ## 16. Roadmap
 
 - Field validation on the physical devices available to the maintainer plus Windows 10 22H2 / Windows 11 virtual machines (Entra ID, Domain and Workgroup where accessible), using the Diagnostic Export Center. Results are published per environment as tested or not tested.
-- Build release packages in CI (draft GitHub Release from a version tag) as the basis for code signing.
-- Integrate Authenticode code signing into release builds before `v1.0.0`.
+- Build release packages in CI (draft GitHub Release from a version tag) as the basis for code signing: implemented, first used for the next release.
+- Integrate Authenticode code signing into release builds before `v1.0.0`: SignPath Foundation application in progress (see *Code signing policy*).
 
 ---
 

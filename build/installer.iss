@@ -8,6 +8,11 @@
   #error MyAppVersion is not defined. Build the installer through build/publish.ps1.
 #endif
 
+; The portable EXE to package. publish.ps1 passes /DPortableExe=<path> so CI can package an already signed EXE.
+#ifndef PortableExe
+  #define PortableExe "..\dist\win-x64\SysLedger.exe"
+#endif
+
 #define MyAppName "SysLedger"
 #define MyAppDisplayName "SysLedger"
 #define MyAppPublisher "Mustafa Gültekin"
@@ -58,7 +63,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\dist\win-x64\SysLedger.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PortableExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\SECURITY.md"; DestDir: "{app}"; Flags: ignoreversion

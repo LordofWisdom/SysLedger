@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "binaries" (SL-018).
+  Input: the "unsigned-binaries" GitHub artifact uploaded by .github/workflows/build.yml.
+  Signs only SysLedger's own files. Third-party DLLs (PDFsharp, WebView2, .NET) are left as published upstream.
+  Copy this into the SignPath project as the artifact configuration with the slug "binaries".
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="win-x64/SysLedger.exe" product-name="SysLedger">
+      <authenticode-sign/>
+    </pe-file>
+    <directory path="framework-dependent">
+      <pe-file path="SysLedger.exe" product-name="SysLedger">
+        <authenticode-sign/>
+      </pe-file>
+      <pe-file path="SysLedger.dll" product-name="SysLedger">
+        <authenticode-sign/>
+      </pe-file>
+      <pe-file-set>
+        <include path="ITDeviceReporting.*.dll" min-matches="5" max-matches="5"/>
+        <for-each>
+          <authenticode-sign/>
+        </for-each>
+      </pe-file-set>
+    </directory>
+  </zip-file>
+</artifact-configuration>

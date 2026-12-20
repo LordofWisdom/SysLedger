@@ -6,6 +6,21 @@
 
 ---
 
+## 0b. Unreleased Changes (Sprint-03, after `v0.9.5`)
+
+**Date:** 2026-12-21 · Windows 11 (`x64`), `.NET 10 SDK`, Inno Setup 6 · branch `sprint-03/ci-release-signing`
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Release Build (`-warnaserror`)** | `dotnet build SysLedger.sln -c Release -warnaserror` | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test ... -c Release` | **PASSED** | **234 / 234** (230 existing + 4 new `Sprint03HandoverMaskingTests`). With the masker change reverted, 3 of the 4 new tests failed, so they detect the leak. |
+| **Vulnerable Packages** | `dotnet list SysLedger.sln package --vulnerable --include-transitive` | **PASSED** | No vulnerable packages in all 7 projects. |
+| **Handover organization / department masking (SL-040)** | `Sprint03HandoverMaskingTests` | **PASSED** | Unmasked: values shown. Masked: `***` in the model, and absent from JSON, One-Page HTML, Standard HTML and CSV; a 2-letter department is masked as a whole value; the diagnostic-log redactor removes both. PDF and DOCX read the same masked model; no separate byte check. |
+| **Staged packaging (local)** | `publish.ps1 -Stage Binaries`, `Package`, `Checksums` and `-Stage All`, each with `-OutputRoot` in `%TEMP%` | **PASSED** | Both ways produce the same file list and the same checksum manifest names; the Slim ZIP has exactly the entries of the published v0.9.5 Slim ZIP; Inno Setup packaged the EXE passed through `/DPortableExe`. The published packages in `dist/` were not touched. Two separate builds of the single-file Portable EXE are not byte-identical (not investigated; the published v0.9.5 packages were built the same way). |
+| **Release-check script (local simulation)** | `release-check` bash step from `build.yml`, run in Git Bash with dummy packages and CRLF checksum files | **PASSED** | Passes for matching files and extracts the `CHANGELOG.md` section; fails when the tag does not match `<Version>`; fails when one package byte changes. |
+| **Workflow on GitHub (PR run, dry run, tag run)** | — | **NOT TESTED** | Runs only after push: the PR run checks the changed build job; the manual dry run (`workflow_dispatch`) and a real tag are still to be done. YAML syntax was not checked with a linter locally. |
+| **SignPath signing steps** | — | **NOT TESTED** | Disabled until the SignPath Foundation accepts the project and the owner enables `SIGNPATH_ENABLED`. |
+
 ## 0a. Unreleased Changes (Sprint-02, after `v0.9.5`)
 
 **Date:** 2026-12-20 · Windows 11 (`x64`), `.NET 10 SDK` · branch `sprint-02/report-quality-privacy`

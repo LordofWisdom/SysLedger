@@ -181,6 +181,9 @@ public static partial class SensitiveDataMasker
             report.Handover.AssignedTo = MaskUser(report.Handover.AssignedTo);
             report.Handover.TechnicianName = MaskUser(report.Handover.TechnicianName);
             report.Handover.AssetTag = MaskIdentifierIfReal(report.Handover.AssetTag);
+            // Organization and department identify the company: masked like the domain and tenant (SL-040).
+            report.Handover.OrganizationName = ReplaceIdentityTokens(report.Handover.OrganizationName, identityTokens);
+            report.Handover.Department = ReplaceIdentityTokens(report.Handover.Department, identityTokens);
             report.Handover.Notes = Free(report.Handover.Notes);
         }
 
@@ -263,6 +266,7 @@ public static partial class SensitiveDataMasker
             ComputerName = rawReport?.ComputerName ?? string.Empty,
             TargetUser = rawReport?.TargetUser ?? string.Empty,
             Core = rawReport?.Core ?? new CoreInventoryData(),
+            Handover = rawReport?.Handover,
         };
         IReadOnlyList<KeyValuePair<string, string>> tokens = BuildIdentityTokens(probe, aliasKey, Environment.MachineName);
         string activeUser = probe.Core.ActiveUser ?? string.Empty;
@@ -305,6 +309,10 @@ public static partial class SensitiveDataMasker
         }
 
         Add(sec.WorkplaceTenantName, MaskedToken);
+
+        // Handover organization and department name the company just like the domain does (SL-040).
+        Add(report.Handover?.OrganizationName, MaskedToken);
+        Add(report.Handover?.Department, MaskedToken);
 
         foreach (string? account in new[] { report.TargetUser, report.Core.ActiveUser })
         {
