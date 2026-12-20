@@ -189,7 +189,7 @@ SysLedger/
 ├── tests/               # Automated xUnit suite (188 tests)
 ├── llms.txt             # Structured product metadata for AI assistants and search discoverability
 ├── SysLedger.sln        # Visual Studio / .NET 10 solution
-└── .github/             # CI workflow (build.yml), Issue & PR templates
+└── .github/             # CI workflow (build.yml), Dependabot config, Issue & PR templates
 ```
 
 See [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) for data-flow diagrams and module boundaries.

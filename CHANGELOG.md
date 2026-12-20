@@ -12,7 +12,11 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **Update check is off by default for new installations:** `CheckUpdatesOnStartup` now defaults to `false`; users who already enabled it keep their setting. The README, SECURITY and architecture documents describe the check as opt-in.
 - **Single version source for packaging:** `AssemblyVersion` / `FileVersion` are derived from `<Version>` in `Directory.Build.props`; `build/publish.ps1` reads the version from there and fails on a mismatching `-ReleaseVersion`; `build/installer.iss` no longer has a fallback version; `app.manifest` uses a fixed identity version. Guarded by `VersionSourceTests`.
 
+- **CI:** `actions/checkout` v4 → v7 (moves off the deprecated Node.js 20 runtime).
+- **Test fixtures use synthetic identities only:** the remaining real-person test user names were replaced with `CORP\demo.user` / `Demo User`.
+
 ### Added
+- `SECURITY.md` section on supply-chain checks (CI gates, CodeQL default setup, Dependabot and the PDFsharp license pin).
 - `MaskingCoverageTests` (masked output content, file names and index stay free of synthetic host / domain / tenant / account values; alias determinism; unmasked path unchanged), `VersionSourceTests`, `DependencyLicenseTests`.
 - Release checklist and manual smoke test in `docs/DEVELOPMENT.md`.
 

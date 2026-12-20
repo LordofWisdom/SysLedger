@@ -18,13 +18,13 @@ public sealed class HardeningAndSnapshotTests
             LanguageCode = "tr-TR",
             GeneratedAt = new DateTimeOffset(2026, 12, 14, 15, 0, 0, TimeSpan.FromHours(3)),
             ComputerName = "CORP-WORKSTATION-ENG-99",
-            TargetUser = @"CORP\mustafa.gultekin",
+            TargetUser = @"CORP\demo.user",
             IsAdministrator = true,
             Core = new CoreInventoryData
             {
                 DeviceType = loc.Get("chassis.workstation"),
                 ComputerName = "CORP-WORKSTATION-ENG-99",
-                ActiveUser = @"CORP\mustafa.gultekin",
+                ActiveUser = @"CORP\demo.user",
                 Manufacturer = "Hewlett-Packard Enterprise Systems Corporation",
                 Model = "ZBook Fury 16 G11 Mobile Workstation PC Ultra Edition",
                 SerialNumber = "5CG4099887",

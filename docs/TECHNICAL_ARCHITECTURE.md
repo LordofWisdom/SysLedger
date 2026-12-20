@@ -22,7 +22,7 @@ flowchart TD
     K -- "Yes" --> L["WindowsPeripheralCollector + WindowsHealthTelemetryCollector (Opt-in Net Probe)"]
     K -- "No" --> M{"MaskSensitiveData (--mask)?"}
     L --> M
-    M -- "Yes" --> N["SensitiveDataMasker.Apply (Pre-Evaluation)"]
+    M -- "Yes" --> N["SensitiveDataMasker.Apply (Pre-Evaluation: HOST-xxxxxx alias via MaskAliasKeyStore, domain / tenant / account prefix masking)"]
     M -- "No" --> O{"Mode == Advanced?"}
     N --> O
     O -- "Yes" --> P["HealthEvaluator (0–100 Score + Coverage % + Insufficient Data Guard)"]
@@ -34,7 +34,7 @@ flowchart TD
     Q --> Q3["JsonReportGenerator (schemaVersion: 1, Redacted Paths If Masked)"]
     Q --> Q4["CsvReportGenerator (OWASP CsvEscape, Fixed Columns)"]
     Q --> Q5["DocxReportGenerator (OpenXML tblGrid, XML 1.0 Sanitized)"]
-    Q1 & Q2 & Q3 & Q4 & Q5 --> S["ReportArchiveService (Named Mutex + Rollback + Index Sanitization)"]
+    Q1 & Q2 & Q3 & Q4 & Q5 --> S["ReportArchiveService (Named Mutex + Rollback + Index Sanitization; masked runs use the alias in file names and index)"]
     S --> G
 ```
 

@@ -23,7 +23,7 @@ public sealed class JsonAndDiffTests
                 OrganizationName = "Contoso IT",
                 Department = "Engineering",
                 AssetTag = "IT-2026-0042",
-                AssignedTo = "Mustafa Gültekin"
+                AssignedTo = "Demo User"
             },
             Core = new CoreInventoryData
             {

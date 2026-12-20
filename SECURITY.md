@@ -39,6 +39,10 @@
    - Technician names entered in the Technician & Handover panel are redacted by `--mask` / masked sharing like other personal names.
 9. **Safe SysBrief → SysLedger Installer Migration**
    - The installer removes a legacy SysBrief (v0.9.0 – v0.9.2) installation by running only an existing Inno Setup `unins*.exe` referenced by that AppId's uninstall key. An elevated (per-machine) setup never executes an uninstall command read from the user-writable `HKCU` hive; per-user legacy installs are removed only by a per-user setup.
+10. **Supply Chain & Continuous Verification**
+   - Every push and pull request to `main` runs a clean `-warnaserror` Release build, the full xUnit suite and `dotnet list package --vulnerable --include-transitive` (`.github/workflows/build.yml`, least-privilege `contents: read`).
+   - GitHub CodeQL code scanning (default setup, C# and GitHub Actions) analyses pull requests and `main`.
+   - Dependabot proposes NuGet and GitHub Actions updates weekly. PDFsharp `>= 6.5.0` is ignored because those versions are AGPL / commercial with a runtime license check; `DependencyLicenseTests` fails the build if PDFsharp is raised to 6.5.0 or later.
 
 ### Known Remaining Risks
 
