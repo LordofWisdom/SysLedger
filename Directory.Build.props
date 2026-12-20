@@ -6,7 +6,7 @@
     <Product>SysLedger</Product>
     <Description>Offline, read-only Windows 10/11 IT device inventory, peripheral discovery, 30-day health diagnostics, and browser-independent A4 PDF/HTML/JSON reporting tool.</Description>
     <RepositoryUrl>https://github.com/LordofWisdom/SysLedger</RepositoryUrl>
-    <Version>0.9.4</Version>
+    <Version>0.9.5</Version>
     <!-- Single version source: change only <Version>. Assembly/file versions, publish.ps1 and installer.iss derive from it. -->
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>

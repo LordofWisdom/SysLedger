@@ -1,6 +1,6 @@
-# Enterprise Multi-Device Field Testing Guide (SysLedger v0.9.4)
+# Enterprise Multi-Device Field Testing Guide (SysLedger v0.9.5)
 
-This guide provides structured test plans for validating **SysLedger v0.9.4** across real Windows 10/11 endpoints (10–15 heterogeneous corporate and personal devices) and collecting standardized **Diagnostic Export ZIP** bundles for cross-device issue analysis.
+This guide provides structured test plans for validating **SysLedger v0.9.5** across real Windows 10/11 endpoints (10–15 heterogeneous corporate and personal devices) and collecting standardized **Diagnostic Export ZIP** bundles for cross-device issue analysis.
 
 ---
 

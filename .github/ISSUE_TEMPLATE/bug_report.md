@@ -6,7 +6,7 @@ labels: bug
 ---
 
 ## Environment
-- **SysLedger Version:** (e.g., `v0.9.4` — shown in the About window)
+- **SysLedger Version:** (e.g., `v0.9.5` — shown in the About window)
 - **Distribution:** (Setup.exe / Portable EXE / Slim ZIP / Source build)
 - **Windows Edition & Build:** (e.g., Windows 11 24H2 / Windows 10 22H2)
 - **Privilege Context:** (Standard User / Elevated Administrator)

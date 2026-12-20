@@ -1,4 +1,4 @@
-# Technical Architecture — SysLedger v0.9.4
+# Technical Architecture — SysLedger v0.9.5
 
 **SysLedger** *(formerly previewed as SysBrief)* is structured as a modular `.NET 10 LTS` solution with strict separation between UI, orchestration, read-only Windows data collection, reporting engines, localization, and security controls.
 

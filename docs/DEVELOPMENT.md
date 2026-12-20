@@ -1,9 +1,9 @@
-# Developer Guide — SysLedger v0.9.4
+# Developer Guide — SysLedger v0.9.5
 
 ## Prerequisites
 - Windows 10 / 11 (`x64`)
 - [.NET 10 SDK](https://dotnet.microsoft.com/) (verified with `10.0.405`)
-- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.4-Setup-win-x64.exe`
+- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.5-Setup-win-x64.exe`
 
 ## Build, Test & Security Audit Commands
 
@@ -11,7 +11,7 @@
 # 1. Clean Release build (warnings treated as errors)
 dotnet build SysLedger.sln -c Release -warnaserror
 
-# 2. Run all xUnit tests (expected: 188 / 188 passing)
+# 2. Run all xUnit tests (expected: 203 / 203 passing)
 dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build
 
 # 3. Check NuGet dependencies for vulnerabilities (expected: 0 vulnerable packages)
@@ -33,6 +33,7 @@ Run before every tag. Record the results in `docs/TEST_REPORT.md`; only mark a c
 1. `<Version>` in `Directory.Build.props` is the intended release version and `CHANGELOG.md` has a matching section (move the `[Unreleased]` entries).
 2. Steps 1–3 above pass: 0 warnings, all tests green, 0 vulnerable packages.
 3. `build\publish.ps1` succeeds and the EXE `FileVersion` equals `<Version>.0` (right-click → Properties → Details).
+   `publish.ps1` empties `dist/` before building. Copy the previous release's packages somewhere else first if you need a local copy; the published files stay on the GitHub Release page.
 4. Dependency licenses: no package was moved to a copyleft or commercial-only license (see `THIRD_PARTY_NOTICES.md`; PDFsharp must stay below 6.5.0).
 5. Privacy scan of the release diff: no real host names, serials, user names, IPs, tenant or domain names; only the synthetic sample values (`CORP-LT-07`, `PF4X9012-DEMO`, `Demo Technician`).
 6. Manual smoke test below passes on Windows 11 and, if available, Windows 10 22H2.

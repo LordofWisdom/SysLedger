@@ -4,7 +4,7 @@
 
 **SysLedger** *(formerly previewed as SysBrief)* is engineered as a local, strictly **read-only**, offline-first Windows diagnostics and IT inventory reporting tool.
 
-### Implemented Controls (`v0.9.4`)
+### Implemented Controls (`v0.9.5`)
 
 1. **Read-Only Local Data Collection & Strictly Offline Default**
    - Uses read-only WMI/CIM, Win32 (`CfgMgr32`, `User32`, `Shell32`, `Propsys`), Registry, Event Log (`EventLogReader`), and strictly offline Windows Update Agent (`Online = false`, timeout-guarded, COM-released) APIs.
@@ -18,7 +18,7 @@
 3. **Browser-Independent Native PDF Generation**
    - `PdfReportGenerator` renders A4 PDFs directly in-process via MIT-licensed `PDFsharp 6.2.4` and local TrueType system fonts — zero external browser execution, zero temporary browser profiles, and zero `--no-sandbox` exposure.
 4. **Least-Privilege Startup, Safe Process Runner & Hardened UAC Relaunch**
-   - Application manifest requests `asInvoker` (no UAC elevation on startup); `SysLedger-v0.9.4-Setup-win-x64.exe` defaults to per-user least-privilege (`PrivilegesRequired=lowest`).
+   - Application manifest requests `asInvoker` (no UAC elevation on startup); `SysLedger-v0.9.5-Setup-win-x64.exe` defaults to per-user least-privilege (`PrivilegesRequired=lowest`).
    - Helper executables (`nvidia-smi.exe`, `dsregcmd.exe`) are executed exclusively through `SafeProcessRunner`, which enforces protected `System32` / `Program Files` path validation (`PathSecurity.IsTrustedProtectedExecutable`), asynchronous stdout/stderr draining prior to `WaitForExit`, and process-tree termination on timeout.
    - Optional UAC elevation arguments are whitelisted by `CommandLineGuard` (including `--no-software`, `--no-mask`, `--no-net-probe`) and escaped with Win32 `CommandLineToArgvW` backslash rules (`SafeProcessRunner.EscapeWindowsArgument`).
 5. **Path Containment, Symlink/Junction Protection & Archive Integrity**
@@ -46,7 +46,7 @@
 
 ### Known Remaining Risks
 
-- Distributed binaries (`SysLedger-v0.9.4-Setup-win-x64.exe`, `SysLedger-v0.9.4-Portable-win-x64.exe` and the Slim ZIP) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
+- Distributed binaries (`SysLedger-v0.9.5-Setup-win-x64.exe`, `SysLedger-v0.9.5-Portable-win-x64.exe` and the Slim ZIP) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
 - Crash dump files are inspected for metadata only; deep faulting-driver symbol analysis requires local WinDbg.
 
 ### Reporting a Vulnerability

@@ -1,12 +1,12 @@
-# Test & Verification Report — SysLedger v0.9.4
+# Test & Verification Report — SysLedger v0.9.5
 
-**Date:** 2026-12-16 (initial v0.9.4 build) · updated 2026-12-19 (v0.9.4 completion pass)  
+**Date:** 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
-**Core Reporting Rule:** Only checks actually executed on `v0.9.4` are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
+**Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
 
-## 0. Unreleased Changes (after `v0.9.4`, not yet released)
+## 0. `v0.9.5` Changes
 
 **Date:** 2026-12-19 · Windows 11 (`x64`), `.NET 10 SDK`
 
@@ -19,6 +19,8 @@
 | **Version Source** | `VersionSourceTests`, `publish.ps1 -ReleaseVersion 9.9.9` | **PASSED** | EXE `FileVersion` = `<Version>.0`; a mismatching `-ReleaseVersion` stops the script. |
 | **GitHub Actions CI** | PR #8 (`build.yml`) | **PASSED** | Build, tests, vulnerable-package check, portable publish and artifact upload on `windows-latest`. CodeQL default setup reported no alerts. |
 | **Dependency Updates** | Dependabot PRs #2–#5, #7 + `e240718` | **PASSED** | Test SDK 18.13.0, xUnit runner 4.0.2, coverlet 10.1.1, checkout v7, setup-dotnet v6, upload-artifact v7: local `-warnaserror` build 0 warnings, 203 / 203 tests, 0 vulnerable packages; CI on `main` green without the Node.js 20 deprecation warning. |
+| **Packaging (`publish.ps1`)** | `build\publish.ps1` on the `v0.9.5` release branch | **PASSED** | Exit code 0; reads `0.9.5` from `Directory.Build.props`; Setup, Portable and Slim packages named `v0.9.5`; Portable EXE `FileVersion` 0.9.5.0. Release packages are rebuilt from the tagged commit. |
+| **Synthetic Sample Reports** | `SYSLEDGER_WRITE_EXAMPLES=1` + `ExampleReportsTests` | **PASSED** | `examples/` regenerated with `v0.9.5`; only the version text and `exportedAt` changed. |
 | **Update Check Default (GUI)** | Manual Smoke Test steps 2–3 (`docs/DEVELOPMENT.md`) | **NOT TESTED** | Code default verified (`CheckUpdatesOnStartup` = `false`); the GUI and Resource Monitor check has not been run yet. |
 | **Windows 10 22H2** | Manual Smoke Test | **NOT TESTED** | No Windows 10 machine or VM used. |
 

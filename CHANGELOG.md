@@ -2,7 +2,9 @@
 
 All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are documented in this file.
 
-## [Unreleased]
+## [0.9.5] - 2026-12-20 (Privacy-Safe Masking, Offline-by-Default Update Check & Release Hygiene · Active Development)
+
+Privacy and release-hygiene release from Sprint-01 of the Phase-2 engineering plan.
 
 ### Security
 - **Masked reports no longer reveal the computer or organization (`SensitiveDataMasker`, `MaskAliasKeyStore`):** With `--mask` / the Settings toggle, the computer name was still written into output file names, the HTML `<title>` and `Reports_Index.json`. It is now replaced everywhere by a keyed alias `HOST-xxxxxx` (HMAC-SHA256 with a random 32-byte per-installation key in `%LocalAppData%\ITDeviceReporting\mask-alias.key`). The domain / workgroup name (the Windows default `WORKGROUP` is kept), the Microsoft Entra tenant name and account prefixes (`CORP\user` → `***\***`) are masked as well, including inside free-text fields.
