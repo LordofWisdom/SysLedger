@@ -8,7 +8,7 @@
 
 ## 0. `v0.9.5` Changes
 
-**Date:** 2026-12-19 · Windows 11 (`x64`), `.NET 10 SDK`
+**Date:** 2026-12-19 (build, tests, packaging) · 2026-12-20 (GUI smoke test) · Windows 11 (`x64`), `.NET 10 SDK`
 
 | Check | Command / Scope | Result | Details |
 | --- | --- | :---: | --- |
@@ -21,7 +21,11 @@
 | **Dependency Updates** | Dependabot PRs #2–#5, #7 + `e240718` | **PASSED** | Test SDK 18.13.0, xUnit runner 4.0.2, coverlet 10.1.1, checkout v7, setup-dotnet v6, upload-artifact v7: local `-warnaserror` build 0 warnings, 203 / 203 tests, 0 vulnerable packages; CI on `main` green without the Node.js 20 deprecation warning. |
 | **Packaging (`publish.ps1`)** | `build\publish.ps1` on the `v0.9.5` release branch | **PASSED** | Exit code 0; reads `0.9.5` from `Directory.Build.props`; Setup, Portable and Slim packages named `v0.9.5`; Portable EXE `FileVersion` 0.9.5.0. Release packages are rebuilt from the tagged commit. |
 | **Synthetic Sample Reports** | `SYSLEDGER_WRITE_EXAMPLES=1` + `ExampleReportsTests` | **PASSED** | `examples/` regenerated with `v0.9.5`; only the version text and `exportedAt` changed. |
-| **Update Check Default (GUI)** | Manual Smoke Test steps 2–3 (`docs/DEVELOPMENT.md`) | **NOT TESTED** | Code default verified (`CheckUpdatesOnStartup` = `false`); the GUI and Resource Monitor check has not been run yet. |
+| **Update Check Default (GUI)** | Portable `v0.9.5` EXE, `--lang tr-TR`, `preferences.json` moved aside | **PASSED** | `Get-NetTCPConnection -OwningProcess` polled every 100 ms for 20 s: no TCP connection. Settings → "Check for a new version at startup" is off. A `preferences.json` written from defaults (by toggling a quick option) contains `"CheckUpdatesOnStartup": false`. |
+| **Update Check Opt-In (positive control)** | Same EXE with an existing `preferences.json` where `CheckUpdatesOnStartup` = `true` | **PASSED** | One HTTPS connection to `140.82.121.6:443` (GitHub) within 20 s; the setting is kept after the upgrade and shown as on in Settings; `preferences.json` unchanged by the run. |
+| **GUI Report Generation (`tr-TR`)** | One-Page (elevated after the UAC prompt) and Standard (standard user, "No" on the admin prompt) from the main window | **PASSED** | Both completed with 0 warnings; PDF, HTML, JSON and CSV written; One-Page PDF exactly 1 page, Standard PDF 5 pages; `v0.9.5` shown in the PDF. No raw localization key in HTML, CSV or PDF text (all 811 keys searched; the search was checked against a sample containing a key). Output files moved to the local private test folder afterwards. |
+| **GUI Masked Report** | "Sensitive Data Masking" quick option + One-Page, standard user | **PASSED** | File names start with `HOST-xxxxxx`; the real computer name appears in none of the PDF text, HTML, CSV or JSON; serial numbers, UUID and disk serial are masked in JSON. The only personal name left is the fixed author credit in the footer, which is not collected from the device. |
+| **Turkish upper-case labels in PDF** | Visual / `pdftotext` review of the `tr-TR` PDFs above | **KNOWN ISSUE** | KPI card labels use `ToUpperInvariant()`, so `ı`/`i` are not converted the Turkish way (e.g. "ADı", "İŞLEMCI" instead of "ADI", "İŞLEMCİ"). Present since `v0.9.2` (`PdfReportGenerator.OnePage.cs`, `PdfReportGenerator.cs`); cosmetic, not fixed in `v0.9.5`. |
 | **Windows 10 22H2** | Manual Smoke Test | **NOT TESTED** | No Windows 10 machine or VM used. |
 
 ---
