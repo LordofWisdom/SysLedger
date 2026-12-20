@@ -23,6 +23,13 @@ public sealed class DiagnosticExportRequest
     public FullDeviceReport? Report { get; init; }
     public required SafeDiagnosticLogger Logger { get; init; }
     public List<ReportGenerationStatusRecord> RecentReportStatuses { get; init; } = [];
+
+    /// <summary>
+    /// Key for the HOST-xxxxxx computer-name alias. When null and redaction is on, the per-installation
+    /// key from MaskAliasKeyStore is used, so the package matches masked reports from the same installation.
+    /// Intended for tests.
+    /// </summary>
+    public byte[]? MaskAliasKey { get; init; }
 }
 
 public sealed class ReportGenerationStatusRecord
@@ -113,21 +120,26 @@ public sealed class DiagnosticPackageService
         }
 
         // Prepare sanitized deep-cloned report payload so live UI report is never mutated
-        FullDeviceReport? report = PrepareReportCopy(request.Report, request.RedactSensitiveData);
+        byte[]? aliasKey = request.RedactSensitiveData
+            ? request.MaskAliasKey ?? MaskAliasKeyStore.GetOrCreate()
+            : null;
+        FullDeviceReport? report = PrepareReportCopy(request.Report, aliasKey);
+        // Log and exception text can mention the computer, domain or tenant name (UNC paths, WMI errors).
+        Func<string?, string>? identityRedactor = aliasKey is null
+            ? null
+            : SensitiveDataMasker.CreateFreeTextRedactor(request.Report, aliasKey);
         DiagnosticSnapshot snap = request.Logger.GetSnapshot();
 
         string RedactStr(string? s)
         {
             string safe = SafeDiagnosticLogger.SanitizeText(s);
-            if (!request.RedactSensitiveData) return safe;
-            return SensitiveDataMasker.MaskFreeText(safe);
+            return identityRedactor is null ? safe : identityRedactor(safe);
         }
 
         string RedactMultiline(string? s)
         {
             string safe = SafeDiagnosticLogger.SanitizeMultilineLog(s);
-            if (!request.RedactSensitiveData) return safe;
-            return SensitiveDataMasker.MaskFreeText(safe);
+            return identityRedactor is null ? safe : identityRedactor(safe);
         }
 
         List<DiagnosticLogEvent> safeEvents = snap.Events.Select(e => new DiagnosticLogEvent
@@ -274,8 +286,11 @@ public sealed class DiagnosticPackageService
 
         filePayloads.Add(("system/device_identity.json", JsonSerializer.Serialize(new
         {
-            computerName = request.RedactSensitiveData
-                ? SensitiveDataMasker.MaskIdentifier(core?.ComputerName ?? Environment.MachineName)
+            // When redacting, the report copy is already masked (HOST-xxxxxx alias); do not mask it twice.
+            computerName = aliasKey is not null
+                ? (string.IsNullOrWhiteSpace(core?.ComputerName)
+                    ? SensitiveDataMasker.BuildHostAlias(Environment.MachineName, aliasKey)
+                    : core.ComputerName)
                 : (core?.ComputerName ?? Environment.MachineName),
             activeUser = core?.ActiveUser ?? (request.RedactSensitiveData ? "***" : string.Empty),
             manufacturer = core?.Manufacturer ?? string.Empty,
@@ -290,9 +305,7 @@ public sealed class DiagnosticPackageService
                 isDomainJoined = core?.Security.IsDomainJoined ?? false,
                 isEntraIdJoined = core?.Security.IsEntraIdJoined ?? false,
                 isWorkplaceJoined = core?.Security.IsWorkplaceJoined ?? false,
-                workplaceTenantName = request.RedactSensitiveData
-                    ? SensitiveDataMasker.MaskIdentifierIfReal(core?.Security.WorkplaceTenantName)
-                    : (core?.Security.WorkplaceTenantName ?? string.Empty)
+                workplaceTenantName = core?.Security.WorkplaceTenantName ?? string.Empty
             }
         }, PrettyJson), "application/json"));
 
@@ -477,7 +490,7 @@ public sealed class DiagnosticPackageService
         };
     }
 
-    private static FullDeviceReport? PrepareReportCopy(FullDeviceReport? source, bool redact)
+    private static FullDeviceReport? PrepareReportCopy(FullDeviceReport? source, byte[]? aliasKey)
     {
         if (source is null) return null;
         // Deep-clone via JSON serialization so live report objects are never mutated
@@ -485,9 +498,9 @@ public sealed class DiagnosticPackageService
         FullDeviceReport? clone = JsonSerializer.Deserialize<FullDeviceReport>(raw, PrettyJson);
         if (clone is null) return null;
 
-        if (redact && !clone.IsMasked)
+        if (aliasKey is not null && !clone.IsMasked)
         {
-            SensitiveDataMasker.Apply(clone);
+            SensitiveDataMasker.Apply(clone, aliasKey);
         }
 
         // Always strip absolute local paths from Files section inside diagnostic bundles

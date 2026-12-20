@@ -2,6 +2,30 @@
 
 All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are documented in this file.
 
+## [Unreleased]
+
+Report quality and privacy transparency (Sprint-02 of the Phase-2 engineering plan).
+
+### Security
+- **Redacted diagnostic packages no longer leak identifiers in log text (`DiagnosticPackageService`):** log and exception messages inside `SysLedger_Diagnostic_*.zip` only received pattern masking (IP, MAC, UUID, profile paths), so a computer, domain or tenant name, account name or serial number written into a log message stayed readable. They now get the same identifier replacement as report free text.
+- **Diagnostic packages use the same `HOST-xxxxxx` alias as masked reports:** the package used a new random key on every export (and masked the alias a second time), so support could not match a package to a masked report from the same device. It now uses the per-installation key; the key is still never written into the package.
+
+### Changed
+- **Masked IP addresses show less (SL-030):** IPv4 keeps only the first octet (`10.50.4.42` → `10.*.*.*`, was `10.50.*.*`), IPv6 only the first group (`fe80:****:****`). Masked reports created with earlier versions show the IP fields as changed in *Compare Selected*.
+- **One-Page PDF card titles are consistent:** all cards use capitalized group titles; the storage card is now `STORAGE` / `DEPOLAMA` and the second operating-system card (install date, last boot, uptime, privilege) is `SYSTEM STATUS` / `SİSTEM DURUMU` instead of repeating "Operating System".
+- **README:** links to `PRIVACY.md` instead of `llms.txt` in the header (the file stays in the repository); masking section states the IP format and points to the field list; the roadmap no longer promises a fixed number of field-test devices.
+- **Repository:** removed the internal `docs/GITHUB_SEO_REPORT.md` and `docs/NAMING_AND_BRANDING_RESEARCH.md` working documents (they were not product documentation).
+- `AI_DISCLOSURE.md` describes the human approval gates and who ran which live checks.
+
+### Fixed
+- **Turkish upper-casing in PDF labels (SL-034):** KPI and score labels used `ToUpperInvariant()`, which produced `İŞLEMCI` and `ADı` in tr-TR PDFs. Labels are now upper-cased with the report language's culture (`İŞLEMCİ`, `ADI`); English output is unchanged.
+- **Report Center selection bar (SL-005):** in the narrow list pane the *N selected* badge drew over the *Select all* text when the compare and delete buttons were shown. The bar now uses two rows (selection and count on top, actions below) and long labels are trimmed with a tooltip.
+- **Compare window columns (SL-006):** *Field*, *Previous* and *Current* now grow and shrink with the window instead of keeping fixed widths; long values are trimmed with the full text in a tooltip.
+
+### Added
+- **`PRIVACY.md`:** data inventory (fields, sources, masking status including the fields that stay visible), local data flow and the two opt-in network features, local storage and retention, sharing guidance. It is not a compliance statement.
+- `ReportTextCasingTests`, `Sprint02MaskingTests` (27 new tests).
+
 ## [0.9.5] - 2026-12-20 (Privacy-Safe Masking, Offline-by-Default Update Check & Release Hygiene · Active Development)
 
 Privacy and release-hygiene release from Sprint-01 of the Phase-2 engineering plan.

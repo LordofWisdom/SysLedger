@@ -232,6 +232,8 @@
   "group.hardware": "DONANIM",
   "group.osSecurity": "İŞLETİM SİSTEMİ VE GÜVENLİK",
   "group.network": "AĞ",
+  "group.storage": "DEPOLAMA",
+  "group.system": "SİSTEM DURUMU",
 
   "report.standardTitle": "IT Cihaz Envanter Raporu",
   "report.advancedTitle": "IT Cihaz Envanteri ve Sağlık Değerlendirme Raporu",

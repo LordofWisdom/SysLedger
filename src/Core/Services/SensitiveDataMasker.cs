@@ -249,7 +249,34 @@ public static partial class SensitiveDataMasker
         return (plus >= 0 ? inner[..plus] : inner).Trim();
     }
 
-    private static List<KeyValuePair<string, string>> BuildIdentityTokens(FullDeviceReport report, byte[] key)
+    /// <summary>
+    /// Creates a free-text redactor for text that is not part of the report (for example diagnostic log
+    /// messages): standard pattern masking plus the report's organization identifiers and the local computer
+    /// name, using the same keyed HOST-xxxxxx alias as <see cref="Apply(FullDeviceReport, byte[])"/>.
+    /// Pass the unmasked report when available; an already masked report still covers the local computer name.
+    /// </summary>
+    public static Func<string?, string> CreateFreeTextRedactor(FullDeviceReport? rawReport, byte[] aliasKey)
+    {
+        ArgumentNullException.ThrowIfNull(aliasKey);
+        var probe = new FullDeviceReport
+        {
+            ComputerName = rawReport?.ComputerName ?? string.Empty,
+            TargetUser = rawReport?.TargetUser ?? string.Empty,
+            Core = rawReport?.Core ?? new CoreInventoryData(),
+        };
+        IReadOnlyList<KeyValuePair<string, string>> tokens = BuildIdentityTokens(probe, aliasKey, Environment.MachineName);
+        string activeUser = probe.Core.ActiveUser ?? string.Empty;
+        string targetUser = probe.TargetUser ?? string.Empty;
+        string maskedActive = MaskUser(activeUser);
+        string maskedTarget = MaskUser(targetUser);
+        string serial = probe.Core.SerialNumber ?? string.Empty;
+        string maskedSerial = MaskIdentifierIfReal(serial);
+        return value => ReplaceIdentityTokens(
+            MaskFreeText(MaskFreeText(value, activeUser, maskedActive, serial, maskedSerial), targetUser, maskedTarget),
+            tokens);
+    }
+
+    private static List<KeyValuePair<string, string>> BuildIdentityTokens(FullDeviceReport report, byte[] key, string? extraHostName = null)
     {
         var tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -267,6 +294,7 @@ public static partial class SensitiveDataMasker
         string coreHost = report.Core.ComputerName ?? string.Empty;
         Add(reportHost, BuildHostAlias(reportHost, key));
         Add(coreHost, BuildHostAlias(coreHost, key));
+        Add(extraHostName, BuildHostAlias(extraHostName, key));
 
         SecuritySummary sec = report.Core.Security;
         string joinName = ExtractJoinDomainName(sec.JoinStatusText);
@@ -368,11 +396,15 @@ public static partial class SensitiveDataMasker
         return masked;
     }
 
+    /// <summary>
+    /// Keeps only the first octet (e.g. 10.50.4.42 -> 10.*.*.*): enough to tell private, public and link-local
+    /// ranges apart in a support case without revealing the organization's subnet layout (SL-030).
+    /// </summary>
     public static string MaskIpv4(string ip)
     {
         string[] octets = ip.Split('.');
         if (octets.Length != 4) return "*.*.*.*";
-        return $"{octets[0]}.{octets[1]}.*.*";
+        return $"{octets[0]}.*.*.*";
     }
 
     public static string MaskIpv6(string ip)
@@ -382,10 +414,11 @@ public static partial class SensitiveDataMasker
         string core = zoneIdx >= 0 ? ip[..zoneIdx] : ip;
         string[] parts = core.Split(':');
         if (parts.Length < 3) return "****::****";
-        string prefix = !string.IsNullOrEmpty(parts[0])
-            ? $"{parts[0]}:{parts[1]}"
-            : "::";
-        return $"{prefix}:****:****";
+        // Keep only the first group (e.g. fe80, fd12, 2001): the second group of a global address can
+        // identify the organization's allocated prefix (SL-030).
+        return string.IsNullOrEmpty(parts[0])
+            ? "::****"
+            : $"{parts[0]}:****:****";
     }
 
     /// <summary>

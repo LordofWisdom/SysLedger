@@ -100,9 +100,27 @@
                     <ListView.View>
                         <GridView>
                             <GridViewColumn x:Name="ColCategory" Width="135" DisplayMemberBinding="{Binding Category}"/>
-                            <GridViewColumn x:Name="ColField" Width="210" DisplayMemberBinding="{Binding Field}"/>
-                            <GridViewColumn x:Name="ColBaseline" Width="225" DisplayMemberBinding="{Binding BaselineValue}"/>
-                            <GridViewColumn x:Name="ColCurrent" Width="225" DisplayMemberBinding="{Binding CurrentValue}"/>
+                            <GridViewColumn x:Name="ColField" Width="210">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Field}" ToolTip="{Binding Field}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn x:Name="ColBaseline" Width="225">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding BaselineValue}" ToolTip="{Binding BaselineValue}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn x:Name="ColCurrent" Width="225">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding CurrentValue}" ToolTip="{Binding CurrentValue}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
                             <GridViewColumn x:Name="ColDelta" Width="130">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>

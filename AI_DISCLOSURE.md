@@ -4,9 +4,11 @@ This document transparently discloses the artificial intelligence models and sof
 
 ## 1. Human Ownership & Governance
 
-**Mustafa Gültekin** is the project owner, author, and final decision-maker for SysLedger. All architectural direction, feature priorities, security boundaries, live hardware verification, and final code/release approvals are performed and owned by the human maintainer.
+**Mustafa Gültekin** is the project owner, author, and final decision-maker for SysLedger. All architectural direction, feature priorities, security boundaries and final code/release approvals are decided and owned by the human maintainer. Live checks are run by the maintainer or, when stated in `docs/TEST_REPORT.md`, by an AI tool on the maintainer's Windows 11 machine (for example the v0.9.5 GUI smoke test run by Claude Code); the maintainer reviews the results.
 
 > AI assistance does not replace human judgment. Every AI-assisted suggestion, patch, or document must be reviewed, verified against actual code behavior, and validated with automated and live tests before acceptance.
+
+**Human approval gates (since v0.9.5):** the maintainer approves (1) the scope and plan of each sprint, (2) the result after tests and review, and (3) separately each commit, push, pull-request merge, release and repository-setting change. AI tools do not push, merge or publish without that approval. Commits are SSH-signed by the maintainer's key and carry no AI co-author line; AI use is documented in this file instead.
 
 ## 2. Tools & Models Used
 
@@ -23,6 +25,7 @@ The table below distinguishes between **development tools/environments** and **u
 | **Antigravity** *(IDE/agent environment, `v0.9.4` session, user-reported)* | Initial `v0.9.4` implementation: Developer Mode & Diagnostic Export Center, inventory engine upgrades, report comparison and Generate Report panel redesign (partly unfinished at hand-over) | AI-assisted engineering |
 | **Claude Code** *(running Claude Opus 5.5, `v0.9.4` completion pass)* | Review and debugging of the unfinished `v0.9.4` work: missing localization keys, handover data in all formats, checkbox/toggle/ComboBox UI bugs, single version source, SysBrief installer migration, 16 regression tests, reproducible samples, and documentation updates; GUI checks were partly visual on Windows 11 | AI-assisted engineering, testing & documentation |
 | **Claude Code** *(running Claude Opus 5.5, `v0.9.5` Phase-2 planning and Sprint-01)* | Critical review of an earlier analysis report, engineering plan and backlog (kept outside the repository), masking coverage (`HOST-xxxxxx` alias, domain / tenant / account prefixes), update-check default, single version source, PDFsharp license pin, Dependabot triage, 15 new tests and documentation; every step approved by the maintainer before commit, merge or release | AI-assisted engineering, testing & documentation |
+| **Claude Code** *(running Claude Opus 5.5, Sprint-02 after `v0.9.5`)* | Verification of an external profile review against the repository, Turkish upper-casing in PDF labels, consistent One-Page card titles, diagnostic-package alias and log redaction, tighter IP masking, Report Center and comparison-window layout fixes, `PRIVACY.md`, 27 new tests and documentation; scope, result and every commit / release approved by the maintainer | AI-assisted engineering, testing & documentation |
 
 ## 3. Scope Clarifications & Transparency Principles
 

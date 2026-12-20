@@ -1,6 +1,6 @@
 # Enterprise Multi-Device Field Testing Guide (SysLedger v0.9.5)
 
-This guide provides structured test plans for validating **SysLedger v0.9.5** across real Windows 10/11 endpoints (10–15 heterogeneous corporate and personal devices) and collecting standardized **Diagnostic Export ZIP** bundles for cross-device issue analysis.
+This guide provides structured test plans for validating **SysLedger v0.9.5** across the real Windows 10/11 endpoints that are available (corporate and personal devices, plus Windows 10 / 11 virtual machines where no physical device is available) and collecting standardized **Diagnostic Export ZIP** bundles for cross-device issue analysis.
 
 ---
 
@@ -43,7 +43,7 @@ This guide provides structured test plans for validating **SysLedger v0.9.5** ac
 
 ## 3. Collecting Multi-Device Diagnostic Bundles for AI Analysis
 
-When testing across 10–15 endpoints:
+When testing across several endpoints:
 1. Run at least one **Standard** or **Advanced** report on each test machine (so WMI timings and warnings are captured in the session logger).
 2. Open **Settings -> Developer Options -> Export Diagnostic Package (.zip)** (keep masking enabled unless explicitly inspecting raw serials internally).
 3. Rename or group the exported ZIPs by test tag (e.g., `ENV01_Win10_Standard_SysLedger_Diagnostic_*.zip`).

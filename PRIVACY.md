@@ -1,0 +1,81 @@
+# Privacy & Data Inventory — SysLedger
+
+This document describes what SysLedger reads from a Windows device, where the data goes, and what the `--mask` option changes. It is written from the source code (`src/Core/Models`, `src/Core/Services/SensitiveDataMasker.cs`, `src/Core/Services/DiagnosticPackageService.cs`) and is kept in sync with it.
+
+> **This is not a compliance statement.** SysLedger does not claim to be "KVKK compliant" or "GDPR compliant". Compliance depends on how an organization uses the tool and the reports. This document gives the facts an organization needs for its own assessment.
+
+## 1. Roles
+
+- **The organization (or person) that runs SysLedger** decides which devices are inventoried, where reports are stored and with whom they are shared. In KVKK / GDPR terms it is the data controller for the reports it creates.
+- **The SysLedger developer does not receive any data.** The application has no telemetry, no analytics, no crash upload and no account. The developer only sees data that a user deliberately sends (for example an issue with an attached report or diagnostic package).
+
+## 2. Data flow
+
+Everything is read and written **locally**. Report generation makes no network calls. There are exactly two optional network features, both off by default:
+
+| Feature | When | What is sent | Destination |
+| --- | --- | --- | --- |
+| Update check | Only if *Check for new releases on startup* is enabled in Settings (off by default for new installations since v0.9.5) | One HTTPS `GET` with the user agent `SysLedger-UpdateCheck/1.0`; no device data. The server sees the device's public IP address, as with any web request. | `api.github.com` (latest SysLedger release) |
+| Network probe | Only in Advanced mode, with `--net-probe` or the *Local Network Connectivity Probe* setting | One ICMP ping to the default gateway and one TCP connection attempt to the first DNS server on port 53; no payload | The device's own gateway and DNS server |
+
+The embedded report preview (Report Center) uses Microsoft Edge WebView2 and is restricted to the local report file; external sub-resources, frames and downloads are blocked.
+
+## 3. Data collected in a report
+
+Values that Windows does not return are left as `Unverified` / `Unavailable` (or `Doğrulanamadı` in Turkish) instead of being guessed.
+
+**Masked column:** ✅ replaced or partly hidden with `--mask` · ⚠️ only pattern-based masking inside free text · — not masked (technical data)
+
+| Area | Fields | Source | Masked |
+| --- | --- | --- | --- |
+| Device identity | Computer name | Windows / WMI | ✅ keyed alias `HOST-xxxxxx` in content, file names, HTML `<title>` and `Reports_Index.json` |
+| | System serial number, serial verification readings | WMI (BIOS, baseboard, system enclosure) | ✅ partly hidden (e.g. `PF4X9012-DEMO` → `PF********MO`) |
+| | System UUID | WMI | ✅ partly hidden |
+| | Manufacturer, model, SKU, device type, virtual-machine flag, motherboard, BIOS vendor / version / date | WMI | — |
+| Users | Active user, target user (`DOMAIN\user`) | Windows | ✅ `***\***` |
+| Organization | Domain / workgroup name (inside join status) | WMI / Windows | ✅ `***` (the Windows default `WORKGROUP` is kept) |
+| | Microsoft Entra tenant name | Windows (workplace join) | ✅ `***` |
+| | Join type (domain / Entra / hybrid / workplace) | Windows | — |
+| Hardware | CPU, RAM total / free, RAM modules (slot, vendor, part number, speed), GPUs (name, driver, VRAM), monitors summary, resolution, battery (status, capacity, cycle count) | WMI / Windows APIs | — |
+| | RAM module serials, disk serials, monitor serials | WMI | ✅ partly hidden |
+| | GPU PnP device ID | WMI | ✅ instance part hidden (`PCI\VEN_…\****`) |
+| Storage | Physical disks (model, bus, size, firmware, health), volumes (drive letter, **volume label**, file system, size) | WMI / Storage APIs | — (volume labels are not masked) |
+| Network | Adapter name / type, MAC address | Windows networking APIs | ✅ MAC `AA:BB:**:**:**:FF` |
+| | IPv4 / IPv6 addresses, default gateway, DNS servers | Windows networking APIs | ✅ first IPv4 octet / first IPv6 group only (`10.*.*.*`, `fe80:****:****`) |
+| | Subnet mask, DHCP flag, link speed, VLAN ID | Windows networking APIs | — |
+| Security posture | BitLocker, Secure Boot, TPM, antivirus / Defender, firewall profiles, UAC, Windows license status | WMI / registry / Windows APIs | — |
+| Operating system | Edition, version, build, architecture, install date, last boot, uptime, updates (KB list, pending updates, pending reboot reasons) | WMI / registry / Windows Update API | — |
+| Installed software (optional, `--software`) | Name, version, publisher, install date, scope, architecture, installer type, category, install location | Registry (uninstall keys) | ⚠️ user-profile paths in install locations become `C:\Users\***`; names and publishers are not masked |
+| Peripherals | Category, manufacturer, model, connection type, status | WMI / PnP | — |
+| | Peripheral serials, PnP device IDs, container IDs | WMI / PnP | ✅ partly hidden |
+| Health (Standard / Advanced) | Disk SMART health, temperatures, critical services, event-log counters, recent important events (source, ID, short message), crash-dump metadata (count, time, size; no dump contents) | WMI / Event Log / file metadata | ⚠️ event messages: pattern masking plus the identifiers above |
+| Findings & warnings | Health findings, impact factors, collection warnings | Computed by SysLedger | ⚠️ pattern masking plus the identifiers above |
+| Handover panel (optional, typed by the user) | Assigned to, technician name | User input | ✅ `***` |
+| | Asset tag | User input | ✅ partly hidden |
+| | Notes | User input | ⚠️ pattern masking plus the identifiers above |
+| | Organization name, department, physical condition | User input | — **not masked**; leave empty in reports that are shared outside the organization |
+| Report metadata | App version, language, mode, generation time, administrator flag, output file paths | SysLedger | JSON: local file paths are removed in masked mode |
+
+*Pattern masking* replaces MAC addresses, IPv4 / IPv6 addresses, UUIDs and `C:\Users\<name>` paths, together with the device's own computer name, domain, tenant, account names and serial number when they appear in free text. It cannot recognize every personal detail that a person types into a note.
+
+## 4. What stays on the device
+
+| Data | Location | Retention |
+| --- | --- | --- |
+| Reports (HTML, PDF, JSON, CSV, optional DOCX) and the archive index `Reports_Index.json` | `Documents\IT Device Reporting\Reports` or the folder chosen in Settings / `--out` | Until the user deletes them (Report Center supports single and bulk delete) |
+| Preferences and settings | `%LocalAppData%\ITDeviceReporting\preferences.json`, `settings.json` | Until uninstall / manual deletion |
+| Masking alias key (32 random bytes) | `%LocalAppData%\ITDeviceReporting\mask-alias.key` | Kept so aliases stay stable; never written into a report. Deleting it changes future aliases. |
+| Application log | `%LocalAppData%\ITDeviceReporting\logs\` (`app.log` up to 512 KB, `app.events.jsonl` up to 1 MB, 2 rotated copies each) | Rotated by size; user-profile paths, the user name after `\`, tokens and key-value secrets are redacted when written |
+
+**Synchronized folders:** If the report folder is inside OneDrive, SharePoint or another synchronized folder, reports leave the device through that service. Choose a local folder when this is not intended.
+
+## 5. Sharing reports and diagnostic packages
+
+- Use `--mask` (or the Settings toggle) for any report that leaves the organization, for example a helpdesk ticket or a public issue.
+- Fields marked "—" above (hardware, software names, security posture, volume labels, handover organization / department) remain visible in masked reports. Review a masked report before sharing it.
+- **Diagnostic package** (`SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip`, Developer Options): created only when the user exports it. Redaction is on by default. It contains logs, WMI timing, inventory JSON / CSV and a summary. With redaction on, it uses the same `HOST-xxxxxx` alias as masked reports from the same installation, and log / exception text gets the same identifier replacement as report free text. It is never sent anywhere automatically.
+- The developer asks for masked reports or redacted diagnostic packages only and does not store them in the public repository.
+
+## 6. Questions
+
+Open an issue at <https://github.com/LordofWisdom/SysLedger/issues>. Do not attach unmasked reports. For security issues see [SECURITY.md](SECURITY.md).

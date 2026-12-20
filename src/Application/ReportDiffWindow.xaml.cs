@@ -10,6 +10,9 @@ namespace ITDeviceReporting.App;
 
 public partial class ReportDiffWindow : Window
 {
+    // SL-006: GridView has no star sizing; Field/Previous/Current share the free width in this ratio.
+    private const double FieldShare = 210, BaselineShare = 225, CurrentShare = 225;
+    private const double MinValueColumnWidth = 120;
     private readonly ILocalizer _loc;
     private readonly List<ReportArchiveEntry> _jsonEntries;
     private readonly ReportDiffService _diffService = new();
@@ -47,6 +50,7 @@ public partial class ReportDiffWindow : Window
         ColCurrent.Header = _loc.Get("diff.col.current");
         ColDelta.Header = _loc.Get("diff.col.delta");
         TxtNoDiff.Text = _loc.Get("diff.noDiff");
+        ListDiffItems.SizeChanged += (_, _) => ResizeValueColumns();
         TxtDiffSearchPlaceholder.Text = _loc.Get("diff.filterSearchPlaceholder");
         BtnCopyAnalysis.Content = _loc.Get("diff.copyAnalysis");
         BtnClose.Content = _loc.Get("about.close");
@@ -273,6 +277,22 @@ public partial class ReportDiffWindow : Window
     }
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>
+    /// Category and Delta keep their fixed widths; Field, Previous and Current grow and shrink with the window
+    /// so long values are not cut off at a fixed width.
+    /// </summary>
+    private void ResizeValueColumns()
+    {
+        double chrome = SystemParameters.VerticalScrollBarWidth + 12;
+        double free = ListDiffItems.ActualWidth - ColCategory.ActualWidth - ColDelta.ActualWidth - chrome;
+        if (free <= 0) return;
+
+        double total = FieldShare + BaselineShare + CurrentShare;
+        ColField.Width = Math.Max(MinValueColumnWidth, free * FieldShare / total);
+        ColBaseline.Width = Math.Max(MinValueColumnWidth, free * BaselineShare / total);
+        ColCurrent.Width = Math.Max(MinValueColumnWidth, free * CurrentShare / total);
+    }
 
     private sealed class DiffRowViewModel
     {

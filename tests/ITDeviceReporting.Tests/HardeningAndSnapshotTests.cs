@@ -160,8 +160,8 @@ public sealed class HardeningAndSnapshotTests
         Assert.Contains("****", report.Core.SerialNumber);
         Assert.DoesNotContain("BBCCDD", report.Core.SystemUuid);
         Assert.Equal("AA:BB:**:**:**:FF", report.Core.NetworkAdapters[0].MacAddress);
-        Assert.Equal("10.50.*.*", report.Core.NetworkAdapters[0].IpAddresses);
-        Assert.Equal("10.50.*.*", report.Core.NetworkAdapters[0].DefaultGateway);
+        Assert.Equal("10.*.*.*", report.Core.NetworkAdapters[0].IpAddresses);
+        Assert.Equal("10.*.*.*", report.Core.NetworkAdapters[0].DefaultGateway);
         Assert.DoesNotContain("S677NX0T998877", report.Core.PhysicalDisks[0].SerialNumber);
         // Technical specs preserved
         Assert.Contains("i9-14900HX", report.Core.CpuName);

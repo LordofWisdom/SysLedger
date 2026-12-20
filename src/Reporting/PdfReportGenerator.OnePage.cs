@@ -99,7 +99,7 @@ public sealed partial class PdfReportGenerator
             double cx = margin + i * (kpiW + kpiGap);
             DrawRoundedRect(gfx, cx, y, kpiW, kpiH, 6, new XSolidBrush(SurfaceAltColor), new XPen(BorderSoftColor, 0.7));
             gfx.DrawRectangle(new XSolidBrush(AccentColor), cx, y + 6, 2.5, kpiH - 12);
-            gfx.DrawString(kpis[i].Label.ToUpperInvariant(), fKpiLbl, new XSolidBrush(MutedColor), cx + 7, y + 11);
+            gfx.DrawString(ReportTextCasing.ToUpperForLanguage(kpis[i].Label, loc.LanguageCode), fKpiLbl, new XSolidBrush(MutedColor), cx + 7, y + 11);
 
             List<string> vLines = WrapText(gfx, kpis[i].Val, fKpiVal, kpiW - 12, maxLines: 2);
             double ty = y + 22;
@@ -162,7 +162,7 @@ public sealed partial class PdfReportGenerator
         {
             storageRows.Add((loc.Get("hw.volumesTitle"), $"+{c.LogicalDisks.Count - 6} {(loc.LanguageCode == "tr-TR" ? "ek bölüm" : "more volumes")}"));
         }
-        leftY = DrawOnePageCard(gfx, leftX, leftY, colW, loc.Get("field.storage"), storageRows, maxCardBottom);
+        leftY = DrawOnePageCard(gfx, leftX, leftY, colW, loc.Get("group.storage"), storageRows, maxCardBottom);
 
         // Card L3: Hardware & Graphics
         var hwRows = new List<(string K, string V)>
@@ -230,7 +230,7 @@ public sealed partial class PdfReportGenerator
         {
             sysRows.Add((loc.Get("nav.section.software"), $"{c.InstalledSoftware.Count}"));
         }
-        DrawOnePageCard(gfx, rightX, rightY, colW, loc.Get("nav.section.os"), sysRows, maxCardBottom);
+        DrawOnePageCard(gfx, rightX, rightY, colW, loc.Get("group.system"), sysRows, maxCardBottom);
 
         // 4. Technician Physical Condition & Sign-Off Block (Guaranteed on Page 1 for Win10/11 handovers)
         DrawOnePageSignOffBox(gfx, margin, signBoxY, contentW, signBoxH, report.Handover, report.GeneratedAt, loc);

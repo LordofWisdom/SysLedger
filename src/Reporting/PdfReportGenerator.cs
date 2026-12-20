@@ -419,7 +419,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
 
         // Left score card
         ctx.DrawRoundedCard(ctx.MarginLeft, cardTop, leftW, cardH, SurfaceAltColor, BorderSoftColor);
-        ctx.DrawText(loc.Get("health.overallScore").ToUpperInvariant(), ctx.MarginLeft + 10, cardTop + 10, leftW - 20, 7.2, bold: true, MutedColor);
+        ctx.DrawText(ReportTextCasing.ToUpperForLanguage(loc.Get("health.overallScore"), loc.LanguageCode), ctx.MarginLeft + 10, cardTop + 10, leftW - 20, 7.2, bold: true, MutedColor);
         ctx.DrawText(scoreDisplay, ctx.MarginLeft + 10, cardTop + 26, leftW - 20, 20, bold: true, scoreColor);
         ctx.DrawText(statusText, ctx.MarginLeft + 10, cardTop + 52, leftW - 20, 8.5, bold: true, TextColor);
         ctx.DrawText($"{loc.Get("health.dataCoverage")}: {health.DataCoverageSummary}", ctx.MarginLeft + 10, cardTop + 68, leftW - 20, 7.2, bold: false, MutedColor);
@@ -1114,7 +1114,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
                         Gfx.DrawRectangle(new XSolidBrush(item.Accent.Value), cx, Y + 5, 2.5, rowH - 10);
                     }
 
-                    Gfx.DrawString(item.Label.ToUpperInvariant(), labelFont, new XSolidBrush(MutedColor), cx + 7, Y + 11);
+                    Gfx.DrawString(ReportTextCasing.ToUpperForLanguage(item.Label, _loc.LanguageCode), labelFont, new XSolidBrush(MutedColor), cx + 7, Y + 11);
                     double ty = Y + 22;
                     XColor vc = item.Accent ?? TextColor;
                     foreach (string line in measured[i].ValLines)

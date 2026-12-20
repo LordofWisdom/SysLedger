@@ -6,6 +6,25 @@
 
 ---
 
+## 0a. Unreleased Changes (Sprint-02, after `v0.9.5`)
+
+**Date:** 2026-12-20 · Windows 11 (`x64`), `.NET 10 SDK` · branch `sprint-02/report-quality-privacy`
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Release Build (`-warnaserror`)** | `dotnet build SysLedger.sln -c Release -warnaserror` | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test ... -c Release` | **PASSED** | **230 / 230** (203 existing + 27 new: `ReportTextCasingTests`, `Sprint02MaskingTests`). Two existing assertions updated for the intended IP-mask change (`10.50.*.*` → `10.*.*.*`). |
+| **Vulnerable Packages** | `dotnet list SysLedger.sln package --vulnerable --include-transitive` | **PASSED** | No vulnerable packages in all 7 projects. |
+| **Diagnostic Package Redaction** | `Sprint02MaskingTests` | **PASSED** | With redaction on, no ZIP entry contains the synthetic computer, domain, tenant or account name, serial number, raw IP / MAC or the alias key; `device_identity.json` carries the same `HOST-xxxxxx` alias as a masked report made with the same key. The test first failed on `diagnostics/logs/app.log` (identifiers inside log text were not replaced); fixed in this change. |
+| **Live Masked CLI Run** | `SysLedger.exe --mode {OnePageSummary --lang tr-TR, Advanced --lang en-US} --silent --mask --no-docx` | **PASSED** | Exit code 0; file names use `HOST-xxxxxx`; the real computer and user name appear in no output file (PDF content streams are compressed, so the PDF byte search is weak evidence); all masked IPv4 values use the new one-octet form, no two-octet form left. Output folder deleted after the check. |
+| **Turkish PDF labels / One-Page titles** | Synthetic `examples/CORP-LT-07_TekSayfa-Ozet_TR.pdf`, visual check | **PASSED** | KPI labels `BİLGİSAYAR ADI`, `İŞLEMCİ`, `İŞLETİM SİSTEMİ`; card titles `DEPOLAMA` and `SİSTEM DURUMU`; still 1 page (also asserted by `ExampleReportsTests` for EN and TR). |
+| **Report Center selection bar (GUI)** | Built app, temporary masked archive with 3 reports, dark theme, `tr-TR` and `en-US` | **PASSED** | 2 selected (compare + delete visible) and 3 selected (*Clear selection*): count badge and *Select all* on the first row, action buttons on the second row, no overlap. The owner's `preferences.json` / `settings.json` were backed up and restored byte-identically (SHA-256). |
+| **Compare window columns (GUI)** | Same session, default size and maximized | **PASSED** | *Field*, *Previous* and *Current* widen with the window; a long GPU value is trimmed with `…` at default size and shown in full when maximized. |
+| **Light theme, 10+ / 100+ selections, 125 % / 150 % DPI** | — | **NOT TESTED** | Only dark theme at 100 % scaling with 3 reports was checked. |
+| **Windows 10 22H2** | — | **NOT TESTED** | No Windows 10 machine or VM used. |
+
+---
+
 ## 0. `v0.9.5` Changes
 
 **Date:** 2026-12-19 (build, tests, packaging) · 2026-12-20 (GUI smoke test) · Windows 11 (`x64`), `.NET 10 SDK`
@@ -71,7 +90,7 @@
 
 ## 3. Explicitly Untested Real-Device Environments (`NOT TESTED` on `v0.9.4`)
 
-The following environments were **not** physically executed in this session and are scheduled for upcoming field validation across 10–15 devices (see [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md)):
+The following environments were **not** physically executed in this session and are scheduled for upcoming field validation on available physical devices and virtual machines (see [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md)):
 
 - Physical **Windows 10 22H2** and **Windows 10 LTSC** (including Edge-removed endpoints).
 - Live **Microsoft Entra ID Joined** and **Hybrid Joined** corporate endpoints (tested with mock data in unit tests only).

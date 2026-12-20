@@ -232,6 +232,8 @@
   "group.hardware": "HARDWARE",
   "group.osSecurity": "OPERATING SYSTEM & SECURITY",
   "group.network": "NETWORK",
+  "group.storage": "STORAGE",
+  "group.system": "SYSTEM STATUS",
 
   "report.standardTitle": "IT Device Inventory Report",
   "report.advancedTitle": "IT Device Inventory & Health Assessment Report",

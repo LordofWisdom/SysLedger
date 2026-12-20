@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="README_TR.md"><strong>🇹🇷 Türkçe Dokümantasyon (README_TR.md)</strong></a> &nbsp;·&nbsp;
-  <a href="llms.txt"><strong>llms.txt</strong></a> &nbsp;·&nbsp;
+  <a href="PRIVACY.md"><strong>Privacy &amp; Data Inventory</strong></a> &nbsp;·&nbsp;
   <a href="AI_DISCLOSURE.md"><strong>AI Transparency Disclosure</strong></a> &nbsp;·&nbsp;
   <a href="SECURITY.md"><strong>Security Policy</strong></a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
@@ -71,7 +71,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 - **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT):** In-process A4 PDF system reports with embedded Unicode TrueType fonts (`Segoe UI` / `Arial` / `Consolas`), repeating table headers, orphan-heading protection, and strict 1-page executive summaries — zero browser or internet dependency.
 - **Offline Interactive HTML System Reports:** Single-file HTML5 reports protected by a deterministic **`script-src 'sha256-...'`** Content-Security-Policy, unified global search + severity/software filters, per-table column sorting, and print-friendly Light styling.
 - **Report Center (`Raporlarım`) & Two-Report Diff:** Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) with hardened WebView2 in-app PDF/HTML preview, zoom controls, search, safe rename with rollback, root-validated export, confirmed single/visible-batch deletion, and side-by-side JSON comparison (`ReportDiffWindow`): tick two reports and press **Compare Selected** to get an overall trend (Improved / Regressed / Mixed / Stable), key findings, category filters and a Markdown summary you can paste into a ticket.
-- **Privacy-Safe Masked Sharing (`--mask`):** Redacts system/disk/RAM/peripheral/monitor serials, UUIDs, MACs, IPv4 & IPv6 addresses, USB/PnP instance IDs, usernames and account prefixes, domain / workgroup and Microsoft Entra tenant names, findings/warnings free text, and local user-profile JSON paths before external sharing. The computer name is replaced in report content, output file names and `Reports_Index.json` with a keyed alias (`HOST-xxxxxx`) derived from a random per-installation key (`%LocalAppData%\ITDeviceReporting\mask-alias.key`), so masked reports from the same machine stay comparable without revealing the real name.
+- **Privacy-Safe Masked Sharing (`--mask`):** Redacts system/disk/RAM/peripheral/monitor serials, UUIDs, MACs, IPv4 & IPv6 addresses, USB/PnP instance IDs, usernames and account prefixes, domain / workgroup and Microsoft Entra tenant names, findings/warnings free text, and local user-profile JSON paths before external sharing. The computer name is replaced in report content, output file names and `Reports_Index.json` with a keyed alias (`HOST-xxxxxx`) derived from a random per-installation key (`%LocalAppData%\ITDeviceReporting\mask-alias.key`), so masked reports from the same machine stay comparable without revealing the real name. IPv4 / IPv6 addresses keep only the first octet / group (`10.*.*.*`, `fe80:****:****`). The full field-by-field list, including what is **not** masked, is in [PRIVACY.md](PRIVACY.md).
 - **Offline by Default + Opt-In Network Features:** With default settings SysLedger makes no outbound network calls, neither at startup nor during reporting. Only two features can use the network, and both are off by default: the startup version check (one HTTPS request to GitHub Releases, enabled in Settings) and the local LAN gateway ICMP ping / DNS TCP 53 probe (enabled in Settings or via `--net-probe`).
 - **Headless Fleet Automation (`--silent`):** Unattended CLI scanning for GPO, Intune, SCCM, or scheduled IT asset documentation with clean exit codes (`0` / `1`) and zero modal popups.
 - **Light & Dark Themes + Bilingual UX (`en-US` / `tr-TR`):** Instant runtime theme switching (`Ctrl+T`) with native Windows dark title bars, responsive half-screen layout (`MinWidth="640"`), and one-click language switching.
@@ -84,7 +84,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 - **Hardware & Software Audits:** Capture multi-view Windows Uninstall software inventories (64-bit/32-bit, MSI/EXE, ISO-8601 install dates) alongside hardware specs in CSV/JSON/PDF/DOCX.
 - **Air-Gapped & GPO-Locked Endpoints:** Generate full A4 PDF and HTML reports on isolated Windows 10/11 machines without Edge, Chrome, or internet access.
 - **Before/After Maintenance Diffing:** Compare two archived JSON snapshots side-by-side to track RAM upgrades, disk space trends, BIOS/OS updates, battery wear, serial-number, network adapter and software changes, with an automatic trend verdict.
-- **Helpdesk & External Ticket Sharing:** Export `--mask` sanitized reports with zero serial numbers, usernames, or internal IPs exposed.
+- **Helpdesk & External Ticket Sharing:** Export `--mask` sanitized reports with serial numbers, user names, the computer / domain / tenant names and internal IP addresses masked (see [PRIVACY.md](PRIVACY.md) for the fields that stay visible).
 
 ---
 
@@ -184,10 +184,11 @@ SysLedger/
 │   └── Application/     # Responsive WPF UI (MainWindow, GenerateReportView, ReportCenterView, SettingsWindow, ReportDiffWindow, Themes)
 ├── assets/              # Vector SVG logo, Light/Dark PNGs, multi-resolution app.ico, 1280x640 social-preview.png
 ├── build/               # publish.ps1 (build/test/audit/package) & installer.iss (Inno Setup 6)
-├── docs/                # Architecture, Code Review, Patch, Test, Enterprise Field Test Scenarios & SEO reports
+├── docs/                # Architecture, Code Review, Patch, Test & Enterprise Field Test Scenarios
 ├── examples/            # 100% synthetic sample PDF, HTML, JSON, and CSV outputs (CORP-LT-07)
 ├── tests/               # Automated xUnit suite (203 tests)
 ├── llms.txt             # Structured product metadata for AI assistants and search discoverability
+├── PRIVACY.md           # Data inventory: collected fields, masking status, local data flow
 ├── SysLedger.sln        # Visual Studio / .NET 10 solution
 └── .github/             # CI workflow (build.yml), Dependabot config, Issue & PR templates
 ```
@@ -247,8 +248,8 @@ Detailed verification matrix (including explicitly **untested** environments): [
 
 ## 16. Roadmap
 
-- Complete live physical field validation across 10–15 Windows 10 22H2 / LTSC, Windows 11, Entra ID, Domain, and Workgroup devices using the new Diagnostic Export Center.
-- Publish a `PRIVACY.md` data inventory (collected fields, masking status, local-only data flow) and fix the remaining Report Center / comparison window layout issues.
+- Field validation on the physical devices available to the maintainer plus Windows 10 22H2 / Windows 11 virtual machines (Entra ID, Domain and Workgroup where accessible), using the Diagnostic Export Center. Results are published per environment as tested or not tested.
+- Build release packages in CI (draft GitHub Release from a version tag) as the basis for code signing.
 - Integrate Authenticode code signing into release builds before `v1.0.0`.
 
 ---
