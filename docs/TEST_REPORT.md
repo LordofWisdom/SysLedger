@@ -18,6 +18,7 @@
 | **Live Masked CLI Run** | `SysLedger.exe --mode {OnePageSummary,Standard,Advanced} --lang en-US --silent --mask` | **PASSED** | Exit code 0 for all three modes; the real computer name appears in no file name or content (searched all 13 output files incl. PDF bytes and `Reports_Index.json`); all files use the same alias `HOST-xxxxxx`. The machine was in the default `WORKGROUP`, so domain masking was verified only by unit tests. Output folder deleted after the check. |
 | **Version Source** | `VersionSourceTests`, `publish.ps1 -ReleaseVersion 9.9.9` | **PASSED** | EXE `FileVersion` = `<Version>.0`; a mismatching `-ReleaseVersion` stops the script. |
 | **GitHub Actions CI** | PR #8 (`build.yml`) | **PASSED** | Build, tests, vulnerable-package check, portable publish and artifact upload on `windows-latest`. CodeQL default setup reported no alerts. |
+| **Dependency Updates** | Dependabot PRs #2–#5, #7 + `e240718` | **PASSED** | Test SDK 18.13.0, xUnit runner 4.0.2, coverlet 10.1.1, checkout v7, setup-dotnet v6, upload-artifact v7: local `-warnaserror` build 0 warnings, 203 / 203 tests, 0 vulnerable packages; CI on `main` green without the Node.js 20 deprecation warning. |
 | **Update Check Default (GUI)** | Manual Smoke Test steps 2–3 (`docs/DEVELOPMENT.md`) | **NOT TESTED** | Code default verified (`CheckUpdatesOnStartup` = `false`); the GUI and Resource Monitor check has not been run yet. |
 | **Windows 10 22H2** | Manual Smoke Test | **NOT TESTED** | No Windows 10 machine or VM used. |
 

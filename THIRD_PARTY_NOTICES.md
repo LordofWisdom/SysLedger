@@ -44,12 +44,17 @@ This application uses the following open-source and proprietary redistributable 
 
 ## Test-Only Dependencies (Not Shipped in Distributed Binaries)
 
-8. **xUnit (`xunit`, `xunit.runner.visualstudio`)** (`2.9.3` / `2.8.2`)
+8. **xUnit (`xunit`, `xunit.runner.visualstudio`)** (`2.9.3` / `4.0.2`)
    - Copyright © .NET Foundation and Contributors
    - License: Apache-2.0 License
    - Usage: Automated unit and integration tests under `tests/ITDeviceReporting.Tests/`.
 
-9. **Microsoft.NET.Test.Sdk** (`17.13.0`)
+9. **Microsoft.NET.Test.Sdk** (`18.13.0`)
    - Copyright © Microsoft Corporation
    - License: MIT License
    - Usage: .NET test host runner.
+
+10. **coverlet.collector** (`10.1.1`)
+   - Copyright © Toni Solarin-Sodara and contributors
+   - License: MIT License
+   - Usage: Code coverage data collector for `dotnet test`.
