@@ -42,7 +42,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 
 ## 2. Screenshots
 
-> All screenshots were captured from the **SysLedger v0.9.4** UI (unchanged in v0.9.5 except the Settings update-check description) using 100% synthetic demo data (`CORP-LT-07`, `C:\SysLedger-Demo\Reports`, `Demo Technician`) — zero real hostnames, serial numbers, network addresses or personal data.
+> All screenshots were captured from the **SysLedger v0.9.5** UI using 100% synthetic demo data (`CORP-LT-07`, `C:\SysLedger-Demo\Reports`, `Demo Technician`) — zero real hostnames, serial numbers, network addresses or personal data.
 
 | Main Window — Light Mode (Technician & Handover open) | Main Window — Dark Mode |
 | :---: | :---: |

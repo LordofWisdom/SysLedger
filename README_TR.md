@@ -30,7 +30,7 @@
 
 ## Ekran Görüntüleri
 
-> Tüm görüntüler **SysLedger v0.9.4** arayüzünden (v0.9.5'te yalnızca Ayarlar'daki güncelleme açıklaması değişti) %100 sentetik demo verisiyle (`CORP-LT-07`) alınmıştır; gerçek cihaz, seri numarası, ağ adresi veya kişisel veri içermez.
+> Tüm görüntüler **SysLedger v0.9.5** arayüzünden %100 sentetik demo verisiyle (`CORP-LT-07`) alınmıştır; gerçek cihaz, seri numarası, ağ adresi veya kişisel veri içermez.
 
 | Ana Pencere — Açık Tema | Ana Pencere — Koyu Tema |
 | :---: | :---: |
