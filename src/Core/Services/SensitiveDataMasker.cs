@@ -184,6 +184,7 @@ public static partial class SensitiveDataMasker
             // Organization and department identify the company: masked like the domain and tenant (SL-040).
             report.Handover.OrganizationName = ReplaceIdentityTokens(report.Handover.OrganizationName, identityTokens);
             report.Handover.Department = ReplaceIdentityTokens(report.Handover.Department, identityTokens);
+            report.Handover.DeliveryLocation = ReplaceIdentityTokens(report.Handover.DeliveryLocation, identityTokens);
             report.Handover.Notes = Free(report.Handover.Notes);
         }
 
@@ -313,6 +314,7 @@ public static partial class SensitiveDataMasker
         // Handover organization and department name the company just like the domain does (SL-040).
         Add(report.Handover?.OrganizationName, MaskedToken);
         Add(report.Handover?.Department, MaskedToken);
+        Add(report.Handover?.DeliveryLocation, MaskedToken);
 
         foreach (string? account in new[] { report.TargetUser, report.Core.ActiveUser })
         {

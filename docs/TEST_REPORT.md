@@ -6,6 +6,27 @@
 
 ---
 
+## 0c. Unreleased Changes (Sprint-04, after `v0.9.5`)
+
+**Date:** 2026-12-21 · Windows 11 (`x64`), `.NET 10 SDK`, Microsoft Word (desktop) · branch `sprint-04/handover-engine` · all data synthetic
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Build (`-warnaserror`)** | `dotnet build SysLedger.sln -c Debug -warnaserror` and `-c Release` | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test` (Debug and Release) | **PASSED** | **278 / 278** (234 existing + 44 new in `Sprint04HandoverTests` and `SchemaContractTests`). |
+| **Vulnerable Packages** | `dotnet list SysLedger.sln package --vulnerable --include-transitive` | **PASSED** | No vulnerable packages in all 7 projects. |
+| **Template validation (SL-041a)** | Unit tests | **PASSED** | Unknown and malformed tags, item tags outside the `{{#Items}}` row, macro-enabled / foreign / broken files and DTD content are rejected; tags match case-insensitively and with Turkish `İ`/`ı`. |
+| **Template filling (SL-041a)** | Unit tests | **PASSED** | Tags split across Word runs are replaced; run formatting is kept; the item row repeats and the table keeps its row count; values are XML-safe; an unverified serial becomes `Doğrulanamadı`; masked reports are refused. |
+| **Real Word template, end to end** | Copy of a real blank handover form, tags added in Word, filled with synthetic data, opened in Word and exported to PDF (in `%TEMP%`, deleted afterwards) | **PASSED** | Word opened the result without a repair prompt; 1 page, same table row count as the template, logo and layout intact, 5 items listed. This run found that Word's all-caps replace writes tags such as `{{DELİVERYLOCATİON}}`; matching was made case- and `İ`-insensitive and unknown tags are now reported. |
+| **Handover register (SL-043)** | Unit tests | **PASSED** | `.handover.json` is written once (`CreateNew`); both CSV files are rebuilt from the records, are byte-identical under `tr-TR` and `en-US`, start with a UTF-8 BOM, use stable English codes, skip a damaged record and neutralize formula prefixes. |
+| **JSON schemas (SL-023)** | `SchemaContractTests` | **PASSED** | The example report, a handover record and an inventory export validate against `report.v1`, `handover-record.v1` and `inventory.v1`; a broken document fails. |
+| **Offline inventory export (SL-042), CLI** | `SysLedger.exe --export-inventory <temp> --out <temp> --format both` on synthetic reports | **PASSED** | Exit code 0; Snipe-IT CSV and inventory JSON written; a junk JSON file was skipped. `preferences.json` and `settings.json` were byte-identical before and after. Masked reports export without a person and without `***`. |
+| **One-Page storage card label (SL-039)** | Unit tests plus a Turkish One-Page PDF of the example report, viewed | **PASSED** | Label reads `Fiziksel Diskler` in full; the report stays on one page. |
+| **GUI handover screen** | — | **NOT TESTED** | Not built yet (planned SL-041b). |
+| **Generated `.docx` in LibreOffice or other Word versions** | — | **NOT TESTED** | Only the installed Microsoft Word was used. |
+| **Import into a real Snipe-IT instance** | — | **NOT TESTED** | Column names follow Snipe-IT's importer documentation; no instance was used. |
+| **Power BI / Excel import of the register CSV** | — | **NOT TESTED** | Format checked by tests only. |
+
 ## 0b. Unreleased Changes (Sprint-03, after `v0.9.5`)
 
 **Date:** 2026-12-21 · Windows 11 (`x64`), `.NET 10 SDK`, Inno Setup 6 · branch `sprint-03/ci-release-signing`
@@ -18,7 +39,8 @@
 | **Handover organization / department masking (SL-040)** | `Sprint03HandoverMaskingTests` | **PASSED** | Unmasked: values shown. Masked: `***` in the model, and absent from JSON, One-Page HTML, Standard HTML and CSV; a 2-letter department is masked as a whole value; the diagnostic-log redactor removes both. PDF and DOCX read the same masked model; no separate byte check. |
 | **Staged packaging (local)** | `publish.ps1 -Stage Binaries`, `Package`, `Checksums` and `-Stage All`, each with `-OutputRoot` in `%TEMP%` | **PASSED** | Both ways produce the same file list and the same checksum manifest names; the Slim ZIP has exactly the entries of the published v0.9.5 Slim ZIP; Inno Setup packaged the EXE passed through `/DPortableExe`. The published packages in `dist/` were not touched. Two separate builds of the single-file Portable EXE are not byte-identical (not investigated; the published v0.9.5 packages were built the same way). |
 | **Release-check script (local simulation)** | `release-check` bash step from `build.yml`, run in Git Bash with dummy packages and CRLF checksum files | **PASSED** | Passes for matching files and extracts the `CHANGELOG.md` section; fails when the tag does not match `<Version>`; fails when one package byte changes. |
-| **Workflow on GitHub (PR run, dry run, tag run)** | — | **NOT TESTED** | Runs only after push: the PR run checks the changed build job; the manual dry run (`workflow_dispatch`) and a real tag are still to be done. YAML syntax was not checked with a linter locally. |
+| **Workflow on GitHub (PR run, dry run)** | PR #13 checks; manual `workflow_dispatch` on `31e0f19` | **PASSED** | PR run: `build-test-publish`, CodeQL (csharp, actions) green; `release-check` and `draft-release` skipped as designed. Dry run: `build-test-publish` and `release-check` green, all 3 packages `OK` in both checksum files, `release-notes` artifact produced; `draft-release` skipped, no tag or release created. |
+| **Workflow on GitHub (tag run)** | — | **NOT TESTED** | No release tag has been pushed since the workflow change. |
 | **SignPath signing steps** | — | **NOT TESTED** | Disabled until the SignPath Foundation accepts the project and the owner enables `SIGNPATH_ENABLED`. |
 
 ## 0a. Unreleased Changes (Sprint-02, after `v0.9.5`)

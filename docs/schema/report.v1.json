@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordofWisdom/SysLedger/docs/schema/report.v1.json",
+  "title": "SysLedger device report (JSON export, schemaVersion 1)",
+  "description": "Envelope written by JsonReportGenerator. Lists the fields integrations may rely on; further fields can be added without a version change (additionalProperties allowed). Property names are camelCase; enums are strings.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "exportedAt": {
+      "type": "string",
+      "description": "ISO 8601 timestamp"
+    },
+    "report": {
+      "type": "object",
+      "properties": {
+        "appVersion": {
+          "type": "string"
+        },
+        "isMasked": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "Standard",
+            "Advanced",
+            "OnePageSummary"
+          ]
+        },
+        "languageCode": {
+          "enum": [
+            "tr-TR",
+            "en-US"
+          ]
+        },
+        "generatedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp"
+        },
+        "computerName": {
+          "type": "string",
+          "description": "Hostname, or HOST-xxxxxx alias when masked"
+        },
+        "handover": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "organizationName": {
+              "type": "string"
+            },
+            "department": {
+              "type": "string"
+            },
+            "assetTag": {
+              "type": "string"
+            },
+            "assignedTo": {
+              "type": "string"
+            },
+            "technicianName": {
+              "type": "string"
+            },
+            "physicalCondition": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "core": {
+          "type": "object",
+          "properties": {
+            "deviceType": {
+              "type": "string",
+              "description": "Localized chassis text"
+            },
+            "computerName": {
+              "type": "string"
+            },
+            "manufacturer": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "serialNumber": {
+              "type": "string"
+            },
+            "systemSku": {
+              "type": "string"
+            },
+            "isVirtualMachine": {
+              "type": "boolean"
+            },
+            "serialVerification": {
+              "type": "object",
+              "properties": {
+                "resolvedSerial": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "Unavailable",
+                    "Missing",
+                    "InvalidPlaceholder",
+                    "Detected",
+                    "Verified",
+                    "Conflicting"
+                  ]
+                }
+              },
+              "required": [
+                "resolvedSerial",
+                "status"
+              ]
+            },
+            "cpuName": {
+              "type": "string"
+            },
+            "totalRamGb": {
+              "type": "number"
+            },
+            "osSummary": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "deviceType",
+            "computerName",
+            "manufacturer",
+            "model",
+            "serialNumber",
+            "systemSku",
+            "isVirtualMachine",
+            "serialVerification",
+            "cpuName",
+            "totalRamGb",
+            "osSummary"
+          ]
+        },
+        "peripherals": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "monitors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "manufacturer": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "serialNumber": {
+                    "type": "string"
+                  },
+                  "isInternal": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "manufacturer",
+                  "model",
+                  "serialNumber",
+                  "isInternal"
+                ]
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "object",
+          "properties": {
+            "reportId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reportId"
+          ]
+        }
+      },
+      "required": [
+        "appVersion",
+        "isMasked",
+        "mode",
+        "languageCode",
+        "generatedAt",
+        "computerName",
+        "core",
+        "files"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "exportedAt",
+    "report"
+  ]
+}

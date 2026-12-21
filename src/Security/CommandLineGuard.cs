@@ -14,6 +14,12 @@ public sealed class LaunchArguments
     public bool? MaskSensitiveDataOverride { get; init; }
     public bool? EnableNetworkProbe { get; init; }
     public bool ChooseLanguage { get; init; }
+
+    /// <summary>Folder of saved reports to export as an offline inventory file (--export-inventory).</summary>
+    public string? ExportInventorySource { get; init; }
+
+    /// <summary>snipeit, json or both (--format). Null means both.</summary>
+    public string? ExportFormat { get; init; }
 }
 
 /// <summary>
@@ -23,6 +29,7 @@ public static class CommandLineGuard
 {
     private static readonly HashSet<string> AllowedLanguages = new(StringComparer.OrdinalIgnoreCase) { "tr-TR", "en-US" };
     private static readonly HashSet<string> AllowedModes = new(StringComparer.OrdinalIgnoreCase) { "Standard", "Advanced", "OnePageSummary" };
+    private static readonly HashSet<string> AllowedExportFormats = new(StringComparer.OrdinalIgnoreCase) { "snipeit", "json", "both" };
 
     public static LaunchArguments Parse(string[]? args)
     {
@@ -41,6 +48,8 @@ public static class CommandLineGuard
         bool? maskSensitive = null;
         bool? enableNetworkProbe = null;
         bool chooseLang = false;
+        string? exportSource = null;
+        string? exportFormat = null;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -118,6 +127,27 @@ public static class CommandLineGuard
             {
                 chooseLang = true;
             }
+            else if (string.Equals(arg, "--export-inventory", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+            {
+                string candidate = args[++i].Trim();
+                if (!string.IsNullOrWhiteSpace(candidate) && candidate.IndexOf('\0') < 0 && candidate.Length <= 260)
+                {
+                    exportSource = candidate;
+                }
+            }
+            else if (string.Equals(arg, "--format", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+            {
+                string candidate = args[++i].Trim();
+                if (AllowedExportFormats.Contains(candidate))
+                {
+                    exportFormat = candidate.ToUpperInvariant() switch
+                    {
+                        "SNIPEIT" => "snipeit",
+                        "JSON" => "json",
+                        _ => "both",
+                    };
+                }
+            }
         }
 
         return new LaunchArguments
@@ -133,7 +163,9 @@ public static class CommandLineGuard
             MaskSensitiveData = maskSensitive == true,
             MaskSensitiveDataOverride = maskSensitive,
             EnableNetworkProbe = enableNetworkProbe,
-            ChooseLanguage = chooseLang
+            ChooseLanguage = chooseLang,
+            ExportInventorySource = exportSource,
+            ExportFormat = exportFormat
         };
     }
 

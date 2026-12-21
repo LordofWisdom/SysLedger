@@ -8,7 +8,7 @@ public enum ReportMode
 }
 
 /// <summary>
-/// Optional corporate branding and asset handover metadata (foundation for future handover form UI).
+/// Optional corporate branding and asset handover metadata (also feeds handover forms, see Core/Handover).
 /// When empty, reports omit handover rows cleanly without adding visual clutter.
 /// </summary>
 public sealed class CorporateHandoverMetadata
@@ -18,6 +18,15 @@ public sealed class CorporateHandoverMetadata
     public string AssetTag { get; set; } = string.Empty;
     public string AssignedTo { get; set; } = string.Empty;
     public string TechnicianName { get; set; } = string.Empty;
+
+    /// <summary>Where the equipment is handed over (handover forms; masked like the organization).</summary>
+    public string DeliveryLocation { get; set; } = string.Empty;
+
+    /// <summary>Job title of the person receiving the equipment (handover forms).</summary>
+    public string RecipientTitle { get; set; } = string.Empty;
+
+    /// <summary>Job title of the technician handing over the equipment (handover forms).</summary>
+    public string TechnicianTitle { get; set; } = string.Empty;
 
     /// <summary>
     /// Optional physical condition code: empty (unspecified/blank checkbox), "Good", "MinorWear", or "Damaged".
@@ -32,6 +41,9 @@ public sealed class CorporateHandoverMetadata
         !string.IsNullOrWhiteSpace(AssetTag) ||
         !string.IsNullOrWhiteSpace(AssignedTo) ||
         !string.IsNullOrWhiteSpace(TechnicianName) ||
+        !string.IsNullOrWhiteSpace(DeliveryLocation) ||
+        !string.IsNullOrWhiteSpace(RecipientTitle) ||
+        !string.IsNullOrWhiteSpace(TechnicianTitle) ||
         !string.IsNullOrWhiteSpace(PhysicalCondition) ||
         !string.IsNullOrWhiteSpace(Notes);
 }

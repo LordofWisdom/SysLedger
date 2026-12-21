@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordofWisdom/SysLedger/docs/schema/handover-record.v1.json",
+  "title": "SysLedger handover record (*.handover.json, SchemaVersion 1)",
+  "description": "One immutable record per generated handover form. handover_records.csv and handover_items.csv are derived from these files. Property names are PascalCase to match the CSV columns.",
+  "type": "object",
+  "properties": {
+    "RecordId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "SchemaVersion": {
+      "const": 1
+    },
+    "FormType": {
+      "enum": [
+        "Assign",
+        "Additional",
+        "Temporary",
+        "Return",
+        "TemporaryReturn",
+        "ConditionReport"
+      ]
+    },
+    "FormNo": {
+      "type": "string",
+      "description": "Computer name of the device"
+    },
+    "FormDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "CreatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "Organization": {
+      "type": "string"
+    },
+    "DeliveryLocation": {
+      "type": "string"
+    },
+    "Department": {
+      "type": "string"
+    },
+    "RecipientName": {
+      "type": "string"
+    },
+    "RecipientKey": {
+      "type": "string",
+      "description": "Upper-cased (tr-TR), single-spaced join key"
+    },
+    "RecipientTitle": {
+      "type": "string"
+    },
+    "TechnicianName": {
+      "type": "string"
+    },
+    "TechnicianTitle": {
+      "type": "string"
+    },
+    "TemporaryUntil": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "ReturnReason": {
+      "enum": [
+        "None",
+        "RoleChange",
+        "Termination",
+        "CompanyRequest",
+        "FaultOrEndOfLife",
+        "Other"
+      ]
+    },
+    "RelatedRecordId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "Supersedes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "ReportId": {
+      "type": "string"
+    },
+    "TemplateName": {
+      "type": "string"
+    },
+    "TemplateSha256": {
+      "type": "string"
+    },
+    "AppVersion": {
+      "type": "string"
+    },
+    "Items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "LineNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ItemType": {
+            "enum": [
+              "Other",
+              "Laptop",
+              "Desktop",
+              "AllInOne",
+              "Tablet",
+              "Server",
+              "Monitor",
+              "Keyboard",
+              "Mouse",
+              "Charger",
+              "Cable",
+              "Dock",
+              "IpPhone",
+              "Headset"
+            ]
+          },
+          "TypeLabel": {
+            "type": "string"
+          },
+          "ItemName": {
+            "type": "string"
+          },
+          "Manufacturer": {
+            "type": "string"
+          },
+          "Model": {
+            "type": "string"
+          },
+          "SerialNumber": {
+            "type": "string",
+            "description": "'Doğrulanamadı' (or the English equivalent) when it could not be read"
+          },
+          "AssetTag": {
+            "type": "string"
+          },
+          "Quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "Source": {
+            "enum": [
+              "Manual",
+              "Detected"
+            ]
+          },
+          "Condition": {
+            "enum": [
+              "Unspecified",
+              "Good",
+              "Damaged",
+              "Missing"
+            ]
+          },
+          "ConditionNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "LineNo",
+          "ItemType",
+          "TypeLabel",
+          "ItemName",
+          "Manufacturer",
+          "Model",
+          "SerialNumber",
+          "AssetTag",
+          "Quantity",
+          "Source",
+          "Condition",
+          "ConditionNote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "RecordId",
+    "SchemaVersion",
+    "FormType",
+    "FormNo",
+    "FormDate",
+    "CreatedAt",
+    "Organization",
+    "DeliveryLocation",
+    "Department",
+    "RecipientName",
+    "RecipientKey",
+    "RecipientTitle",
+    "TechnicianName",
+    "TechnicianTitle",
+    "TemporaryUntil",
+    "ReturnReason",
+    "RelatedRecordId",
+    "Supersedes",
+    "ReportId",
+    "TemplateName",
+    "TemplateSha256",
+    "AppVersion",
+    "Items"
+  ]
+}

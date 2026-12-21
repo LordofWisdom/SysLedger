@@ -4,10 +4,11 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
-Report quality and privacy transparency (Sprint-02) and CI-built releases with code-signing preparation (Sprint-03) of the Phase-2 engineering plan.
+Report quality and privacy transparency (Sprint-02), CI-built releases with code-signing preparation (Sprint-03), and the handover form engine, handover register and offline inventory export (Sprint-04) of the Phase-2 engineering plan.
 
 ### Security
 - **Masked reports hide the handover organization and department (SL-040):** with `--mask` / the Settings toggle, the *Organization* and *Department* fields of the Technician & Handover panel are replaced by `***` in every output, and the same text is also replaced in notes and in redacted diagnostic logs. Unmasked reports are unchanged.
+- **Handover delivery location is masked like the organization** in masked reports (new optional handover field).
 - **CI actions are pinned to commit SHAs** (`actions/checkout`, `setup-dotnet`, `upload-artifact`, `download-artifact`); Dependabot keeps updating them.
 - **Redacted diagnostic packages no longer leak identifiers in log text (`DiagnosticPackageService`):** log and exception messages inside `SysLedger_Diagnostic_*.zip` only received pattern masking (IP, MAC, UUID, profile paths), so a computer, domain or tenant name, account name or serial number written into a log message stayed readable. They now get the same identifier replacement as report free text.
 - **Diagnostic packages use the same `HOST-xxxxxx` alias as masked reports:** the package used a new random key on every export (and masked the alias a second time), so support could not match a package to a masked report from the same device. It now uses the per-installation key; the key is still never written into the package.
@@ -22,11 +23,18 @@ Report quality and privacy transparency (Sprint-02) and CI-built releases with c
 - `AI_DISCLOSURE.md` describes the human approval gates and who ran which live checks.
 
 ### Fixed
+- **One-Page PDF labels are no longer cut off (SL-039):** "Fiziksel Diskler ve Depolama Sağlığı" was clipped to "Fiziksel Diskler ve". The card uses a short label (`Fiziksel Diskler` / `Physical Disks`) and any label longer than the key column now wraps to a second line instead of being cut.
 - **Turkish upper-casing in PDF labels (SL-034):** KPI and score labels used `ToUpperInvariant()`, which produced `İŞLEMCI` and `ADı` in tr-TR PDFs. Labels are now upper-cased with the report language's culture (`İŞLEMCİ`, `ADI`); English output is unchanged.
 - **Report Center selection bar (SL-005):** in the narrow list pane the *N selected* badge drew over the *Select all* text when the compare and delete buttons were shown. The bar now uses two rows (selection and count on top, actions below) and long labels are trimmed with a tooltip.
 - **Compare window columns (SL-006):** *Field*, *Previous* and *Current* now grow and shrink with the window instead of keeping fixed widths; long values are trimmed with the full text in a tooltip.
 
 ### Added
+- **Handover form engine (SL-041a):** fills an organization's own `.docx` form from `{{Tag}}` placeholders: form number (computer name), date, recipient, technician, delivery location and an equipment table whose row is repeated per item (computer and external monitors detected; accessories entered by hand). Tags are case-insensitive and tolerate Word's Turkish capital İ; unknown or malformed tags, `.docm` files, DTDs and oversized files are rejected. Masked reports cannot produce forms. No new dependency. The in-app screen follows in a later version. See `docs/HANDOVER_TEMPLATES.md`.
+- **Handover register for analytics (SL-043):** each form writes an immutable `.handover.json` record; `handover_records.csv` and `handover_items.csv` (UTF-8 BOM, invariant culture, fixed codes, append-only columns) are rebuilt from the records for Power BI / Excel. See `docs/HANDOVER_DATA.md`.
+- **Offline inventory export (SL-042):** `--export-inventory <folder> [--out <folder>] [--format snipeit|json|both]` turns saved reports into a Snipe-IT importer CSV and a `sysledger.inventory.v1` JSON, newest report per device. SysLedger makes no network connection; the file is uploaded by the administrator. The assigned person is included only from unmasked reports.
+- **JSON schemas (SL-023):** `docs/schema/report.v1.json`, `handover-record.v1.json`, `inventory.v1.json`, checked by tests.
+- New handover fields: delivery location, recipient title, technician title.
+- `Sprint04HandoverTests`, `SchemaContractTests` (44 new tests).
 - **`PRIVACY.md`:** data inventory (fields, sources, masking status including the fields that stay visible), local data flow and the two opt-in network features, local storage and retention, sharing guidance. It is not a compliance statement.
 - `ReportTextCasingTests`, `Sprint02MaskingTests` (27 new tests); `Sprint03HandoverMaskingTests` (4 new tests).
 - **Code signing policy** section in `README.md` / `README_TR.md` (SignPath Foundation application in progress; packages are unsigned until it is accepted) and SignPath artifact configurations in `.signpath/`. Signing steps in the workflow stay off until the owner enables them.

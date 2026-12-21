@@ -143,7 +143,7 @@ public sealed partial class PdfReportGenerator
         string diskHealthAgg = BuildOnePageDiskHealthSummary(c.PhysicalDisks, loc);
         var storageRows = new List<(string K, string V)>
         {
-            (loc.Get("hw.disksTitle"), OrDash(c.StorageSummary)),
+            (loc.Get("onepage.physicalDisks"), OrDash(c.StorageSummary)),
             (loc.Get("hw.col.storageHealth"), diskHealthAgg)
         };
         if (sysDisk is not null && !string.IsNullOrWhiteSpace(sysDisk.SerialNumber))
@@ -366,16 +366,18 @@ public sealed partial class PdfReportGenerator
         double valW = w - padX * 2 - keyW - 6;
 
         // Pre-measure rows so card fits strictly within maxBottomY
-        var measured = new List<(string Key, List<string> ValLines, double RowH)>();
+        var measured = new List<(List<string> KeyLines, List<string> ValLines, double RowH)>();
         double totalBodyH = 0;
         double availableBodyH = maxBottomY - y - headerH - 8;
 
         foreach ((string k, string v) in rows)
         {
             List<string> vLines = WrapText(gfx, string.IsNullOrWhiteSpace(v) ? "—" : v, fVal, valW, maxLines: 2);
-            double rh = Math.Max(12.5, vLines.Count * 9.0 + 3.5);
+            // SL-039: a label longer than the key column wraps to a second line instead of being cut off.
+            List<string> kLines = WrapText(gfx, k, fKey, keyW - 2, maxLines: 2);
+            double rh = Math.Max(12.5, Math.Max(vLines.Count, kLines.Count) * 9.0 + 3.5);
             if (totalBodyH + rh > availableBodyH) break;
-            measured.Add((WrapText(gfx, k, fKey, keyW - 2, maxLines: 1)[0], vLines, rh));
+            measured.Add((kLines, vLines, rh));
             totalBodyH += rh;
         }
 
@@ -388,13 +390,19 @@ public sealed partial class PdfReportGenerator
         double ry = y + headerH + 4;
         for (int i = 0; i < measured.Count; i++)
         {
-            (string keyText, List<string> valLines, double rh) = measured[i];
+            (List<string> keyLines, List<string> valLines, double rh) = measured[i];
             if (i > 0)
             {
                 gfx.DrawLine(new XPen(XColor.FromArgb(241, 245, 249), 0.5), x + padX, ry - 1, x + w - padX, ry - 1);
             }
 
-            gfx.DrawString(keyText, fKey, new XSolidBrush(MutedColor), x + padX, ry + 8.5);
+            double ky = ry + 8.5;
+            foreach (string kl in keyLines)
+            {
+                gfx.DrawString(kl, fKey, new XSolidBrush(MutedColor), x + padX, ky);
+                ky += 9.0;
+            }
+
             double vy = ry + 8.5;
             foreach (string vl in valLines)
             {

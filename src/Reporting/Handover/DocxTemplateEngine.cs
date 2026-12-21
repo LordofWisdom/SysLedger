@@ -1,0 +1,437 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+using ITDeviceReporting.Core.Handover;
+
+namespace ITDeviceReporting.Reporting.Handover;
+
+/// <summary>
+/// Result of checking a handover template. Error and warning texts are stable codes ("UnknownTag:Foo") that the
+/// UI localizes; nothing here is shown raw to end users.
+/// </summary>
+public sealed class DocxTemplateValidationResult
+{
+    public bool IsValid => Errors.Count == 0;
+    public List<string> Errors { get; } = [];
+    public List<string> Warnings { get; } = [];
+    public SortedSet<string> FoundTags { get; } = new(StringComparer.Ordinal);
+    public SortedSet<string> UnknownTags { get; } = new(StringComparer.Ordinal);
+    public bool HasItemsBlock { get; set; }
+}
+
+/// <summary>
+/// Fills {{Tag}} placeholders in an organization's own .docx handover form. Pure OpenXML via System.IO.Compression
+/// and LINQ to XML, no third-party dependency. Word often splits one typed tag over several runs; tags are matched on
+/// the paragraph's combined text and only the characters of the tag are replaced, so surrounding formatting stays.
+/// A table row containing {{#Items}} … {{/Items}} is repeated once per equipment line; the same number of empty rows
+/// that follow it are removed so the form keeps its page layout.
+/// </summary>
+public static partial class DocxTemplateEngine
+{
+    public const long MaxTemplateBytes = 10 * 1024 * 1024;
+    private const int MaxEntries = 2000;
+    private const long MaxEntryBytes = 50L * 1024 * 1024;
+    private const long MaxTotalBytes = 200L * 1024 * 1024;
+
+    private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    private static readonly XName P = W + "p";
+    private static readonly XName T = W + "t";
+    private static readonly XName Tr = W + "tr";
+
+    // Anything between {{ and }} is treated as a tag, so a mistyped or re-cased tag is reported instead of silently
+    // staying on the form.
+    [GeneratedRegex(@"\{\{([^{}]{1,80}?)\}\}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex TagRegex();
+
+    private static readonly Dictionary<string, string> CanonicalTags = BuildCanonicalTags();
+
+    private static Dictionary<string, string> BuildCanonicalTags()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string tag in HandoverTemplateTags.Fields.Concat(HandoverTemplateTags.ItemFields)
+                     .Append(HandoverTemplateTags.ItemsStart).Append(HandoverTemplateTags.ItemsEnd))
+        {
+            map[tag] = tag;
+        }
+
+        return map;
+    }
+
+    /// <summary>
+    /// Maps what is written in the document to a known tag name. Case does not matter, and Turkish dotted/dotless I
+    /// (Word turns "{{DeliveryLocation}}" into "{{DELİVERYLOCATİON}}" on all-caps lines) is folded to I/i.
+    /// Returns the trimmed raw text when the tag is unknown.
+    /// </summary>
+    public static string Canonicalize(string raw, out bool known)
+    {
+        ArgumentNullException.ThrowIfNull(raw);
+        string folded = raw.Trim().Replace('\u0130', 'I').Replace('\u0131', 'i');
+        known = CanonicalTags.TryGetValue(folded, out string? canonical);
+        return known ? canonical! : raw.Trim();
+    }
+
+    public static DocxTemplateValidationResult Validate(string templatePath)
+    {
+        var result = new DocxTemplateValidationResult();
+        var info = new FileInfo(templatePath);
+        if (!info.Exists)
+        {
+            result.Errors.Add("NotFound");
+            return result;
+        }
+
+        if (info.Length > MaxTemplateBytes)
+        {
+            result.Errors.Add("TooLarge");
+            return result;
+        }
+
+        return Validate(File.ReadAllBytes(templatePath), info.Name);
+    }
+
+    public static DocxTemplateValidationResult Validate(byte[] templateBytes, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(templateBytes);
+        var result = new DocxTemplateValidationResult();
+
+        if (!string.Equals(Path.GetExtension(fileName), ".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            result.Errors.Add(string.Equals(Path.GetExtension(fileName), ".docm", StringComparison.OrdinalIgnoreCase) ? "MacroEnabled" : "NotDocx");
+            return result;
+        }
+
+        if (templateBytes.LongLength > MaxTemplateBytes)
+        {
+            result.Errors.Add("TooLarge");
+            return result;
+        }
+
+        Dictionary<string, XDocument> parts;
+        try
+        {
+            parts = ReadParts(templateBytes, result);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or XmlException or IOException)
+        {
+            result.Errors.Add("NotDocx");
+            return result;
+        }
+
+        if (!result.IsValid) return result;
+
+        foreach (XDocument doc in parts.Values)
+        {
+            foreach (XElement p in doc.Descendants(P))
+            {
+                string text = ParagraphText(p);
+                foreach (Match m in TagRegex().Matches(text))
+                {
+                    string tag = Canonicalize(m.Groups[1].Value, out bool known);
+                    result.FoundTags.Add(tag);
+                    if (!known)
+                    {
+                        result.UnknownTags.Add(tag);
+                        continue;
+                    }
+
+                    if (tag is HandoverTemplateTags.ItemsStart or HandoverTemplateTags.ItemsEnd)
+                    {
+                        continue;
+                    }
+
+                    if (HandoverTemplateTags.ItemFields.Contains(tag) && FindItemsRow(p) is null)
+                    {
+                        result.Errors.Add($"ItemTagOutsideBlock:{tag}");
+                    }
+                }
+
+                if (ContainsTag(text, HandoverTemplateTags.ItemsStart))
+                {
+                    XElement? row = p.Ancestors(Tr).FirstOrDefault();
+                    if (row is null)
+                    {
+                        result.Errors.Add("ItemsBlockOutsideTable");
+                    }
+                    else if (!ContainsTag(RowText(row), HandoverTemplateTags.ItemsEnd))
+                    {
+                        result.Errors.Add("ItemsBlockNotClosedInRow");
+                    }
+                    else
+                    {
+                        result.HasItemsBlock = true;
+                    }
+                }
+            }
+        }
+
+        foreach (string unknown in result.UnknownTags)
+        {
+            result.Errors.Add($"UnknownTag:{unknown}");
+        }
+
+        if (result.FoundTags.Count == 0) result.Warnings.Add("NoTags");
+        else if (!result.HasItemsBlock) result.Warnings.Add("NoItemsBlock");
+
+        return result;
+    }
+
+    /// <summary>
+    /// Returns a new .docx with the tags replaced. The template must have passed <see cref="Validate(byte[], string)"/>.
+    /// </summary>
+    public static byte[] Fill(
+        byte[] templateBytes,
+        IReadOnlyDictionary<string, string> values,
+        IReadOnlyList<IReadOnlyDictionary<string, string>> items)
+    {
+        ArgumentNullException.ThrowIfNull(templateBytes);
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(items);
+
+        var check = new DocxTemplateValidationResult();
+        Dictionary<string, XDocument> parts = ReadParts(templateBytes, check);
+        if (!check.IsValid)
+        {
+            throw new InvalidDataException("Template is not a valid .docx: " + string.Join(", ", check.Errors));
+        }
+
+        foreach (XDocument doc in parts.Values)
+        {
+            ExpandItemRows(doc, values, items);
+            foreach (XElement p in doc.Descendants(P).ToList())
+            {
+                ReplaceInParagraph(p, tag => values.TryGetValue(tag, out string? v) ? v : null);
+            }
+        }
+
+        using var output = new MemoryStream();
+        using (var source = new ZipArchive(new MemoryStream(templateBytes), ZipArchiveMode.Read))
+        using (var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (ZipArchiveEntry entry in source.Entries)
+            {
+                ZipArchiveEntry copy = target.CreateEntry(entry.FullName, CompressionLevel.Optimal);
+                using Stream dest = copy.Open();
+                if (parts.TryGetValue(entry.FullName, out XDocument? changed))
+                {
+                    var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = false };
+                    using XmlWriter writer = XmlWriter.Create(dest, settings);
+                    changed.Save(writer);
+                }
+                else
+                {
+                    using Stream src = entry.Open();
+                    src.CopyTo(dest);
+                }
+            }
+        }
+
+        return output.ToArray();
+    }
+
+    private static Dictionary<string, XDocument> ReadParts(byte[] bytes, DocxTemplateValidationResult result)
+    {
+        var parts = new Dictionary<string, XDocument>(StringComparer.Ordinal);
+        using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+
+        if (zip.Entries.Count > MaxEntries)
+        {
+            result.Errors.Add("TooManyEntries");
+            return parts;
+        }
+
+        long total = 0;
+        foreach (ZipArchiveEntry e in zip.Entries)
+        {
+            total += e.Length;
+            if (e.Length > MaxEntryBytes || total > MaxTotalBytes)
+            {
+                result.Errors.Add("TooLarge");
+                return parts;
+            }
+
+            if (e.FullName.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Errors.Add("MacroEnabled");
+                return parts;
+            }
+        }
+
+        ZipArchiveEntry? contentTypes = zip.GetEntry("[Content_Types].xml");
+        if (contentTypes is not null)
+        {
+            using var reader = new StreamReader(contentTypes.Open(), Encoding.UTF8);
+            if (reader.ReadToEnd().Contains("macroEnabled", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Errors.Add("MacroEnabled");
+                return parts;
+            }
+        }
+
+        if (zip.GetEntry("word/document.xml") is null)
+        {
+            result.Errors.Add("MissingDocument");
+            return parts;
+        }
+
+        foreach (ZipArchiveEntry e in zip.Entries)
+        {
+            string name = e.FullName;
+            bool isPart = name == "word/document.xml" ||
+                (name.StartsWith("word/header", StringComparison.Ordinal) && name.EndsWith(".xml", StringComparison.Ordinal)) ||
+                (name.StartsWith("word/footer", StringComparison.Ordinal) && name.EndsWith(".xml", StringComparison.Ordinal));
+            if (!isPart) continue;
+
+            using Stream s = e.Open();
+            parts[name] = LoadSafe(s);
+        }
+
+        return parts;
+    }
+
+    private static XDocument LoadSafe(Stream s)
+    {
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersFromEntities = 0,
+        };
+        using XmlReader reader = XmlReader.Create(s, settings);
+        return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+    }
+
+    private static void ExpandItemRows(
+        XDocument doc,
+        IReadOnlyDictionary<string, string> values,
+        IReadOnlyList<IReadOnlyDictionary<string, string>> items)
+    {
+        List<XElement> templateRows = doc.Descendants(Tr)
+            .Where(tr => ContainsTag(RowText(tr), HandoverTemplateTags.ItemsStart))
+            .ToList();
+
+        foreach (XElement row in templateRows)
+        {
+            if (items.Count == 0)
+            {
+                foreach (XElement p in row.Descendants(P).ToList())
+                {
+                    ReplaceInParagraph(p, _ => string.Empty);
+                }
+
+                continue;
+            }
+
+            var clones = new List<XElement>(items.Count);
+            foreach (IReadOnlyDictionary<string, string> item in items)
+            {
+                var clone = new XElement(row);
+                foreach (XElement p in clone.Descendants(P).ToList())
+                {
+                    ReplaceInParagraph(p, tag =>
+                        tag is HandoverTemplateTags.ItemsStart or HandoverTemplateTags.ItemsEnd ? string.Empty
+                        : item.TryGetValue(tag, out string? v) ? v
+                        : values.TryGetValue(tag, out string? g) ? g
+                        : null);
+                }
+
+                clones.Add(clone);
+            }
+
+            row.AddAfterSelf(clones);
+            row.Remove();
+
+            // Keep the table height: drop as many following empty rows as rows were added.
+            XElement last = clones[^1];
+            int toRemove = items.Count - 1;
+            while (toRemove > 0 && last.ElementsAfterSelf().FirstOrDefault() is { } next && next.Name == Tr && IsEmptyRow(next))
+            {
+                next.Remove();
+                toRemove--;
+            }
+        }
+    }
+
+    private static void ReplaceInParagraph(XElement paragraph, Func<string, string?> resolve)
+    {
+        List<XElement> texts = OwnTexts(paragraph);
+        if (texts.Count == 0) return;
+
+        string full = string.Concat(texts.Select(t => t.Value));
+        if (!full.Contains("{{", StringComparison.Ordinal)) return;
+
+        MatchCollection matches = TagRegex().Matches(full);
+        for (int mi = matches.Count - 1; mi >= 0; mi--)
+        {
+            Match m = matches[mi];
+            string tag = Canonicalize(m.Groups[1].Value, out bool known);
+            if (!known) continue;
+            string? replacement = resolve(tag);
+            if (replacement is null) continue;
+            Splice(texts, m.Index, m.Index + m.Length, CleanValue(replacement));
+        }
+    }
+
+    private static void Splice(List<XElement> texts, int start, int end, string replacement)
+    {
+        int segStart = 0;
+        bool inserted = false;
+        foreach (XElement t in texts)
+        {
+            string value = t.Value;
+            int segEnd = segStart + value.Length;
+            if (segStart < end && segEnd > start)
+            {
+                int localS = Math.Max(start - segStart, 0);
+                int localE = Math.Min(end - segStart, value.Length);
+                string updated = value[..localS] + (inserted ? string.Empty : replacement) + value[localE..];
+                inserted = true;
+                t.Value = updated;
+                t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
+            }
+
+            segStart = segEnd;
+        }
+    }
+
+    /// <summary>Text elements that belong to this paragraph (not to a nested text-box paragraph).</summary>
+    private static List<XElement> OwnTexts(XElement paragraph) =>
+        paragraph.Descendants(T).Where(t => t.Ancestors(P).First() == paragraph).ToList();
+
+    private static string ParagraphText(XElement paragraph) => string.Concat(OwnTexts(paragraph).Select(t => t.Value));
+
+    private static string RowText(XElement row) => string.Concat(row.Descendants(T).Select(t => t.Value));
+
+    private static bool IsEmptyRow(XElement row) => string.IsNullOrWhiteSpace(RowText(row));
+
+    private static bool ContainsTag(string text, string tag) =>
+        TagRegex().Matches(text).Any(m => Canonicalize(m.Groups[1].Value, out bool known) == tag && known);
+
+    private static XElement? FindItemsRow(XElement paragraph)
+    {
+        XElement? row = paragraph.Ancestors(Tr).FirstOrDefault();
+        return row is not null && ContainsTag(RowText(row), HandoverTemplateTags.ItemsStart) ? row : null;
+    }
+
+    /// <summary>Single line, no characters that are illegal in XML.</summary>
+    private static string CleanValue(string value)
+    {
+        string single = value.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+        var sb = new StringBuilder(single.Length);
+        for (int i = 0; i < single.Length; i++)
+        {
+            char ch = single[i];
+            if (char.IsHighSurrogate(ch) && i + 1 < single.Length && char.IsLowSurrogate(single[i + 1]))
+            {
+                sb.Append(ch).Append(single[++i]);
+            }
+            else if (ch == '\t' || XmlConvert.IsXmlChar(ch))
+            {
+                sb.Append(ch);
+            }
+        }
+
+        return sb.ToString();
+    }
+}

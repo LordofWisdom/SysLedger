@@ -54,6 +54,8 @@ Daha fazlası için [İngilizce README](README.md#2-screenshots) bölümüne bak
 - **Geliştirici Modu ve Tanılama Dışa Aktarma Merkezi (Diagnostic Export Center):** Ayarlar altındaki isteğe bağlı **Geliştirici Seçenekleri** ile yapısal JSONL günlükleri, WMI/CIM süre ve hata kodlarını, envanter JSON/CSV çıktılarını ve 14 bölümlük `DEVELOPER_SUMMARY.md` özetini varsayılan olarak maskeli `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` paketi hâlinde tek tıkla dışa aktarır.
 - **Raporlarım (Rapor Merkezi) ve İki Rapor Karşılaştırma (Diff):** Kalıcı yerel arşiv (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`), sıkılaştırılmış WebView2 uygulama içi önizleme, düzeltilmiş arama kutusu odak/temizleme deneyimi, silme sonrası kesintisiz yeni rapor akışı, güvenli yeniden adlandırma (geri alma/rollback destekli), kök dizin doğrulamalı dışa aktarma, görünür öğelerle sınırlı toplu silme ve iki JSON raporunu yan yana karşılaştırma. Listeden iki raporu işaretleyip **Seçilenleri Karşılaştır** dediğinizde genel eğilim (İyileşme / Kötüleşme / Karışık / Stabil), öne çıkan bulgular, kategori filtreleri, seri numarası ve ağ adaptörü değişiklikleri ile bilet sistemlerine yapıştırılabilir Markdown özeti sunulur.
 - **Maskeli Paylaşım (`--mask`):** Sistem/disk/RAM/çevre birimi/monitör seri numaraları, UUID, MAC, IPv4/IPv6, USB/PnP örnek kimlikleri, kullanıcı adları ve hesap önekleri, etki alanı / çalışma grubu ve Microsoft Entra kiracı adları, bulgu/uyarı metinleri ve JSON içindeki yerel kullanıcı yolları maskelenir. Bilgisayar adı; rapor içeriğinde, çıktı dosya adlarında ve `Reports_Index.json` içinde, kuruluma özel rastgele bir anahtardan (`%LocalAppData%\ITDeviceReporting\mask-alias.key`) türetilen `HOST-xxxxxx` takma adıyla değiştirilir. Böylece aynı cihazın maskeli raporları karşılaştırılabilir kalır, gerçek ad açığa çıkmaz. IPv4 / IPv6 adreslerinde yalnızca ilk oktet / ilk blok kalır (`10.*.*.*`, `fe80:****:****`).
+- **Çevrimdışı Envanter Aktarımı (`--export-inventory`):** Kayıtlı raporlardan Snipe-IT içe aktarma ekranına uygun tek bir CSV ve sürümlü JSON (`sysledger.inventory.v1`) üretir; her cihazın en yeni raporu kullanılır. Uygulama hedef sisteme bağlanmaz, dosyayı siz yüklersiniz. Ayrıntı: [docs/HANDOVER_DATA.md](docs/HANDOVER_DATA.md).
+- **Zimmet Formları ve Analiz Kaydı (motor hazır, uygulama ekranı sonraki sürümde):** Kurumun kendi Word zimmet formunu `{{Etiket}}` alanlarıyla doldurur (FORM NO = bilgisayar adı, okunan bilgisayar ve monitörler, elle girilen aksesuarlar) ve her formu Power BI'a hazır CSV tablolarına da yazar. Etiket listesi: [docs/HANDOVER_TEMPLATES.md](docs/HANDOVER_TEMPLATES.md).
 - **Sessiz CLI (`--silent`):** GPO, Intune ve SCCM otomasyonu için penceresiz ve modal diyalogsuz çalışma (`0`/`1` çıkış kodları).
 - **Açık/Koyu Tema (`Ctrl+T`) ve Çift Dil (`tr-TR`/`en-US`).**
 
@@ -86,6 +88,9 @@ dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
 
 # Gelişmiş Rapor (isteğe bağlı yerel LAN ping/DNS sondası açık)
 .\SysLedger.exe --lang tr-TR --mode Advanced --out "C:\ITRaporlar" --silent --software --no-docx --net-probe
+
+# Kayıtlı raporlardan çevrimdışı envanter dosyası (Snipe-IT CSV + JSON); veri toplamaz, ağa çıkmaz
+.\SysLedger.exe --export-inventory "C:\ITRaporlar" --out "C:\ITRaporlar\Aktarim" --format both
 ```
 
 ---

@@ -73,6 +73,8 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 - **Report Center (`Raporlarım`) & Two-Report Diff:** Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) with hardened WebView2 in-app PDF/HTML preview, zoom controls, search, safe rename with rollback, root-validated export, confirmed single/visible-batch deletion, and side-by-side JSON comparison (`ReportDiffWindow`): tick two reports and press **Compare Selected** to get an overall trend (Improved / Regressed / Mixed / Stable), key findings, category filters and a Markdown summary you can paste into a ticket.
 - **Privacy-Safe Masked Sharing (`--mask`):** Redacts system/disk/RAM/peripheral/monitor serials, UUIDs, MACs, IPv4 & IPv6 addresses, USB/PnP instance IDs, usernames and account prefixes, domain / workgroup and Microsoft Entra tenant names, findings/warnings free text, and local user-profile JSON paths before external sharing. The computer name is replaced in report content, output file names and `Reports_Index.json` with a keyed alias (`HOST-xxxxxx`) derived from a random per-installation key (`%LocalAppData%\ITDeviceReporting\mask-alias.key`), so masked reports from the same machine stay comparable without revealing the real name. IPv4 / IPv6 addresses keep only the first octet / group (`10.*.*.*`, `fe80:****:****`). The full field-by-field list, including what is **not** masked, is in [PRIVACY.md](PRIVACY.md).
 - **Offline by Default + Opt-In Network Features:** With default settings SysLedger makes no outbound network calls, neither at startup nor during reporting. Only two features can use the network, and both are off by default: the startup version check (one HTTPS request to GitHub Releases, enabled in Settings) and the local LAN gateway ICMP ping / DNS TCP 53 probe (enabled in Settings or via `--net-probe`).
+- **Offline Inventory Export for Snipe-IT & Others (`--export-inventory`):** Turns saved reports into one Snipe-IT importer CSV and a versioned JSON (`sysledger.inventory.v1`), newest report per device. SysLedger never connects to the target system; you upload the file. Details in [docs/HANDOVER_DATA.md](docs/HANDOVER_DATA.md).
+- **Handover Forms & Analytics Register (engine, in-app screen coming):** Fills your organization's own Word handover form from `{{Tag}}` placeholders (form number = computer name, detected computer and monitors, hand-entered accessories) and writes each form as a structured record plus Power BI-ready CSV tables. See [docs/HANDOVER_TEMPLATES.md](docs/HANDOVER_TEMPLATES.md).
 - **Headless Fleet Automation (`--silent`):** Unattended CLI scanning for GPO, Intune, SCCM, or scheduled IT asset documentation with clean exit codes (`0` / `1`) and zero modal popups.
 - **Light & Dark Themes + Bilingual UX (`en-US` / `tr-TR`):** Instant runtime theme switching (`Ctrl+T`) with native Windows dark title bars, responsive half-screen layout (`MinWidth="640"`), and one-click language switching.
 
@@ -149,10 +151,13 @@ dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
 
 # Interactive GUI auto-run
 .\SysLedger.exe --lang en-US --mode Standard --out "C:\ITReports" --autorun
+
+# Offline inventory export of all saved reports (Snipe-IT CSV + JSON); no data collection, no network
+.\SysLedger.exe --export-inventory "C:\ITReports" --out "C:\ITReports\Export" --format both
 ```
 
 **Supported CLI Flags:**
-`--mode <OnePageSummary|Standard|Advanced>`, `--lang <tr-TR|en-US>`, `--out <path>`, `--autorun`, `--silent`, `--software`, `--no-software`, `--mask`, `--no-mask`, `--docx`, `--no-docx`, `--net-probe`, `--no-net-probe`, `--choose-lang`.
+`--mode <OnePageSummary|Standard|Advanced>`, `--lang <tr-TR|en-US>`, `--out <path>`, `--autorun`, `--silent`, `--software`, `--no-software`, `--mask`, `--no-mask`, `--docx`, `--no-docx`, `--net-probe`, `--no-net-probe`, `--choose-lang`, `--export-inventory <path>`, `--format <snipeit|json|both>`.
 
 ---
 
@@ -264,6 +269,7 @@ Detailed verification matrix (including explicitly **untested** environments): [
 
 - Field validation on the physical devices available to the maintainer plus Windows 10 22H2 / Windows 11 virtual machines (Entra ID, Domain and Workgroup where accessible), using the Diagnostic Export Center. Results are published per environment as tested or not tested.
 - Build release packages in CI (draft GitHub Release from a version tag) as the basis for code signing: implemented, first used for the next release.
+- In-app handover form screen (template selection, accessories, preview) on top of the Sprint-04 engine.
 - Integrate Authenticode code signing into release builds before `v1.0.0`: SignPath Foundation application in progress (see *Code signing policy*).
 
 ---

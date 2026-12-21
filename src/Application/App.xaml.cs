@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using ITDeviceReporting.Core.Inventory;
 using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.DataCollection;
@@ -47,6 +48,14 @@ public partial class App : System.Windows.Application
             _isSilentMode = launch.Silent;
             UserPreferences prefs = UserPreferences.Load();
             Logger.DebugLoggingEnabled = prefs.DeveloperModeEnabled && prefs.VerboseDiagnosticLogging;
+
+            // Offline inventory export (Snipe-IT CSV / JSON) from saved reports: no window, no data collection, no network.
+            if (!string.IsNullOrWhiteSpace(launch.ExportInventorySource))
+            {
+                _isSilentMode = true;
+                RunInventoryExport(launch);
+                return;
+            }
 
             string outputDir = ResolveInitialOutputDirectory(launch.OutputDirectory, prefs.OutputDirectory);
 
@@ -115,6 +124,37 @@ public partial class App : System.Windows.Application
                 string msg = _activeLocalizer?.Get("error.unexpectedMessage") ?? "An unexpected error occurred.";
                 MessageBox.Show(msg, title, MessageBoxButton.OK, MessageBoxImage.Error);
             }
+            Shutdown(1);
+        }
+    }
+
+    private void RunInventoryExport(LaunchArguments launch)
+    {
+        try
+        {
+            string source = System.IO.Path.GetFullPath(launch.ExportInventorySource!);
+            if (!System.IO.Directory.Exists(source))
+            {
+                Logger.Error("InventoryExport", "Source folder does not exist.", null);
+                Shutdown(1);
+                return;
+            }
+
+            string output = PathSecurity.ValidateOutputDirectory(launch.OutputDirectory ?? source);
+            InventoryExportFormat format = launch.ExportFormat switch
+            {
+                "snipeit" => InventoryExportFormat.SnipeIt,
+                "json" => InventoryExportFormat.Json,
+                _ => InventoryExportFormat.Both,
+            };
+
+            InventoryExportResult result = InventoryExporter.Export(source, output, format);
+            Logger.Info("InventoryExport", $"Inventory export completed (Reports={result.ReportsRead}, Devices={result.DeviceCount}, Skipped={result.Skipped.Count}).");
+            Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("InventoryExport", "Inventory export failed.", ex);
             Shutdown(1);
         }
     }

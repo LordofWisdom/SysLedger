@@ -54,6 +54,8 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 | | Asset tag | User input | ✅ partly hidden |
 | | Notes | User input | ⚠️ pattern masking plus the identifiers above |
 | | Organization name, department | User input | ✅ `***`; also replaced where the same text appears in notes and diagnostic logs |
+| | Delivery location | User input | ✅ `***`, like the organization name |
+| | Recipient title, technician title | User input | — not masked (job titles) |
 | | Physical condition | User input | — not masked (Good / Minor wear / Damaged) |
 | Report metadata | App version, language, mode, generation time, administrator flag, output file paths | SysLedger | JSON: local file paths are removed in masked mode |
 
@@ -65,6 +67,9 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 | --- | --- | --- |
 | Reports (HTML, PDF, JSON, CSV, optional DOCX) and the archive index `Reports_Index.json` | `Documents\IT Device Reporting\Reports` or the folder chosen in Settings / `--out` | Until the user deletes them (Report Center supports single and bulk delete) |
 | Preferences and settings | `%LocalAppData%\ITDeviceReporting\preferences.json`, `settings.json` | Until uninstall / manual deletion |
+| Handover forms and register (`*.docx`, `*.handover.json`, `handover_records.csv`, `handover_items.csv`) | `Reports\Handover\` inside the report folder | Until the user deletes them. They contain the names and titles typed for the recipient and technician. After a `.handover.json` is deleted, the CSV files drop it the next time a form is created. Forms are never created from masked reports. |
+| Handover templates | `%LocalAppData%\ITDeviceReporting\Templates` | Until deleted |
+| Inventory export (`sysledger_snipeit_*.csv`, `sysledger_inventory_*.json`) | Folder given with `--out` (default: the source folder) | Created only on request (`--export-inventory`); includes the assigned person only from unmasked reports. Uploading it to Snipe-IT or another system is the user's decision. |
 | Masking alias key (32 random bytes) | `%LocalAppData%\ITDeviceReporting\mask-alias.key` | Kept so aliases stay stable; never written into a report. Deleting it changes future aliases. |
 | Application log | `%LocalAppData%\ITDeviceReporting\logs\` (`app.log` up to 512 KB, `app.events.jsonl` up to 1 MB, 2 rotated copies each) | Rotated by size; user-profile paths, the user name after `\`, tokens and key-value secrets are redacted when written |
 

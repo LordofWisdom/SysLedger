@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordofWisdom/SysLedger/docs/schema/inventory.v1.json",
+  "title": "SysLedger offline inventory export (sysledger.inventory.v1)",
+  "description": "Written by --export-inventory --format json. One entry per device (newest report wins). Masked values are written as empty strings, never as '***'.",
+  "type": "object",
+  "properties": {
+    "Schema": {
+      "const": "sysledger.inventory.v1"
+    },
+    "GeneratedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "AppVersion": {
+      "type": "string"
+    },
+    "Devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ComputerName": {
+            "type": "string"
+          },
+          "DeviceType": {
+            "enum": [
+              "Other",
+              "Laptop",
+              "Desktop",
+              "AllInOne",
+              "Tablet",
+              "Server"
+            ]
+          },
+          "Manufacturer": {
+            "type": "string"
+          },
+          "Model": {
+            "type": "string"
+          },
+          "Sku": {
+            "type": "string"
+          },
+          "SerialNumber": {
+            "type": "string",
+            "description": "Empty when not verified"
+          },
+          "SerialStatus": {
+            "type": "string"
+          },
+          "OperatingSystem": {
+            "type": "string"
+          },
+          "Cpu": {
+            "type": "string"
+          },
+          "RamGb": {
+            "type": "number"
+          },
+          "AssetTag": {
+            "type": "string"
+          },
+          "Organization": {
+            "type": "string"
+          },
+          "Department": {
+            "type": "string"
+          },
+          "AssignedTo": {
+            "type": "string",
+            "description": "Empty for masked reports"
+          },
+          "IsMasked": {
+            "type": "boolean"
+          },
+          "ReportId": {
+            "type": "string"
+          },
+          "ReportGeneratedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "Monitors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Manufacturer": {
+                  "type": "string"
+                },
+                "Model": {
+                  "type": "string"
+                },
+                "SerialNumber": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "Manufacturer",
+                "Model",
+                "SerialNumber"
+              ]
+            }
+          }
+        },
+        "required": [
+          "ComputerName",
+          "DeviceType",
+          "Manufacturer",
+          "Model",
+          "Sku",
+          "SerialNumber",
+          "SerialStatus",
+          "OperatingSystem",
+          "Cpu",
+          "RamGb",
+          "AssetTag",
+          "Organization",
+          "Department",
+          "AssignedTo",
+          "IsMasked",
+          "ReportId",
+          "ReportGeneratedAt",
+          "Monitors"
+        ]
+      }
+    }
+  },
+  "required": [
+    "Schema",
+    "GeneratedAt",
+    "AppVersion",
+    "Devices"
+  ]
+}
