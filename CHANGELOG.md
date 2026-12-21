@@ -4,7 +4,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
-Report quality and privacy transparency (Sprint-02), CI-built releases with code-signing preparation (Sprint-03), and the handover form engine, handover register and offline inventory export (Sprint-04) of the Phase-2 engineering plan.
+Report quality and privacy transparency (Sprint-02), CI-built releases with code-signing preparation (Sprint-03), the handover form engine, handover register and offline inventory export (Sprint-04), and the in-app handover form screen and inventory export button (Sprint-05) of the Phase-2 engineering plan.
 
 ### Security
 - **Masked reports hide the handover organization and department (SL-040):** with `--mask` / the Settings toggle, the *Organization* and *Department* fields of the Technician & Handover panel are replaced by `***` in every output, and the same text is also replaced in notes and in redacted diagnostic logs. Unmasked reports are unchanged.
@@ -23,13 +23,19 @@ Report quality and privacy transparency (Sprint-02), CI-built releases with code
 - `AI_DISCLOSURE.md` describes the human approval gates and who ran which live checks.
 
 ### Fixed
+- **Handover item names no longer repeat the manufacturer:** a monitor whose model already starts with the maker was listed as `Dell Dell U2723QE`; it is now `Dell U2723QE`.
 - **One-Page PDF labels are no longer cut off (SL-039):** "Fiziksel Diskler ve Depolama Sağlığı" was clipped to "Fiziksel Diskler ve". The card uses a short label (`Fiziksel Diskler` / `Physical Disks`) and any label longer than the key column now wraps to a second line instead of being cut.
 - **Turkish upper-casing in PDF labels (SL-034):** KPI and score labels used `ToUpperInvariant()`, which produced `İŞLEMCI` and `ADı` in tr-TR PDFs. Labels are now upper-cased with the report language's culture (`İŞLEMCİ`, `ADI`); English output is unchanged.
 - **Report Center selection bar (SL-005):** in the narrow list pane the *N selected* badge drew over the *Select all* text when the compare and delete buttons were shown. The bar now uses two rows (selection and count on top, actions below) and long labels are trimmed with a tooltip.
 - **Compare window columns (SL-006):** *Field*, *Previous* and *Current* now grow and shrink with the window instead of keeping fixed widths; long values are trimmed with the full text in a tooltip.
 
 ### Added
-- **Handover form engine (SL-041a):** fills an organization's own `.docx` form from `{{Tag}}` placeholders: form number (computer name), date, recipient, technician, delivery location and an equipment table whose row is repeated per item (computer and external monitors detected; accessories entered by hand). Tags are case-insensitive and tolerate Word's Turkish capital İ; unknown or malformed tags, `.docm` files, DTDs and oversized files are rejected. Masked reports cannot produce forms. No new dependency. The in-app screen follows in a later version. See `docs/HANDOVER_TEMPLATES.md`.
+- **Handover form screen (SL-041b):** Report Center → *Handover Form* opens a window for the selected report: choose or import a template (it is checked before import and errors are explained), create a sample template, pick the form type (assignment, additional, temporary with an end date, return and temporary return linked to the open handover of the same device), edit recipient, technician, organization and delivery location, untick or rate detected items and add accessories by hand. The button is disabled with a reason for masked reports and reports without JSON. The finished form can be opened from the window.
+- **Sample handover template:** *Create Sample Template* writes a ready-to-use `.docx` (Turkish or English) that contains every common tag, so a template can be started from it in Word.
+- **Inventory export from Report Center (SL-042):** *Export Inventory* writes the Snipe-IT CSV and/or inventory JSON for the selected reports (newest per device) to a folder you choose.
+- **Remembered handover details:** the last template, technician name and title, organization and delivery location are kept in `preferences.json` and can be cleared in the window. The recipient is never remembered.
+- `Sprint05HandoverUiTests` (19 new tests).
+- **Handover form engine (SL-041a):** fills an organization's own `.docx` form from `{{Tag}}` placeholders: form number (computer name), date, recipient, technician, delivery location and an equipment table whose row is repeated per item (computer and external monitors detected; accessories entered by hand). Tags are case-insensitive and tolerate Word's Turkish capital İ; unknown or malformed tags, `.docm` files, DTDs and oversized files are rejected. Masked reports cannot produce forms. No new dependency. See `docs/HANDOVER_TEMPLATES.md`.
 - **Handover register for analytics (SL-043):** each form writes an immutable `.handover.json` record; `handover_records.csv` and `handover_items.csv` (UTF-8 BOM, invariant culture, fixed codes, append-only columns) are rebuilt from the records for Power BI / Excel. See `docs/HANDOVER_DATA.md`.
 - **Offline inventory export (SL-042):** `--export-inventory <folder> [--out <folder>] [--format snipeit|json|both]` turns saved reports into a Snipe-IT importer CSV and a `sysledger.inventory.v1` JSON, newest report per device. SysLedger makes no network connection; the file is uploaded by the administrator. The assigned person is included only from unmasked reports.
 - **JSON schemas (SL-023):** `docs/schema/report.v1.json`, `handover-record.v1.json`, `inventory.v1.json`, checked by tests.

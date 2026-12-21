@@ -166,6 +166,12 @@ public sealed class HandoverFormRequest
     /// <summary>When true, the computer and external monitors detected in the report are listed first.</summary>
     public bool IncludeDetectedItems { get; set; } = true;
 
+    /// <summary>Zero-based positions of detected items (computer first, then monitors) the technician left out.</summary>
+    public HashSet<int> ExcludedDetectedItems { get; } = [];
+
+    /// <summary>Condition the technician recorded for detected items, by the same zero-based position.</summary>
+    public Dictionary<int, HandoverItemCondition> DetectedItemConditions { get; } = [];
+
     /// <summary>Accessories and other equipment entered by the technician.</summary>
     public List<HandoverItem> ManualItems { get; set; } = [];
 }

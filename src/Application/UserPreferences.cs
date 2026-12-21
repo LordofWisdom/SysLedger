@@ -26,6 +26,15 @@ public sealed class UserPreferences
     public bool DeveloperModeEnabled { get; set; }
     public bool VerboseDiagnosticLogging { get; set; }
 
+    // Handover form screen: remembered on this computer only so repeated forms need less typing.
+    // The receiving person is never remembered (see PRIVACY.md).
+    public string? LastHandoverTemplate { get; set; }
+    public string? HandoverTechnicianName { get; set; }
+    public string? HandoverTechnicianTitle { get; set; }
+    public string? HandoverOrganization { get; set; }
+    public string? HandoverDeliveryLocation { get; set; }
+    public string? LastInventoryExportFolder { get; set; }
+
     private static string PreferencesFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "ITDeviceReporting",

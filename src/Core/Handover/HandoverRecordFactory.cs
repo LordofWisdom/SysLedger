@@ -49,7 +49,17 @@ public static class HandoverRecordFactory
 
         if (request.IncludeDetectedItems)
         {
-            record.Items.AddRange(HandoverItemBuilder.BuildDetectedItems(report, loc));
+            List<HandoverItem> detected = HandoverItemBuilder.BuildDetectedItems(report, loc);
+            for (int i = 0; i < detected.Count; i++)
+            {
+                if (request.ExcludedDetectedItems.Contains(i)) continue;
+                if (request.DetectedItemConditions.TryGetValue(i, out HandoverItemCondition condition))
+                {
+                    detected[i].Condition = condition;
+                }
+
+                record.Items.Add(detected[i]);
+            }
         }
 
         foreach (HandoverItem manual in request.ManualItems)

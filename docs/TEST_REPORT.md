@@ -6,6 +6,26 @@
 
 ---
 
+## 0d. Unreleased Changes (Sprint-05, after `v0.9.5`)
+
+**Date:** 2026-12-21 · Windows 11 (`x64`), `.NET 10 SDK`, Microsoft Word (desktop) · branch `sprint-05/handover-ui` · standard user (administrator prompt declined) · all data synthetic
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Build (`-warnaserror`)** | `dotnet build SysLedger.sln -c Debug -warnaserror` and `-c Release` | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test` (Debug and Release) | **PASSED** | **297 / 297** (278 existing + 19 new in `Sprint05HandoverUiTests`). |
+| **Form rules (SL-041b)** | Unit tests | **PASSED** | Masked reports and reports without JSON are refused with a reason; report values win over remembered ones and the recipient is never taken from preferences; missing recipient, template, items, temporary end date (or one before the form date) and return reason are reported; return candidates are the open handovers of the same form number, newest first; excluded detected items are left out and item conditions kept. |
+| **Sample template** | Unit tests (tr-TR and en-US) plus the generated file opened in Word and exported to PDF | **PASSED** | Passes template validation with every common tag; each save creates a new file; filled result opened in Word without a repair prompt, 1 page, 3 tables, items row repeated. |
+| **Inventory export of selected reports (SL-042)** | Unit test plus GUI | **PASSED** | Newest report per device; GUI export of 3 synthetic reports wrote the Snipe-IT CSV and JSON to the chosen folder, no `***` in either file, masked report without serial, company or person. |
+| **GUI handover screen, dark theme, tr-TR** | Debug build, synthetic archive in `%TEMP%` | **PASSED** | *Handover Form* and *Export Inventory* buttons shown; button disabled with a reason for a masked report; sample template created and selected; fields prefilled from the report; detected items listed with tick boxes; manual item added; form created and the Open Form / Open Folder buttons shown; record and both CSV files correct (2 detected + 1 manual item); invalid date and empty recipient shown as errors; second opening prefilled the remembered template and delivery location only. |
+| **GUI handover screen, light theme, en-US** | Same build, window opened and viewed | **PASSED** | Labels in English, date format `M/d/yyyy`, layout readable. Form not created in this run. |
+| **Preferences restored** | `preferences.json` / `settings.json` SHA-256 before and after | **PASSED** | Byte-identical after the GUI runs; the test-created `Templates` folder and temporary data were deleted. |
+| **Return / temporary form types in the GUI** | — | **NOT TESTED** | The drop-down could not be driven by the automation used; the rules behind them are covered by unit tests only. |
+| **Template import through the file dialog** | — | **NOT TESTED** | Validation and import are covered by unit tests; the dialog itself was not used. |
+| **Narrow window / high DPI layout of the new window** | — | **NOT TESTED** | Only the default window size at 100 % scaling was viewed. |
+| **Generated `.docx` in LibreOffice or other Word versions** | — | **NOT TESTED** | Only the installed Microsoft Word was used. |
+| **Import into a real Snipe-IT instance** | — | **NOT TESTED** | No instance was used. |
+
 ## 0c. Unreleased Changes (Sprint-04, after `v0.9.5`)
 
 **Date:** 2026-12-21 · Windows 11 (`x64`), `.NET 10 SDK`, Microsoft Word (desktop) · branch `sprint-04/handover-engine` · all data synthetic
@@ -22,7 +42,7 @@
 | **JSON schemas (SL-023)** | `SchemaContractTests` | **PASSED** | The example report, a handover record and an inventory export validate against `report.v1`, `handover-record.v1` and `inventory.v1`; a broken document fails. |
 | **Offline inventory export (SL-042), CLI** | `SysLedger.exe --export-inventory <temp> --out <temp> --format both` on synthetic reports | **PASSED** | Exit code 0; Snipe-IT CSV and inventory JSON written; a junk JSON file was skipped. `preferences.json` and `settings.json` were byte-identical before and after. Masked reports export without a person and without `***`. |
 | **One-Page storage card label (SL-039)** | Unit tests plus a Turkish One-Page PDF of the example report, viewed | **PASSED** | Label reads `Fiziksel Diskler` in full; the report stays on one page. |
-| **GUI handover screen** | — | **NOT TESTED** | Not built yet (planned SL-041b). |
+| **GUI handover screen** | — | **NOT TESTED** | Not built in Sprint-04; see section 0d. |
 | **Generated `.docx` in LibreOffice or other Word versions** | — | **NOT TESTED** | Only the installed Microsoft Word was used. |
 | **Import into a real Snipe-IT instance** | — | **NOT TESTED** | Column names follow Snipe-IT's importer documentation; no instance was used. |
 | **Power BI / Excel import of the register CSV** | — | **NOT TESTED** | Format checked by tests only. |

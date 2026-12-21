@@ -57,7 +57,7 @@ public partial class MainWindow : Window, IDisposable
         ThemeManager.AttachTitleBarTheme(this);
 
         GenerateView.Initialize(_loc, _prefs, _outputDirectory, isAdmin);
-        ReportCenterViewControl.Initialize(_loc, _outputDirectory);
+        ReportCenterViewControl.Initialize(_loc, _outputDirectory, _prefs);
 
         GenerateView.OpenSettingsRequested += () => OnOpenSettings(this, new RoutedEventArgs());
         GenerateView.RunningStateChanged += OnRunningStateChanged;

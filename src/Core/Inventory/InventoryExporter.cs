@@ -103,10 +103,26 @@ public static class InventoryExporter
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
 
-        var result = new InventoryExportResult();
-        List<FullDeviceReport> all = LoadReports(sourceDirectory, result.Skipped);
-        result.ReportsRead = all.Count;
-        List<FullDeviceReport> devices = LatestPerDevice(all);
+        var skipped = new List<string>();
+        List<FullDeviceReport> all = LoadReports(sourceDirectory, skipped);
+        InventoryExportResult result = Export(all, outputDirectory, format, snipeItStatus, now);
+        result.Skipped.AddRange(skipped);
+        return result;
+    }
+
+    /// <summary>Exports the given reports (for example the ones selected in the Report Center).</summary>
+    public static InventoryExportResult Export(
+        IReadOnlyCollection<FullDeviceReport> reports,
+        string outputDirectory,
+        InventoryExportFormat format,
+        string? snipeItStatus = null,
+        DateTimeOffset? now = null)
+    {
+        ArgumentNullException.ThrowIfNull(reports);
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
+
+        var result = new InventoryExportResult { ReportsRead = reports.Count };
+        List<FullDeviceReport> devices = LatestPerDevice(reports);
         result.DeviceCount = devices.Count;
 
         DateTimeOffset stamp = now ?? DateTimeOffset.Now;

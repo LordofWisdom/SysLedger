@@ -103,7 +103,9 @@ public static class HandoverItemBuilder
     /// <summary>"Manufacturer Model (Serial)" — the pattern used on paper handover forms.</summary>
     public static string ComposeName(string manufacturer, string model, string serial, string unverified)
     {
-        string name = $"{manufacturer} {model}".Trim();
+        // Monitor EDID models often already start with the maker ("Dell U2723QE"); do not repeat it.
+        bool modelHasMaker = manufacturer.Length > 0 && model.StartsWith(manufacturer + " ", StringComparison.OrdinalIgnoreCase);
+        string name = (modelHasMaker ? model : $"{manufacturer} {model}").Trim();
         if (name.Length == 0) name = unverified;
         return $"{name} ({(serial.Length > 0 ? serial : unverified)})";
     }

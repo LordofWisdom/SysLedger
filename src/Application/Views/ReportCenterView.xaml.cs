@@ -4,7 +4,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ITDeviceReporting.Core.Handover;
+using ITDeviceReporting.Core.Inventory;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.DataCollection;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Reporting;
@@ -20,6 +23,8 @@ public partial class ReportCenterView : UserControl, IDisposable
     private readonly HashSet<string> _checkedReportIds = new(StringComparer.OrdinalIgnoreCase);
     private List<ArchiveListItemViewModel> _currentItems = [];
     private ILocalizer? _loc;
+    private UserPreferences? _prefs;
+    private readonly Dictionary<string, string?> _handoverBlockCache = new(StringComparer.OrdinalIgnoreCase);
     private string _outputDirectory = string.Empty;
     private ReportArchiveEntry? _selectedArchiveEntry;
     private string? _allowedPreviewUri;
@@ -43,9 +48,10 @@ public partial class ReportCenterView : UserControl, IDisposable
         InitializeComponent();
     }
 
-    public void Initialize(ILocalizer localizer, string outputDirectory)
+    public void Initialize(ILocalizer localizer, string outputDirectory, UserPreferences? preferences = null)
     {
         _loc = localizer;
+        _prefs = preferences;
         _outputDirectory = outputDirectory;
         ApplyLocalization();
         RefreshArchiveList();
@@ -183,6 +189,9 @@ public partial class ReportCenterView : UserControl, IDisposable
         BtnCenterOpenFolder.Content = _loc.Get("center.action.openFolder");
         BtnCenterRename.Content = _loc.Get("center.action.rename");
         BtnCenterExport.Content = _loc.Get("center.action.export");
+        BtnCenterHandover.Content = _loc.Get("center.action.handover");
+        BtnBulkInventory.Content = _loc.Get("center.bulk.exportInventory");
+        BtnBulkInventory.ToolTip = _loc.Get("center.bulk.exportInventoryTip");
         BtnCenterDelete.Content = _loc.Get("center.action.delete");
         ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
         BtnBulkDelete.Content = _loc.Get("center.bulk.deleteSelected");
@@ -199,6 +208,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     public void RefreshArchiveList(string? selectReportId = null)
     {
+        _handoverBlockCache.Clear();
         _vm.Reload(_outputDirectory);
         ArchiveCountChanged?.Invoke(_vm.Count);
         RenderArchiveListFiltered(selectReportId);
@@ -313,6 +323,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         BadgeSelectedCount.Visibility = visibleChecked > 0 ? Visibility.Visible : Visibility.Collapsed;
         TxtSelectedCount.Text = _loc.Format("center.bulk.selectedCount", visibleChecked);
         BtnBulkDelete.IsEnabled = visibleChecked > 0 && !_isBulkDeleting;
+        BtnBulkInventory.IsEnabled = visibleChecked > 0 && !_isBulkDeleting;
 
         // Enable direct checkbox-driven 2-report comparison when exactly 2 checked items have valid JSON snapshots
         List<ReportArchiveEntry> checkedEntries = _currentItems
@@ -541,6 +552,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         BtnCenterRename.IsEnabled = hasEntry;
         BtnCenterExport.IsEnabled = hasEntry && (hasPdf || hasHtml || hasJson || (!string.IsNullOrWhiteSpace(entry!.DocxPath) && File.Exists(entry.DocxPath)));
         BtnCenterDelete.IsEnabled = hasEntry;
+        UpdateHandoverButton(entry, hasJson);
 
         BtnPreviewPdf.IsEnabled = hasPdf;
         BtnPreviewHtml.IsEnabled = hasHtml;
@@ -954,6 +966,121 @@ public partial class ReportCenterView : UserControl, IDisposable
         {
             App.Logger.Error("ReportCenter", "Failed to delete archived report.", ex);
             MessageBox.Show(_loc.Get("error.unexpectedMessage"), _loc.Get("center.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private FullDeviceReport? LoadEntryReport(ReportArchiveEntry entry)
+    {
+        if (!PathSecurity.IsAllowedReportFilePath(_outputDirectory, entry.JsonPath, ".json")) return null;
+        try
+        {
+            return ReportDiffService.TryLoadJsonReport(entry.JsonPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            App.Logger.Error("ReportCenter", "Could not read report JSON.", ex);
+            return null;
+        }
+    }
+
+    private void UpdateHandoverButton(ReportArchiveEntry? entry, bool hasJson)
+    {
+        if (_loc is null) return;
+        if (entry is null)
+        {
+            BtnCenterHandover.IsEnabled = false;
+            BtnCenterHandover.ToolTip = _loc.Get("center.action.handoverTip");
+            return;
+        }
+
+        if (!_handoverBlockCache.TryGetValue(entry.Id, out string? reason))
+        {
+            FullDeviceReport? report = hasJson ? LoadEntryReport(entry) : null;
+            reason = HandoverFormRules.BlockReason(report, hasJson && report is not null);
+            _handoverBlockCache[entry.Id] = reason;
+        }
+
+        BtnCenterHandover.IsEnabled = reason is null;
+        BtnCenterHandover.ToolTip = reason is null ? _loc.Get("center.action.handoverTip") : _loc.Get(reason);
+    }
+
+    private void OnCenterHandover(object sender, RoutedEventArgs e)
+    {
+        if (_selectedArchiveEntry is null || _loc is null) return;
+        FullDeviceReport? report = LoadEntryReport(_selectedArchiveEntry);
+        string? reason = HandoverFormRules.BlockReason(report, report is not null);
+        if (reason is not null || report is null)
+        {
+            MessageBox.Show(_loc.Get(reason ?? HandoverFormRules.MissingJsonKey), _loc.Get("center.action.handover"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var window = new HandoverFormWindow(_loc, _prefs ?? UserPreferences.Load(), report, _outputDirectory)
+        {
+            Owner = Window.GetWindow(this),
+        };
+        window.ShowDialog();
+    }
+
+    private void OnBulkInventoryExport(object sender, RoutedEventArgs e)
+    {
+        if (_loc is null) return;
+        List<ReportArchiveEntry> selected = _currentItems.Where(i => i.IsChecked).Select(i => i.Entry).ToList();
+        if (selected.Count == 0) return;
+
+        var dialog = new InventoryExportDialog(_loc, selected.Count) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() != true) return;
+
+        string? lastFolder = _prefs?.LastInventoryExportFolder;
+        var folderDialog = new OpenFolderDialog
+        {
+            Title = _loc.Get("inventory.ui.title"),
+            InitialDirectory = !string.IsNullOrWhiteSpace(lastFolder) && Directory.Exists(lastFolder)
+                ? lastFolder
+                : ElevationHelper.ResolveDefaultDesktopDirectory(),
+        };
+        if (folderDialog.ShowDialog(Window.GetWindow(this)) != true || string.IsNullOrWhiteSpace(folderDialog.FolderName)) return;
+
+        var reports = new List<FullDeviceReport>();
+        int unreadable = 0;
+        foreach (ReportArchiveEntry entry in selected)
+        {
+            FullDeviceReport? report = LoadEntryReport(entry);
+            if (report is null) unreadable++;
+            else reports.Add(report);
+        }
+
+        if (reports.Count == 0)
+        {
+            MessageBox.Show(_loc.Get("inventory.ui.noReports"), _loc.Get("inventory.ui.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            string outputFolder = PathSecurity.ValidateOutputDirectory(folderDialog.FolderName);
+            InventoryExportResult result = InventoryExporter.Export(reports, outputFolder, dialog.SelectedFormat);
+            if (_prefs is not null)
+            {
+                _prefs.LastInventoryExportFolder = outputFolder;
+                _prefs.Save();
+            }
+
+            string files = string.Join(Environment.NewLine,
+                new[] { result.SnipeItCsvPath, result.JsonPath }.Where(p => !string.IsNullOrEmpty(p)).Select(Path.GetFileName));
+            string message = _loc.Format("inventory.ui.success", result.DeviceCount, files);
+            if (unreadable > 0) message = _loc.Format("inventory.ui.skipped", unreadable) + Environment.NewLine + Environment.NewLine + message;
+            App.Logger.Info("ReportCenter", $"Inventory export: {result.DeviceCount} devices from {result.ReportsRead} reports.");
+
+            if (MessageBox.Show(message, _loc.Get("inventory.ui.title"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+            {
+                using Process? p = Process.Start(new ProcessStartInfo { FileName = outputFolder, UseShellExecute = true });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            App.Logger.Error("ReportCenter", "Inventory export failed.", ex);
+            MessageBox.Show(_loc.Get("inventory.ui.failed"), _loc.Get("inventory.ui.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

@@ -154,6 +154,13 @@
                                         Margin="0,0,6,0"
                                         Visibility="Collapsed"
                                         Click="OnBulkCompare"/>
+                                <Button x:Name="BtnBulkInventory"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Padding="9,5"
+                                        FontSize="11.2"
+                                        Margin="0,0,6,0"
+                                        Click="OnBulkInventoryExport"
+                                        IsEnabled="False"/>
                                 <Button x:Name="BtnBulkDelete"
                                         Style="{StaticResource DangerButton}"
                                         Padding="9,5"
@@ -315,6 +322,7 @@
                         <Button x:Name="BtnCenterOpenFolder" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterOpenFolder" Margin="0,0,6,6" IsEnabled="False"/>
                         <Button x:Name="BtnCenterRename" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterRename" Margin="0,0,6,6" IsEnabled="False"/>
                         <Button x:Name="BtnCenterExport" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterExport" Margin="0,0,6,6" IsEnabled="False"/>
+                        <Button x:Name="BtnCenterHandover" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterHandover" Margin="0,0,6,6" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                         <Button x:Name="BtnCenterDelete" Style="{StaticResource DangerButton}" Padding="10,5.5" Click="OnCenterDelete" Margin="0,0,0,6" IsEnabled="False"/>
                     </WrapPanel>
 

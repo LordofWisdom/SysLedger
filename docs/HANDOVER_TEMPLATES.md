@@ -1,7 +1,12 @@
 # Handover Form Templates
 
-> **Status:** engine and data layer are implemented (Sprint-04). The in-app screen for choosing a template and entering
-> accessories arrives in a later version; until then the feature is covered by automated tests only.
+> **In the app:** Report Center → select a report → **Handover Form**. The window lets you import a template (it is
+> validated first; errors name the tag or problem), create a sample template, choose the form type, edit the people and
+> place, untick or rate detected items and add accessories. The button is disabled for masked reports and for reports
+> without a JSON file.
+
+**Quickest start:** click **Create Sample Template**, open the file from **Templates Folder** in Word, add your logo and
+wording, and keep the tags you need. The sample uses every common tag and an items table with the `{{#Items}}` row.
 
 SysLedger fills **your organization's own Word form**. Layout, logo and the commitment text stay exactly as you designed
 them; SysLedger only replaces tags written as `{{Tag}}`.
@@ -72,3 +77,8 @@ Item row tags (only inside the `{{#Items}}` row):
   `Handover\`. Nothing is uploaded.
 - Limits: template up to 10 MB; XML DTDs and external entities are refused.
 - Output is `.docx` only. Print or export to PDF from Word.
+- **Return / temporary return forms** list the open handovers (assignment, additional, temporary) of the same form
+  number, newest first, and link the new record to the chosen one. A temporary handover needs an end date on or after
+  the form date; a return needs a reason.
+- The window remembers the last template, technician name and title, organization and delivery location on this
+  computer (`preferences.json`); **Clear remembered details** removes them. The recipient is never remembered.

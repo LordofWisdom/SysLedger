@@ -71,6 +71,9 @@ Grouping on these codes keeps counts correct even when people type "charger", "a
 
 ## 2. Inventory export (Snipe-IT and others)
 
+In the app: Report Center → tick the reports → **Export Inventory** → choose Snipe-IT CSV, JSON or both → choose a
+folder. The same rules as the command line apply to the selected reports. From the command line:
+
 ```powershell
 .\SysLedger.exe --export-inventory "C:\ITReports" --out "C:\ITReports\Export" --format both
 ```
@@ -81,8 +84,8 @@ Grouping on these codes keeps counts correct even when people type "charger", "a
   (`Asset Tag, Name, Serial, Model Name, Model Number, Manufacturer, Category, Status, Company, Full Name, Notes`;
   see <https://snipe-it.readme.io/docs/importing-assets>). Upload it in Snipe-IT under **Import**.
 - `--format json` → `sysledger_inventory_<timestamp>.json` ([schema](schema/inventory.v1.json)).
-- `Status` is `Ready to Deploy` (the label used in Snipe-IT's importer documentation). The label must exist in your instance; replace it in the file if yours is named differently
-  label. `Full Name` (the assigned person) is filled only from unmasked reports.
+- `Status` is `Ready to Deploy` (the label used in Snipe-IT's importer documentation). The label must exist in your instance; replace it in the file if yours is named differently.
+  `Full Name` (the assigned person) is filled only from unmasked reports.
 - An unverified serial is written as an **empty** cell, not `Doğrulanamadı`, so it never becomes a fake serial in the
   target system. Masked values (`***`) are written as empty cells as well.
 - Exit code `0` on success, `1` on error (details in the local diagnostic log). No network connection is made.
