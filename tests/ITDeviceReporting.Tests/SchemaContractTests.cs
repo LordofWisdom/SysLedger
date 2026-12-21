@@ -50,7 +50,7 @@ public sealed class SchemaContractTests
     {
         string schema = Path.Combine(FindRepoRoot(), "docs", "schema", "inventory.v1.json");
         var errors = new List<string>();
-        Check(Load(schema), JsonDocument.Parse("""{"Schema":"other","GeneratedAt":"x","Devices":[]}""").RootElement, "$", errors);
+        Check(Load(schema), JsonElement.Parse("""{"Schema":"other","GeneratedAt":"x","Devices":[]}"""), "$", errors);
 
         Assert.Contains(errors, e => e.Contains("AppVersion", StringComparison.Ordinal));
         Assert.Contains(errors, e => e.Contains("$.Schema", StringComparison.Ordinal));
@@ -64,7 +64,7 @@ public sealed class SchemaContractTests
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
     }
 
-    private static JsonElement Load(string path) => JsonDocument.Parse(File.ReadAllText(path)).RootElement.Clone();
+    private static JsonElement Load(string path) => JsonElement.Parse(File.ReadAllText(path));
 
     private static void Check(JsonElement schema, JsonElement value, string path, List<string> errors)
     {
