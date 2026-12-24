@@ -21,13 +21,13 @@
             </Grid.RowDefinitions>
 
             <StackPanel x:Name="PanelHeaderTitle" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock x:Name="TxtCenterTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}"/>
+                <TextBlock x:Name="TxtCenterTitle" AutomationProperties.HeadingLevel="Level1" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}"/>
                 <TextBlock x:Name="TxtCenterSubtitle" FontSize="12.2" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
             </StackPanel>
 
             <DockPanel x:Name="PanelHeaderSearch" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                 <Button x:Name="BtnRefreshArchive" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="36" Padding="13,0" Margin="8,0,0,0" Click="OnRefreshArchive"/>
-                <Grid MinWidth="220" MaxWidth="320">
+                <Grid x:Name="SearchHost" MinWidth="220" MaxWidth="320">
                     <TextBox x:Name="TxtSearchReports"
                              Style="{StaticResource ThemedTextBox}"
                              Padding="32,6,28,6"
@@ -143,28 +143,31 @@
                                            Foreground="{DynamicResource BadgeBlueFgBrush}"/>
                             </Border>
 
-                            <WrapPanel Grid.Row="1" Grid.ColumnSpan="2"
+                            <!-- Only there while reports are checked -->
+                            <WrapPanel x:Name="PanelBulkActions" Grid.Row="1" Grid.ColumnSpan="2"
+                                       Visibility="Collapsed"
                                        Orientation="Horizontal"
-                                       HorizontalAlignment="Right"
-                                       Margin="0,8,0,0">
+                                       HorizontalAlignment="Left"
+                                       Margin="0,9,0,-6">
                                 <Button x:Name="BtnBulkCompare"
                                         Style="{StaticResource PrimaryButton}"
                                         Padding="9,5"
                                         FontSize="11.2"
-                                        Margin="0,0,6,0"
+                                        Margin="0,0,6,6"
                                         Visibility="Collapsed"
                                         Click="OnBulkCompare"/>
                                 <Button x:Name="BtnBulkInventory"
                                         Style="{StaticResource SecondaryButton}"
                                         Padding="9,5"
                                         FontSize="11.2"
-                                        Margin="0,0,6,0"
+                                        Margin="0,0,6,6"
                                         Click="OnBulkInventoryExport"
                                         IsEnabled="False"/>
                                 <Button x:Name="BtnBulkDelete"
                                         Style="{StaticResource DangerButton}"
                                         Padding="9,5"
                                         FontSize="11.2"
+                                        Margin="0,0,0,6"
                                         Click="OnBulkDelete"
                                         IsEnabled="False"/>
                             </WrapPanel>
@@ -179,12 +182,17 @@
                              Padding="8,8,8,4"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch"
+                             ContextMenu="{Binding ElementName=BtnCenterMore, Path=ContextMenu}"
+                             PreviewKeyDown="OnListKeyDown"
                              SelectionChanged="OnArchiveSelectionChanged">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
                                 <Setter Property="Padding" Value="0"/>
                                 <Setter Property="Margin" Value="0,0,0,6"/>
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                                <EventSetter Event="MouseDoubleClick" Handler="OnReportDoubleClick"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
@@ -232,44 +240,28 @@
                                               IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                               VerticalAlignment="Top"
                                               Margin="0,2,10,0"
+                                              AutomationProperties.Name="{Binding DisplayName}"
                                               Checked="OnItemCheckBoxChanged"
                                               Unchecked="OnItemCheckBoxChanged"/>
 
                                     <StackPanel Grid.Column="1">
-                                        <!-- Row 1: Report Title + Status Pill -->
+                                        <!-- Two lines for the name: report names start alike and differ at the end -->
                                         <DockPanel Margin="0,0,0,5">
-                                            <Border DockPanel.Dock="Right" Background="{Binding StatusBg}" CornerRadius="9" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusFg}" FontSize="10" FontWeight="Bold"/>
+                                            <Border DockPanel.Dock="Right" Background="{Binding StatusBg}" Visibility="{Binding StatusVisibility}" CornerRadius="9" Padding="7,2" VerticalAlignment="Top" Margin="8,0,0,0">
+                                                <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusFg}" FontSize="10.5" FontWeight="SemiBold"/>
                                             </Border>
-                                            <TextBlock Text="{Binding DisplayName}" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="17" LineStackingStrategy="BlockLineHeight" MaxHeight="36"/>
                                         </DockPanel>
 
-                                        <!-- Row 2: Mode Tag + Device Name + Timestamp -->
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DateText}" FontSize="10.8" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Border Background="{Binding ModeBg}" CornerRadius="5" Padding="6,1.5" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding ModeLabel}" Foreground="{Binding ModeFg}" FontSize="10" FontWeight="SemiBold"/>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DateText}" FontSize="11.2" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                            <DockPanel VerticalAlignment="Center">
+                                                <Border DockPanel.Dock="Left" Background="{Binding ModeBg}" CornerRadius="5" Padding="6,1.5" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding ModeLabel}" Foreground="{Binding ModeFg}" FontSize="10.5" FontWeight="SemiBold"/>
                                                 </Border>
-                                                <TextBlock Text="{Binding DeviceName}" FontSize="11.2" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                            </StackPanel>
+                                                <TextBlock Text="{Binding DeviceName}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            </DockPanel>
                                         </DockPanel>
-
-                                        <!-- Row 3: Individual Format Chips (PDF / HTML / JSON / CSV / DOCX) -->
-                                        <ItemsControl ItemsSource="{Binding FormatBadges}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <WrapPanel/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Background="{DynamicResource FormatPillBgBrush}" CornerRadius="4" Padding="6,1.5" Margin="0,0,4,2">
-                                                        <TextBlock Text="{Binding}" FontSize="9.8" FontWeight="Bold" Foreground="{DynamicResource FormatPillFgBrush}"/>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
@@ -310,20 +302,33 @@
 
                     <!-- Row 0: Selected Report Title & Metadata (Full Width, Never Clipped by Buttons) -->
                     <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                        <TextBlock x:Name="TxtSelectedReportName" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtSelectedReportName" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="TxtSelectedReportMeta" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                     </StackPanel>
 
-                    <!-- Row 1: Responsive Wrapping Action Buttons (Never Overflows on Half-Screen!) -->
-                    <WrapPanel Grid.Row="1" Margin="0,0,0,8">
-                        <Button x:Name="BtnCenterCompare" Style="{StaticResource PrimaryButton}" Padding="11,5.5" FontSize="12" Click="OnCenterCompare" Margin="0,0,6,6" IsEnabled="False"/>
-                        <Button x:Name="BtnCenterOpenPdf" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterOpenPdf" Margin="0,0,6,6" IsEnabled="False"/>
-                        <Button x:Name="BtnCenterOpenHtml" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterOpenHtml" Margin="0,0,6,6" IsEnabled="False"/>
-                        <Button x:Name="BtnCenterOpenFolder" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterOpenFolder" Margin="0,0,6,6" IsEnabled="False"/>
-                        <Button x:Name="BtnCenterRename" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterRename" Margin="0,0,6,6" IsEnabled="False"/>
-                        <Button x:Name="BtnCenterExport" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterExport" Margin="0,0,6,6" IsEnabled="False"/>
-                        <Button x:Name="BtnCenterHandover" Style="{StaticResource SecondaryButton}" Padding="10,5.5" Click="OnCenterHandover" Margin="0,0,6,6" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
-                        <Button x:Name="BtnCenterDelete" Style="{StaticResource DangerButton}" Padding="10,5.5" Click="OnCenterDelete" Margin="0,0,0,6" IsEnabled="False"/>
+                    <!-- Row 1: one main action, the frequent ones beside it, the rest in a menu -->
+                    <WrapPanel Grid.Row="1" Margin="0,2,0,6">
+                        <Button x:Name="BtnCenterOpen" Style="{StaticResource PrimaryButton}" Height="34" Padding="17,0" FontSize="12.5" Click="OnCenterOpen" Margin="0,0,8,6" IsEnabled="False"/>
+                        <Button x:Name="BtnCenterHandover" Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Click="OnCenterHandover" Margin="0,0,8,6" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                        <Button x:Name="BtnCenterCompare" Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Click="OnCenterCompare" Margin="0,0,8,6" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
+                        <Button x:Name="BtnCenterMore" Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Click="OnCenterMore" Margin="0,0,0,6" IsEnabled="False">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="TxtCenterMore" VerticalAlignment="Center"/>
+                                <Path Data="M0,0L4,4L8,0" Stroke="{DynamicResource SecondaryBtnFgBrush}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="8,1,0,0"/>
+                            </StackPanel>
+                            <Button.ContextMenu>
+                                <ContextMenu x:Name="MenuReport">
+                                    <MenuItem x:Name="MnuOpenPdf" Click="OnCenterOpenPdf"/>
+                                    <MenuItem x:Name="MnuOpenHtml" Click="OnCenterOpenHtml"/>
+                                    <MenuItem x:Name="MnuOpenFolder" Click="OnCenterOpenFolder"/>
+                                    <Separator/>
+                                    <MenuItem x:Name="MnuExport" Click="OnCenterExport"/>
+                                    <MenuItem x:Name="MnuRename" InputGestureText="F2" Click="OnCenterRename"/>
+                                    <Separator/>
+                                    <MenuItem x:Name="MnuDelete" InputGestureText="Del" Foreground="{DynamicResource DangerTextBrush}" Click="OnCenterDelete"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
                     </WrapPanel>
 
                     <!-- Row 2: Preview Mode (PDF/HTML Active Pill) & Zoom Bar -->

@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -39,6 +39,7 @@ public partial class ReportCenterView : UserControl, IDisposable
     private bool _isBulkDeleting;
 
     public int ArchiveCount => _vm.Count;
+    public ReportArchiveEntry? LatestEntry => _vm.AllEntries.MaxBy(e => e.CreatedAt);
     public event Action<int>? ArchiveCountChanged;
     public event Action<IReadOnlyCollection<string>>? ReportsDeleted;
     public event Action? NewReportRequested;
@@ -140,7 +141,67 @@ public partial class ReportCenterView : UserControl, IDisposable
         UpdateSearchPlaceholderState();
     }
 
-    private void OnEmptyNewReportClicked(object sender, RoutedEventArgs e) => NewReportRequested?.Invoke();
+    private void OnEmptyNewReportClicked(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Count > 0) OnClearSearchClicked(sender, e);
+        else NewReportRequested?.Invoke();
+    }
+
+    /// <summary>"No reports yet" would be wrong, and alarming, when reports exist and only the search finds nothing.</summary>
+    private void UpdateEmptyState()
+    {
+        if (_loc is null) return;
+        bool searchOnly = _vm.Count > 0;
+        TxtArchiveEmptyTitle.Text = _loc.Get(searchOnly ? "center.noMatchTitle" : "center.emptyTitle");
+        TxtArchiveEmptyDesc.Text = _loc.Get(searchOnly ? "center.noMatchDesc" : "center.emptyDesc");
+        BtnEmptyNewReport.Content = _loc.Get(searchOnly ? "center.clearSearch" : "result.newReport");
+    }
+
+    private void OnCenterMore(object sender, RoutedEventArgs e)
+    {
+        MenuReport.PlacementTarget = BtnCenterMore;
+        MenuReport.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        MenuReport.VerticalOffset = 4;
+        MenuReport.IsOpen = true;
+    }
+
+    private void OnReportDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left || e.OriginalSource is not DependencyObject source || IsInsideCheckBox(source)) return;
+        e.Handled = true;
+        OnCenterOpen(sender, e);
+    }
+
+    private static bool IsInsideCheckBox(DependencyObject source)
+    {
+        for (DependencyObject? d = source; d is not null and not ListBoxItem; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+        {
+            if (d is CheckBox) return true;
+        }
+
+        return false;
+    }
+
+    private void OnListKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_selectedArchiveEntry is null || Keyboard.Modifiers != ModifierKeys.None || _isBulkDeleting) return;
+        switch (e.Key)
+        {
+            case Key.Enter when BtnCenterOpen.IsEnabled:
+                OnCenterOpen(sender, e);
+                break;
+            case Key.F2:
+                OnCenterRename(sender, e);
+                break;
+            case Key.Delete:
+                OnCenterDelete(sender, e);
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
 
     public async Task ActivateAndLoadAsync(string? selectReportId = null)
     {
@@ -172,9 +233,12 @@ public partial class ReportCenterView : UserControl, IDisposable
         TxtSearchPlaceholder.Text = _loc.Get("center.searchPlaceholder");
         TxtSearchReports.ToolTip = _loc.Get("center.searchPlaceholder");
         BtnRefreshArchive.Content = _loc.Get("center.refresh");
-        TxtArchiveEmptyTitle.Text = _loc.Get("center.emptyTitle");
-        TxtArchiveEmptyDesc.Text = _loc.Get("center.emptyDesc");
-        BtnEmptyNewReport.Content = _loc.Get("result.newReport");
+        AutomationProperties.SetName(TxtSearchReports, _loc.Get("center.searchPlaceholder"));
+        BtnClearSearch.ToolTip = _loc.Get("center.clearSearch");
+        AutomationProperties.SetName(BtnClearSearch, _loc.Get("center.clearSearch"));
+        AutomationProperties.SetName(ListArchiveReports, _loc.Get("center.title"));
+        AutomationProperties.SetName(BtnZoomIn, _loc.Get("center.zoomIn"));
+        AutomationProperties.SetName(BtnZoomOut, _loc.Get("center.zoomOut"));
         UpdateSearchPlaceholderState();
         BtnPreviewPdf.Content = _loc.Get("center.preview.pdf");
         BtnPreviewHtml.Content = _loc.Get("center.preview.html");
@@ -184,15 +248,18 @@ public partial class ReportCenterView : UserControl, IDisposable
         BtnZoomReset.Content = $"{(int)Math.Round(_zoomFactor * 100)}%";
         BtnCenterCompare.Content = _loc.Get("center.action.compare");
         BtnCenterCompare.ToolTip = _loc.Get("center.compareHint");
-        BtnCenterOpenPdf.Content = _loc.Get("center.action.openPdf");
-        BtnCenterOpenHtml.Content = _loc.Get("center.action.openHtml");
-        BtnCenterOpenFolder.Content = _loc.Get("center.action.openFolder");
-        BtnCenterRename.Content = _loc.Get("center.action.rename");
-        BtnCenterExport.Content = _loc.Get("center.action.export");
+        BtnCenterOpen.Content = _loc.Get("result.openReport");
+        TxtCenterMore.Text = _loc.Get("center.action.more");
+        AutomationProperties.SetName(BtnCenterMore, _loc.Get("center.action.more"));
+        MnuOpenPdf.Header = _loc.Get("center.action.openPdf");
+        MnuOpenHtml.Header = _loc.Get("center.action.openHtml");
+        MnuOpenFolder.Header = _loc.Get("center.action.openFolder");
+        MnuRename.Header = _loc.Get("center.action.rename");
+        MnuExport.Header = _loc.Get("center.action.export");
+        MnuDelete.Header = _loc.Get("center.action.delete");
         BtnCenterHandover.Content = _loc.Get("center.action.handover");
         BtnBulkInventory.Content = _loc.Get("center.bulk.exportInventory");
         BtnBulkInventory.ToolTip = _loc.Get("center.bulk.exportInventoryTip");
-        BtnCenterDelete.Content = _loc.Get("center.action.delete");
         ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
         BtnBulkDelete.Content = _loc.Get("center.bulk.deleteSelected");
         BtnBulkCompare.Content = _loc.Get("center.bulk.compareSelected");
@@ -227,6 +294,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         _currentItems = filtered;
         ListArchiveReports.ItemsSource = filtered;
         PanelArchiveEmpty.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateEmptyState();
         BulkToolbar.Visibility = filtered.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateBulkSelectionState();
 
@@ -321,6 +389,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         }
 
         BadgeSelectedCount.Visibility = visibleChecked > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PanelBulkActions.Visibility = BadgeSelectedCount.Visibility;
         TxtSelectedCount.Text = _loc.Format("center.bulk.selectedCount", visibleChecked);
         BtnBulkDelete.IsEnabled = visibleChecked > 0 && !_isBulkDeleting;
         BtnBulkInventory.IsEnabled = visibleChecked > 0 && !_isBulkDeleting;
@@ -347,7 +416,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         if (checkedJson.Count != 2)
         {
-            MessageBox.Show(_loc.Get("center.compareNoJson"), _loc.Get("diff.title"), MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.Inform(this, _loc, _loc.Get("diff.title"), _loc.Get("center.compareNoJson"));
             return;
         }
 
@@ -385,13 +454,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             ? _loc.Format("center.bulk.deleteAllConfirmMsg", targets.Count, sampleList)
             : _loc.Format("center.bulk.deleteConfirmMsg", targets.Count, sampleList);
 
-        // Default to 'No' so accidental Enter key never deletes reports; attach owner window to prevent re-entrancy
-        Window? owner = Window.GetWindow(this);
-        MessageBoxResult confirm = owner is not null
-            ? MessageBox.Show(owner, msg, _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
-            : MessageBox.Show(msg, _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!AppDialog.Confirm(this, _loc, _loc.Get("center.bulk.deleteConfirmTitle"), msg, _loc.Format("center.bulk.deleteConfirmAction", targets.Count), DialogKind.Danger)) return;
 
         _isBulkDeleting = true;
         BtnBulkDelete.IsEnabled = false;
@@ -401,30 +464,34 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         try
         {
-            (int deletedCount, int notFoundCount) = _vm.DeleteBatch(_outputDirectory, targets.Select(t => t.Id));
-            List<string> deletedIds = targets.Select(t => t.Id).ToList();
+            (int deletedCount, int notFoundCount, int inUseCount) = _vm.DeleteBatch(_outputDirectory, targets.Select(t => t.Id));
             foreach (ReportArchiveEntry t in targets) _checkedReportIds.Remove(t.Id);
             _selectedArchiveEntry = null;
             RefreshArchiveList();
             await LoadSelectedPreviewAsync();
             if (deletedCount > 0)
             {
-                ReportsDeleted?.Invoke(deletedIds);
+                var stillListed = _vm.AllEntries.Select(entry => entry.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                ReportsDeleted?.Invoke(targets.Select(t => t.Id).Where(id => !stillListed.Contains(id)).ToList());
             }
 
-            if (deletedCount == 0)
+            if (inUseCount > 0)
             {
-                MessageBox.Show(_loc.Get("center.bulk.deleteNoneFound"), _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.Inform(this, _loc, _loc.Get("center.bulk.deleteConfirmTitle"), _loc.Format("center.bulk.deleteInUse", deletedCount, inUseCount), DialogKind.Warning);
+            }
+            else if (deletedCount == 0)
+            {
+                AppDialog.Inform(this, _loc, _loc.Get("center.bulk.deleteConfirmTitle"), _loc.Get("center.bulk.deleteNoneFound"));
             }
             else if (notFoundCount > 0)
             {
-                MessageBox.Show(_loc.Format("center.bulk.deletePartial", deletedCount, notFoundCount), _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.Inform(this, _loc, _loc.Get("center.bulk.deleteConfirmTitle"), _loc.Format("center.bulk.deletePartial", deletedCount, notFoundCount));
             }
         }
         catch (Exception ex)
         {
             App.Logger.Error("ReportCenter", "Failed to bulk delete archived reports.", ex);
-            MessageBox.Show(_loc.Get("center.bulk.deleteFailed"), _loc.Get("center.bulk.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Inform(this, _loc, _loc.Get("center.bulk.deleteConfirmTitle"), _loc.Get("center.bulk.deleteFailed"), DialogKind.Warning);
         }
         finally
         {
@@ -453,6 +520,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             Grid.SetRow(PanelHeaderSearch, 1);
             Grid.SetColumn(PanelHeaderSearch, 0);
             PanelHeaderSearch.Margin = new Thickness(0, 10, 0, 0);
+            SearchHost.MaxWidth = double.PositiveInfinity;
         }
         else
         {
@@ -460,6 +528,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             Grid.SetRow(PanelHeaderSearch, 0);
             Grid.SetColumn(PanelHeaderSearch, 1);
             PanelHeaderSearch.Margin = new Thickness(0);
+            SearchHost.MaxWidth = 320;
         }
 
         // 2. Master-Detail switches from Side-by-Side (>= 880px) to Clean Stacked Split (< 880px)
@@ -518,7 +587,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             _selectedArchiveEntry = item.Entry;
             TxtSelectedReportName.Text = item.Entry.DisplayName;
             TxtSelectedReportName.ToolTip = item.Entry.DisplayName;
-            TxtSelectedReportMeta.Text = $"{item.DeviceAndTypeText} · {item.DateText} · {item.LocationTooltip}";
+            TxtSelectedReportMeta.Text = $"{item.DeviceAndTypeText} · {item.DateText} · {item.FormatsText}";
             TxtSelectedReportMeta.ToolTip = item.LocationTooltip;
         }
         else
@@ -546,12 +615,14 @@ public partial class ReportCenterView : UserControl, IDisposable
         bool hasJson = hasEntry && !string.IsNullOrWhiteSpace(entry!.JsonPath) && File.Exists(entry.JsonPath);
 
         BtnCenterCompare.IsEnabled = hasJson && _vm.JsonCapableCount >= 2;
-        BtnCenterOpenPdf.IsEnabled = hasPdf;
-        BtnCenterOpenHtml.IsEnabled = hasHtml;
-        BtnCenterOpenFolder.IsEnabled = hasEntry;
-        BtnCenterRename.IsEnabled = hasEntry;
-        BtnCenterExport.IsEnabled = hasEntry && (hasPdf || hasHtml || hasJson || (!string.IsNullOrWhiteSpace(entry!.DocxPath) && File.Exists(entry.DocxPath)));
-        BtnCenterDelete.IsEnabled = hasEntry;
+        BtnCenterOpen.IsEnabled = hasPdf || hasHtml;
+        BtnCenterMore.IsEnabled = hasEntry;
+        MnuOpenPdf.IsEnabled = hasPdf;
+        MnuOpenHtml.IsEnabled = hasHtml;
+        MnuOpenFolder.IsEnabled = hasEntry;
+        MnuRename.IsEnabled = hasEntry;
+        MnuExport.IsEnabled = hasEntry && (hasPdf || hasHtml || hasJson || (!string.IsNullOrWhiteSpace(entry!.DocxPath) && File.Exists(entry.DocxPath)));
+        MnuDelete.IsEnabled = hasEntry;
         UpdateHandoverButton(entry, hasJson);
 
         BtnPreviewPdf.IsEnabled = hasPdf;
@@ -561,7 +632,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     private void UpdatePreviewModeButtons()
     {
-        Brush activeBg = (TryFindResource("PrimaryBrush") as Brush) ?? Brushes.RoyalBlue;
+        Brush activeBg = (TryFindResource("PrimaryButtonBrush") as Brush) ?? Brushes.RoyalBlue;
         Brush normalBg = (TryFindResource("SecondaryBtnBgBrush") as Brush) ?? Brushes.White;
         Brush normalFg = (TryFindResource("SecondaryBtnFgBrush") as Brush) ?? Brushes.Black;
 
@@ -824,6 +895,12 @@ public partial class ReportCenterView : UserControl, IDisposable
         win.ShowDialog();
     }
 
+    private void OnCenterOpen(object sender, RoutedEventArgs e)
+    {
+        if (File.Exists(_selectedArchiveEntry?.PdfPath)) OnCenterOpenPdf(sender, e);
+        else OnCenterOpenHtml(sender, e);
+    }
+
     private void OnCenterOpenPdf(object sender, RoutedEventArgs e)
     {
         if (!TryOpenFileWithWarn(_selectedArchiveEntry?.PdfPath, ".pdf")) RefreshArchiveList();
@@ -845,31 +922,12 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         if (!string.IsNullOrWhiteSpace(fileToSelect))
         {
-            try
-            {
-                string explorerExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-                var psi = new ProcessStartInfo
-                {
-                    FileName = File.Exists(explorerExe) ? explorerExe : "explorer.exe",
-                    UseShellExecute = false
-                };
-                psi.ArgumentList.Add("/select," + Path.GetFullPath(fileToSelect));
-                using Process? p = Process.Start(psi);
-                return;
-            }
-            catch
-            {
-                // Fall back to opening validated archive root below
-            }
+            if (ShellLauncher.ShowInFolder(fileToSelect)) return;
         }
 
         if (Directory.Exists(_outputDirectory) && !PathSecurity.HasReparsePointInChain(_outputDirectory))
         {
-            try
-            {
-                using Process? p = Process.Start(new ProcessStartInfo { FileName = _outputDirectory, UseShellExecute = true });
-            }
-            catch { /* ignore */ }
+            ShellLauncher.Open(_outputDirectory);
         }
     }
 
@@ -892,7 +950,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             ReportArchiveEntry? updated = _vm.Rename(_outputDirectory, idToRename, newName);
             if (updated is null)
             {
-                MessageBox.Show(_loc.Get("settings.invalidPath"), _loc.Get("center.renameTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.Inform(this, _loc, _loc.Get("center.renameTitle"), _loc.Get("settings.invalidPath"), DialogKind.Warning);
                 await LoadSelectedPreviewAsync();
                 return;
             }
@@ -903,7 +961,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         catch (Exception ex)
         {
             App.Logger.Error("ReportCenter", "Failed to rename archived report.", ex);
-            MessageBox.Show(_loc.Get("error.unexpectedMessage"), _loc.Get("center.renameTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Inform(this, _loc, _loc.Get("center.renameTitle"), _loc.Get("error.unexpectedMessage"), DialogKind.Warning);
         }
     }
 
@@ -923,31 +981,34 @@ public partial class ReportCenterView : UserControl, IDisposable
             int copied = _vm.Export(_selectedArchiveEntry, dlg.FolderName);
             if (copied > 0)
             {
-                MessageBox.Show(_loc.Format("center.exportSuccess", copied), _loc.Get("center.action.export"), MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.Inform(this, _loc, _loc.Get("center.action.export"), _loc.Format("center.exportSuccess", copied), DialogKind.Success);
             }
             else
             {
-                MessageBox.Show(_loc.Get("center.missingFileWarn"), _loc.Get("center.action.export"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.Inform(this, _loc, _loc.Get("center.action.export"), _loc.Get("center.missingFileWarn"), DialogKind.Warning);
                 RefreshArchiveList();
             }
         }
         catch (Exception ex)
         {
             App.Logger.Error("ReportCenter", "Failed to export archived report.", ex);
-            MessageBox.Show(_loc.Get("error.outputNotWritable"), _loc.Get("center.action.export"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Inform(this, _loc, _loc.Get("center.action.export"), _loc.Get("error.outputNotWritable"), DialogKind.Warning);
         }
     }
 
     private async void OnCenterDelete(object sender, RoutedEventArgs e)
     {
         if (_selectedArchiveEntry is null || _loc is null) return;
-        MessageBoxResult confirm = MessageBox.Show(
-            _loc.Format("center.deleteConfirmMsg", _selectedArchiveEntry.DisplayName),
-            _loc.Get("center.deleteConfirmTitle"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!AppDialog.Confirm(
+                this,
+                _loc,
+                _loc.Get("center.deleteConfirmTitle"),
+                _loc.Format("center.deleteConfirmMsg", _selectedArchiveEntry.DisplayName),
+                _loc.Get("center.deleteConfirmAction"),
+                DialogKind.Danger))
+        {
+            return;
+        }
 
         string idToDelete = _selectedArchiveEntry.Id;
         ReleasePreviewFileLock();
@@ -955,7 +1016,14 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         try
         {
-            _vm.Delete(_outputDirectory, idToDelete);
+            if (!_vm.Delete(_outputDirectory, idToDelete))
+            {
+                RefreshArchiveList(idToDelete);
+                await LoadSelectedPreviewAsync();
+                AppDialog.Inform(this, _loc, _loc.Get("center.deleteConfirmTitle"), _loc.Get("center.deleteInUse"), DialogKind.Warning);
+                return;
+            }
+
             _checkedReportIds.Remove(idToDelete);
             _selectedArchiveEntry = null;
             RefreshArchiveList();
@@ -965,7 +1033,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         catch (Exception ex)
         {
             App.Logger.Error("ReportCenter", "Failed to delete archived report.", ex);
-            MessageBox.Show(_loc.Get("error.unexpectedMessage"), _loc.Get("center.deleteConfirmTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Inform(this, _loc, _loc.Get("center.deleteConfirmTitle"), _loc.Get("error.unexpectedMessage"), DialogKind.Warning);
         }
     }
 
@@ -1011,7 +1079,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         string? reason = HandoverFormRules.BlockReason(report, report is not null);
         if (reason is not null || report is null)
         {
-            MessageBox.Show(_loc.Get(reason ?? HandoverFormRules.MissingJsonKey), _loc.Get("center.action.handover"), MessageBoxButton.OK, MessageBoxImage.Information);
+            AppDialog.Inform(this, _loc, _loc.Get("center.action.handover"), _loc.Get(reason ?? HandoverFormRules.MissingJsonKey));
             return;
         }
 
@@ -1052,7 +1120,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         if (reports.Count == 0)
         {
-            MessageBox.Show(_loc.Get("inventory.ui.noReports"), _loc.Get("inventory.ui.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Inform(this, _loc, _loc.Get("inventory.ui.title"), _loc.Get("inventory.ui.noReports"), DialogKind.Warning);
             return;
         }
 
@@ -1072,15 +1140,15 @@ public partial class ReportCenterView : UserControl, IDisposable
             if (unreadable > 0) message = _loc.Format("inventory.ui.skipped", unreadable) + Environment.NewLine + Environment.NewLine + message;
             App.Logger.Info("ReportCenter", $"Inventory export: {result.DeviceCount} devices from {result.ReportsRead} reports.");
 
-            if (MessageBox.Show(message, _loc.Get("inventory.ui.title"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+            if (AppDialog.Confirm(this, _loc, _loc.Get("inventory.ui.title"), message, _loc.Get("settings.openFolder"), DialogKind.Success))
             {
-                using Process? p = Process.Start(new ProcessStartInfo { FileName = outputFolder, UseShellExecute = true });
+                ShellLauncher.Open(outputFolder);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             App.Logger.Error("ReportCenter", "Inventory export failed.", ex);
-            MessageBox.Show(_loc.Get("inventory.ui.failed"), _loc.Get("inventory.ui.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Inform(this, _loc, _loc.Get("inventory.ui.title"), _loc.Get("inventory.ui.failed"), DialogKind.Warning);
         }
     }
 
@@ -1091,19 +1159,12 @@ public partial class ReportCenterView : UserControl, IDisposable
         {
             if (_loc is not null)
             {
-                MessageBox.Show(_loc.Get("center.missingFileWarn"), _loc.Get("center.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppDialog.Inform(this, _loc, _loc.Get("center.title"), _loc.Get("center.missingFileWarn"), DialogKind.Warning);
             }
             return false;
         }
 
-        try
-        {
-            using Process? p = Process.Start(new ProcessStartInfo { FileName = Path.GetFullPath(path!), UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Error("AppLifecycle", "Failed to open archived report file.", ex);
-        }
+        ShellLauncher.Open(path!);
         return true;
     }
 }

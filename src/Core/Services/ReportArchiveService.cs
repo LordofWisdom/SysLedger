@@ -15,6 +15,7 @@ public sealed class ReportArchiveService
 {
     private const string IndexFileName = "Reports_Index.json";
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions ReadOptions = new() { RespectNullableAnnotations = true };
 
     public static string GetPdfDirectory(string archiveRoot) => Path.Combine(archiveRoot, "PDF");
     public static string GetHtmlDirectory(string archiveRoot) => Path.Combine(archiveRoot, "HTML");
@@ -29,25 +30,15 @@ public sealed class ReportArchiveService
         Directory.CreateDirectory(GetArchiveDirectory(validated));
     }
 
+    /// <summary>
+    /// Reads the index for display; never throws. A damaged index is replaced in memory by one built from the report
+    /// files, so the user still sees every report. The file itself is only repaired by the next change.
+    /// </summary>
     public ReportArchiveIndex LoadIndex(string archiveRoot)
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(archiveRoot)) return new ReportArchiveIndex();
-            string indexPath = GetIndexPath(archiveRoot);
-            if (!File.Exists(indexPath)) return new ReportArchiveIndex();
-
-            string json = File.ReadAllText(indexPath, Encoding.UTF8);
-            ReportArchiveIndex? idx = JsonSerializer.Deserialize<ReportArchiveIndex>(json);
-            if (idx is null) return new ReportArchiveIndex();
-
-            string normalizedRoot = Path.GetFullPath(archiveRoot);
-            idx.Reports = idx.Reports
-                .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Id))
-                .Select(r => SanitizeLoadedEntry(normalizedRoot, r))
-                .OrderByDescending(r => r.CreatedAt)
-                .ToList();
-            return idx;
+            return string.IsNullOrWhiteSpace(archiveRoot) ? new ReportArchiveIndex() : ReadIndex(archiveRoot, out _);
         }
         catch
         {
@@ -55,12 +46,97 @@ public sealed class ReportArchiveService
         }
     }
 
+    /// <summary>
+    /// Reads the index before changing it. An index that exists but cannot be opened stops the change (an empty list must
+    /// never be written over it); a damaged one is kept as a copy before the rebuilt list replaces it.
+    /// </summary>
+    private static ReportArchiveIndex LoadIndexForChange(string archiveRoot)
+    {
+        ReportArchiveIndex index = ReadIndex(archiveRoot, out bool damaged);
+        if (damaged)
+        {
+            string copy = PathSecurity.SafeCombine(archiveRoot, $"Reports_Index.damaged-{DateTime.Now:yyyyMMdd-HHmmss-fff}.json");
+            File.Copy(GetIndexPath(archiveRoot), copy, overwrite: false);
+        }
+
+        return index;
+    }
+
+    private static ReportArchiveIndex ReadIndex(string archiveRoot, out bool damaged)
+    {
+        damaged = false;
+        string indexPath = GetIndexPath(archiveRoot);
+        if (!File.Exists(indexPath)) return new ReportArchiveIndex();
+
+        string json = File.ReadAllText(indexPath, Encoding.UTF8);
+        ReportArchiveIndex? index = null;
+        try
+        {
+            index = JsonSerializer.Deserialize<ReportArchiveIndex>(json, ReadOptions);
+        }
+        catch (JsonException)
+        {
+            // Handled below together with a file that only contains "null".
+        }
+
+        if (index is null)
+        {
+            damaged = true;
+            index = RebuildFromReportFiles(archiveRoot);
+        }
+
+        string normalizedRoot = Path.GetFullPath(archiveRoot);
+        index.Reports = index.Reports
+            .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Id))
+            .Select(r => SanitizeLoadedEntry(normalizedRoot, r))
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+        return index;
+    }
+
+    /// <summary>Every report has a JSON file with its id, date and mode; the other formats share its file name.</summary>
+    private static ReportArchiveIndex RebuildFromReportFiles(string archiveRoot)
+    {
+        var index = new ReportArchiveIndex();
+        string archive = GetArchiveDirectory(archiveRoot);
+        if (!Directory.Exists(archive)) return index;
+
+        foreach (string jsonPath in Directory.EnumerateFiles(archive, "*.json", SearchOption.TopDirectoryOnly))
+        {
+            if (ReportDiffService.TryLoadJsonReport(jsonPath) is not { } report || string.IsNullOrWhiteSpace(report.Files.ReportId)) continue;
+            string name = Path.GetFileNameWithoutExtension(jsonPath);
+            string Existing(string directory, string extension)
+            {
+                string path = Path.Combine(directory, name + extension);
+                return File.Exists(path) ? path : string.Empty;
+            }
+
+            index.Reports.Add(new ReportArchiveEntry
+            {
+                Id = report.Files.ReportId,
+                DisplayName = name,
+                Mode = report.Mode,
+                LanguageCode = report.LanguageCode,
+                CreatedAt = report.GeneratedAt,
+                ComputerName = report.ComputerName,
+                HealthScore = report.Health?.OverallScore,
+                HtmlPath = Existing(GetHtmlDirectory(archiveRoot), ".html"),
+                PdfPath = Existing(GetPdfDirectory(archiveRoot), ".pdf"),
+                DocxPath = Existing(archive, ".docx"),
+                CsvPath = Existing(archive, ".csv"),
+                JsonPath = jsonPath,
+            });
+        }
+
+        return index;
+    }
+
     public ReportArchiveEntry RegisterReport(string archiveRoot, FullDeviceReport report)
     {
         return WithArchiveLock(archiveRoot, () =>
         {
             EnsureStructure(archiveRoot);
-            ReportArchiveIndex index = LoadIndex(archiveRoot);
+            ReportArchiveIndex index = LoadIndexForChange(archiveRoot);
 
             string id = string.IsNullOrWhiteSpace(report.Files.ReportId)
                 ? Guid.NewGuid().ToString("N")[..12]
@@ -101,7 +177,7 @@ public sealed class ReportArchiveService
 
         return WithArchiveLock(archiveRoot, () =>
         {
-            ReportArchiveIndex index = LoadIndex(archiveRoot);
+            ReportArchiveIndex index = LoadIndexForChange(archiveRoot);
             ReportArchiveEntry? entry = index.Reports.FirstOrDefault(r => r.Id.Equals(reportId, StringComparison.OrdinalIgnoreCase));
             if (entry is null) return null;
 
@@ -142,19 +218,19 @@ public sealed class ReportArchiveService
         });
     }
 
+    /// <summary>
+    /// Deletes a report and its files. Returns false when the report is unknown or one of its files is in use; it then stays
+    /// in the list, so a file with personal data is never left behind unnoticed.
+    /// </summary>
     public bool DeleteReport(string archiveRoot, string reportId)
     {
         return WithArchiveLock(archiveRoot, () =>
         {
-            ReportArchiveIndex index = LoadIndex(archiveRoot);
+            ReportArchiveIndex index = LoadIndexForChange(archiveRoot);
             ReportArchiveEntry? entry = index.Reports.FirstOrDefault(r => r.Id.Equals(reportId, StringComparison.OrdinalIgnoreCase));
             if (entry is null) return false;
 
-            TrySafeDeleteFile(archiveRoot, entry.HtmlPath);
-            TrySafeDeleteFile(archiveRoot, entry.PdfPath);
-            TrySafeDeleteFile(archiveRoot, entry.DocxPath);
-            TrySafeDeleteFile(archiveRoot, entry.CsvPath);
-            TrySafeDeleteFile(archiveRoot, entry.JsonPath);
+            if (!TryDeleteFiles(archiveRoot, entry)) return false;
 
             index.Reports.Remove(entry);
             index.UpdatedAt = DateTimeOffset.Now;
@@ -163,31 +239,32 @@ public sealed class ReportArchiveService
         });
     }
 
-    public (int DeletedCount, int NotFoundCount) DeleteReports(string archiveRoot, IEnumerable<string> reportIds)
+    public (int DeletedCount, int NotFoundCount, int InUseCount) DeleteReports(string archiveRoot, IEnumerable<string> reportIds)
     {
         ArgumentNullException.ThrowIfNull(reportIds);
         var idSet = new HashSet<string>(reportIds.Where(id => !string.IsNullOrWhiteSpace(id)), StringComparer.OrdinalIgnoreCase);
-        if (idSet.Count == 0) return (0, 0);
+        if (idSet.Count == 0) return (0, 0, 0);
 
         return WithArchiveLock(archiveRoot, () =>
         {
-            ReportArchiveIndex index = LoadIndex(archiveRoot);
+            ReportArchiveIndex index = LoadIndexForChange(archiveRoot);
             int deleted = 0;
+            int inUse = 0;
 
             var remaining = new List<ReportArchiveEntry>(index.Reports.Count);
             foreach (ReportArchiveEntry entry in index.Reports)
             {
-                if (idSet.Contains(entry.Id))
+                if (!idSet.Contains(entry.Id))
                 {
-                    TrySafeDeleteFile(archiveRoot, entry.HtmlPath);
-                    TrySafeDeleteFile(archiveRoot, entry.PdfPath);
-                    TrySafeDeleteFile(archiveRoot, entry.DocxPath);
-                    TrySafeDeleteFile(archiveRoot, entry.CsvPath);
-                    TrySafeDeleteFile(archiveRoot, entry.JsonPath);
+                    remaining.Add(entry);
+                }
+                else if (TryDeleteFiles(archiveRoot, entry))
+                {
                     deleted++;
                 }
                 else
                 {
+                    inUse++;
                     remaining.Add(entry);
                 }
             }
@@ -199,7 +276,7 @@ public sealed class ReportArchiveService
                 SaveIndex(archiveRoot, index);
             }
 
-            return (deleted, Math.Max(0, idSet.Count - deleted));
+            return (deleted, Math.Max(0, idSet.Count - deleted - inUse), inUse);
         });
     }
 
@@ -334,18 +411,24 @@ public sealed class ReportArchiveService
         return candidate;
     }
 
-    private static void TrySafeDeleteFile(string archiveRoot, string filePath)
+    /// <summary>Deletes all files of a report. The JSON goes last: the list can be rebuilt from it.</summary>
+    private static bool TryDeleteFiles(string archiveRoot, ReportArchiveEntry entry)
     {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return;
-        if (!PathSecurity.IsPathSafelyInsideRoot(archiveRoot, filePath)) return;
+        bool all = true;
+        foreach (string path in new[] { entry.HtmlPath, entry.PdfPath, entry.DocxPath, entry.CsvPath, entry.JsonPath })
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path) || !PathSecurity.IsPathSafelyInsideRoot(archiveRoot, path)) continue;
+            if (path == entry.JsonPath && !all) break;
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                all = false;
+            }
+        }
 
-        try
-        {
-            File.Delete(filePath);
-        }
-        catch
-        {
-            // Ignore locked file errors while cleaning index
-        }
+        return all;
     }
 }

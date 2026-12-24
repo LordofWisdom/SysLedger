@@ -8,15 +8,34 @@ public static class PathSecurity
 
     private static readonly HashSet<string> WindowsReservedNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "CON", "PRN", "AUX", "NUL",
+        "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
         "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        "COM\u00B9", "COM\u00B2", "COM\u00B3", "LPT\u00B9", "LPT\u00B2", "LPT\u00B3"
     };
+
+    private const int MaxSegmentLength = 80;
+
+    /// <summary>
+    /// A complete file name may be longer than one segment: it holds a segment, a possible "_2" that makes it unique
+    /// and the extension. Cutting those off loses the file type or makes the search for a free name endless.
+    /// </summary>
+    private const int MaxFileNameLength = 200;
 
     /// <summary>
     /// Sanitizes a single filename segment so it cannot contain directory separators or traversal sequences.
     /// </summary>
-    public static string SanitizeFileSegment(string? segment, string fallback = "DEVICE")
+    public static string SanitizeFileSegment(string? segment, string fallback = "DEVICE") =>
+        Shorten(Clean(segment, fallback), MaxSegmentLength);
+
+    private static string Shorten(string name, int maxLength)
+    {
+        if (name.Length <= maxLength) return name;
+        int end = char.IsHighSurrogate(name[maxLength - 1]) ? maxLength - 1 : maxLength;
+        return name[..end].TrimEnd('.', ' ');
+    }
+
+    private static string Clean(string? segment, string fallback)
     {
         if (string.IsNullOrWhiteSpace(segment))
         {
@@ -48,13 +67,14 @@ public static class PathSecurity
             return fallback;
         }
 
-        string stem = Path.GetFileNameWithoutExtension(cleaned);
+        // Windows looks only at the part before the first dot: "CON.tar.gz" is still the console device.
+        string stem = cleaned.Split('.', 2)[0].TrimEnd(' ');
         if (WindowsReservedNames.Contains(stem))
         {
             cleaned = "_" + cleaned;
         }
 
-        return cleaned.Length > 80 ? cleaned[..80] : cleaned;
+        return cleaned;
     }
 
     /// <summary>
@@ -111,7 +131,17 @@ public static class PathSecurity
         string tempPath = Path.Combine(dir, $".{Path.GetFileName(targetFilePath)}.{Guid.NewGuid():N}.tmp");
         try
         {
-            File.WriteAllText(tempPath, content, encoding);
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                using (var writer = new StreamWriter(stream, encoding, bufferSize: 4096, leaveOpen: true))
+                {
+                    writer.Write(content);
+                }
+
+                // Without this a power cut right after the rename can leave an empty file under the final name.
+                stream.Flush(flushToDisk: true);
+            }
+
             File.Move(tempPath, targetFilePath, overwrite: true);
         }
         finally
@@ -130,7 +160,10 @@ public static class PathSecurity
     {
         string normalizedBase = Path.GetFullPath(baseDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             + Path.DirectorySeparatorChar;
-        string safeName = SanitizeFileSegment(Path.GetFileName(fileName), "report");
+        string cleanName = Clean(Path.GetFileName(fileName), "report");
+        string extension = Path.GetExtension(cleanName);
+        if (extension.Length > 20) extension = string.Empty;
+        string safeName = Shorten(cleanName[..^extension.Length], MaxFileNameLength - extension.Length) + extension;
         string combined = Path.GetFullPath(Path.Combine(normalizedBase, safeName));
 
         if (!combined.StartsWith(normalizedBase, StringComparison.OrdinalIgnoreCase))

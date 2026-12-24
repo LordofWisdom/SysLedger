@@ -808,6 +808,10 @@ public sealed partial class PdfReportGenerator : IReportGenerator
     internal static string OrDash(string? s) => string.IsNullOrWhiteSpace(s) ? "—" : s.Trim();
     internal static string OrFallback(string? s, string fallback) => string.IsNullOrWhiteSpace(s) ? fallback : s.Trim();
 
+    /// <summary>
+    /// Breaks text into lines that fit the width. Text that needs more than <paramref name="maxLines"/> lines ends with
+    /// an ellipsis, so a shortened value never looks complete.
+    /// </summary>
     internal static List<string> WrapText(XGraphics gfx, string text, XFont font, double maxWidth, int maxLines = 100)
     {
         var result = new List<string>();
@@ -820,7 +824,6 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         string cleaned = text.Replace("\r\n", "\n").Replace('\r', '\n');
         foreach (string para in cleaned.Split('\n'))
         {
-            if (result.Count >= maxLines) break;
             if (string.IsNullOrWhiteSpace(para))
             {
                 result.Add(string.Empty);
@@ -844,7 +847,6 @@ public sealed partial class PdfReportGenerator : IReportGenerator
                     {
                         result.Add(current.ToString());
                         current.Clear();
-                        if (result.Count >= maxLines) break;
                     }
 
                     // If a single token is wider than the column, break cleanly by character
@@ -858,11 +860,10 @@ public sealed partial class PdfReportGenerator : IReportGenerator
                             {
                                 result.Add(chunk.ToString());
                                 chunk.Clear();
-                                if (result.Count >= maxLines) break;
                             }
                             chunk.Append(ch);
                         }
-                        if (chunk.Length > 0 && result.Count < maxLines)
+                        if (chunk.Length > 0)
                         {
                             current.Append(chunk);
                         }
@@ -874,14 +875,30 @@ public sealed partial class PdfReportGenerator : IReportGenerator
                 }
             }
 
-            if (current.Length > 0 && result.Count < maxLines)
+            if (current.Length > 0)
             {
                 result.Add(current.ToString());
             }
         }
 
         if (result.Count == 0) result.Add(string.Empty);
+        if (result.Count > maxLines)
+        {
+            result.RemoveRange(maxLines, result.Count - maxLines);
+            result[^1] = WithEllipsis(gfx, result[^1], font, maxWidth);
+        }
         return result;
+    }
+
+    private static string WithEllipsis(XGraphics gfx, string line, XFont font, double maxWidth)
+    {
+        string text = line.TrimEnd();
+        while (text.Length > 0 && gfx.MeasureString(text + "…", font).Width > maxWidth)
+        {
+            int cut = text.Length > 1 && char.IsLowSurrogate(text[^1]) ? 2 : 1;
+            text = text[..^cut].TrimEnd();
+        }
+        return text + "…";
     }
 
     public static bool IsValidPdfFile(string filePath)
@@ -1095,8 +1112,8 @@ public sealed partial class PdfReportGenerator : IReportGenerator
                 for (int i = 0; i < count; i++)
                 {
                     var item = items[rowStart + i];
-                    var vl = WrapText(Gfx, item.Value, valFont, cardW - 14, maxLines: 2);
-                    var sl = string.IsNullOrWhiteSpace(item.Sub) ? [] : WrapText(Gfx, item.Sub, subFont, cardW - 14, maxLines: 2);
+                    var vl = WrapText(Gfx, item.Value, valFont, cardW - 14, maxLines: 3);
+                    var sl = string.IsNullOrWhiteSpace(item.Sub) ? [] : WrapText(Gfx, item.Sub, subFont, cardW - 14, maxLines: 3);
                     double needed = 16 + vl.Count * 10.5 + (sl.Count > 0 ? sl.Count * 8.8 + 3 : 0) + 6;
                     if (needed > rowH) rowH = needed;
                     measured.Add((vl, sl));
@@ -1190,22 +1207,28 @@ public sealed partial class PdfReportGenerator : IReportGenerator
 
             double[] colWidths = colRatios.Select(r => ContentWidth * r).ToArray();
 
+            List<List<string>> headerLines = headers.Select((h, c) => WrapText(Gfx, h, hdrFont, colWidths[c] - 8, maxLines: 2)).ToList();
+            double hdrH = headerLines.Max(l => l.Count) * lineH + padY * 2 + 2;
+
             void DrawHeaderRow()
             {
-                double hdrH = lineH + padY * 2 + 2;
                 double cx = MarginLeft;
                 for (int c = 0; c < headers.Length; c++)
                 {
                     Gfx.DrawRectangle(new XSolidBrush(NavyColor), cx, Y, colWidths[c], hdrH);
                     Gfx.DrawRectangle(new XPen(NavyLightColor, 0.5), cx, Y, colWidths[c], hdrH);
-                    string txt = WrapText(Gfx, headers[c], hdrFont, colWidths[c] - 8, maxLines: 1)[0];
-                    Gfx.DrawString(txt, hdrFont, XBrushes.White, cx + 4, Y + padY + fontSize);
+                    double ty = Y + padY + fontSize;
+                    foreach (string line in headerLines[c])
+                    {
+                        Gfx.DrawString(line, hdrFont, XBrushes.White, cx + 4, ty);
+                        ty += lineH;
+                    }
                     cx += colWidths[c];
                 }
                 Y += hdrH;
             }
 
-            EnsureSpace(38);
+            EnsureSpace(hdrH + 20);
             DrawHeaderRow();
 
             for (int r = 0; r < rows.Count; r++)

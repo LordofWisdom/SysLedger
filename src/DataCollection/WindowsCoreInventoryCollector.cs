@@ -236,7 +236,6 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             double capGb = Math.Round(cap / (1024.0 * 1024.0 * 1024.0), 1);
             int ratedSpeed = r.GetInt("Speed") ?? 0;
             int cfgSpeed = r.GetInt("ConfiguredClockSpeed") ?? 0;
-            int effectiveSpeed = cfgSpeed > 0 ? cfgSpeed : ratedSpeed;
             string memType = MapMemoryType(r.GetInt("SMBIOSMemoryType") ?? 0);
             string normMfg = HardwareValueValidator.NormalizeRamManufacturer(r.GetString("Manufacturer"));
             string partNum = HardwareValueValidator.CleanOrEmpty(r.GetString("PartNumber"));
@@ -260,21 +259,8 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             };
             data.RamModules.Add(mod);
 
-            string speedTxt;
-            if (cfgSpeed > 0 && ratedSpeed > 0 && cfgSpeed != ratedSpeed)
-            {
-                speedTxt = loc.LanguageCode == "tr-TR"
-                    ? $" {cfgSpeed} MHz (Modül: {ratedSpeed} MHz)"
-                    : $" {cfgSpeed} MHz (Rated: {ratedSpeed} MHz)";
-            }
-            else if (effectiveSpeed > 0)
-            {
-                speedTxt = $" {effectiveSpeed} MHz";
-            }
-            else
-            {
-                speedTxt = string.Empty;
-            }
+            string speedTxt = RamModuleText.Speed(cfgSpeed, ratedSpeed, loc);
+            if (speedTxt.Length > 0) speedTxt = " " + speedTxt;
 
             string typeTxt = string.IsNullOrEmpty(memType) ? string.Empty : $" {memType}";
             string vendorPart = $"{mod.Manufacturer} {mod.PartNumber}".Trim();

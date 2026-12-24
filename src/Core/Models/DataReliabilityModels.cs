@@ -173,6 +173,23 @@ public static partial class HardwareValueValidator
         return MultiSpaceRegex().Replace(value!.Trim(), " ");
     }
 
+    /// <summary>
+    /// The serial number printed on the disk. For NVMe disks Windows gives an identifier of the storage area
+    /// ("0000_0000_..._0001.") as SerialNumber; the number of the disk itself is in AdapterSerialNumber, filled up with
+    /// spaces and followed by "_0000". Microsoft does not document that field, so any other form is ignored. On other
+    /// buses it can belong to the controller.
+    /// </summary>
+    public static string ResolveDiskSerial(string busType, string? windowsSerial, string? adapterSerial)
+    {
+        if (busType == "NVMe" && NvmeAdapterSerialRegex().Match(adapterSerial ?? string.Empty) is { Success: true } match)
+        {
+            string serial = CleanOrEmpty(match.Groups[1].Value);
+            if (serial.Length > 0) return serial;
+        }
+
+        return CleanOrEmpty(windowsSerial);
+    }
+
     public static bool IsGenericDriverName(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return true;
@@ -418,4 +435,8 @@ public static partial class HardwareValueValidator
 
     [GeneratedRegex(@"^(SSDPE|SSDSC)", RegexOptions.IgnoreCase)]
     private static partial Regex DiskIntelRegex();
+
+    // An NVMe serial number has at most 20 characters.
+    [GeneratedRegex(@"^\s*(\S{4,20})\s*_[0-9A-Fa-f]{4}$")]
+    private static partial Regex NvmeAdapterSerialRegex();
 }

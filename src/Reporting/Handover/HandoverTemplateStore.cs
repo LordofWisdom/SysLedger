@@ -18,17 +18,29 @@ public static class HandoverTemplateStore
         DocxTemplateValidationResult validation = DocxTemplateEngine.Validate(sourcePath);
         if (!validation.IsValid) throw new HandoverTemplateException(validation);
 
+        return ImportBytes(File.ReadAllBytes(sourcePath), Path.GetFileName(sourcePath), targetDirectory);
+    }
+
+    /// <summary>Validates and stores a template held in memory (for example one whose fields were tagged automatically).</summary>
+    public static string ImportBytes(byte[] template, string fileName, string? targetDirectory = null)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        DocxTemplateValidationResult validation = DocxTemplateEngine.Validate(template, fileName);
+        if (!validation.IsValid) throw new HandoverTemplateException(validation);
+
         string dir = targetDirectory ?? DefaultDirectory;
         Directory.CreateDirectory(dir);
 
-        string stem = PathSecurity.SanitizeFileSegment(Path.GetFileNameWithoutExtension(sourcePath), "template");
+        string stem = PathSecurity.SanitizeFileSegment(Path.GetFileNameWithoutExtension(fileName), "template");
         string target = PathSecurity.SafeCombine(dir, stem + ".docx");
         for (int i = 2; File.Exists(target); i++)
         {
             target = PathSecurity.SafeCombine(dir, $"{stem}_{i}.docx");
         }
 
-        File.Copy(sourcePath, target, overwrite: false);
+        using var fs = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        fs.Write(template);
         return target;
     }
 

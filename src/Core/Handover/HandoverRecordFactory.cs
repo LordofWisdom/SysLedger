@@ -49,7 +49,8 @@ public static class HandoverRecordFactory
 
         if (request.IncludeDetectedItems)
         {
-            List<HandoverItem> detected = HandoverItemBuilder.BuildDetectedItems(report, loc);
+            List<HandoverItem> detected = HandoverItemBuilder.BuildDetectedItems(report, loc, request.ConnectedPeripherals);
+            if (request.AssetTag is not null) detected[0].AssetTag = request.AssetTag.Trim();
             for (int i = 0; i < detected.Count; i++)
             {
                 if (request.ExcludedDetectedItems.Contains(i)) continue;
@@ -88,7 +89,7 @@ public static class HandoverRecordFactory
 
         CultureInfo culture = CultureInfo.GetCultureInfo(loc.LanguageCode);
         string unverified = loc.Get("common.unverified");
-        HandoverItem? device = record.Items.FirstOrDefault(i => i.Source == HandoverItemSource.Detected);
+        HandoverItem? device = record.Items.FirstOrDefault(HandoverItemBuilder.IsComputer);
         string serial = HandoverItemBuilder.ResolveSystemSerial(report.Core);
 
         return new Dictionary<string, string>(StringComparer.Ordinal)
@@ -96,12 +97,23 @@ public static class HandoverRecordFactory
             [HandoverTemplateTags.FormNo] = record.FormNo,
             [HandoverTemplateTags.FormDate] = record.FormDate.ToString("d", culture),
             [HandoverTemplateTags.FormType] = loc.Get($"handover.formType.{record.FormType}"),
+            [HandoverTemplateTags.FormReference] = FormReference(record),
             [HandoverTemplateTags.DeviceName] = record.FormNo,
-            [HandoverTemplateTags.DeviceType] = device is null ? unverified : TypeText(device, loc),
+            [HandoverTemplateTags.DeviceType] = device is null
+                ? loc.Get($"handover.itemType.{HandoverItemBuilder.ResolveDeviceItemType(report.Core.DeviceType, report.Core.IsVirtualMachine)}")
+                : TypeText(device, loc),
             [HandoverTemplateTags.DeviceManufacturer] = Or(report.Core.Manufacturer, unverified),
             [HandoverTemplateTags.DeviceModel] = Or(report.Core.Model, unverified),
             [HandoverTemplateTags.DeviceSerial] = serial.Length > 0 ? serial : unverified,
-            [HandoverTemplateTags.AssetTag] = report.Handover?.AssetTag ?? string.Empty,
+            [HandoverTemplateTags.DeviceDescription] = HandoverItemBuilder.ComposeDescription(
+                HardwareValueValidator.CleanOrEmpty(report.Core.Manufacturer), HardwareValueValidator.CleanOrEmpty(report.Core.Model), unverified),
+            [HandoverTemplateTags.DeviceOs] = OrText(HandoverSpecText.OperatingSystem(report.Core.OsSummary), unverified),
+            [HandoverTemplateTags.DeviceCpu] = OrText(HandoverSpecText.Processor(report.Core.CpuName), unverified),
+            [HandoverTemplateTags.DeviceRam] = OrText(HandoverSpecText.Memory(report.Core, culture), unverified),
+            [HandoverTemplateTags.DeviceStorage] = OrText(HandoverSpecText.Storage(report.Core, culture), unverified),
+            [HandoverTemplateTags.DeviceGpu] = GpuText(report.Core, unverified),
+            [HandoverTemplateTags.AssetTag] = device?.AssetTag ?? string.Empty,
+            [HandoverTemplateTags.ItemsCount] = record.Items.Count.ToString(CultureInfo.InvariantCulture),
             [HandoverTemplateTags.ReportDate] = report.GeneratedAt.ToString("d", culture),
             [HandoverTemplateTags.ReportId] = record.ReportId,
             [HandoverTemplateTags.Organization] = record.Organization,
@@ -124,11 +136,15 @@ public static class HandoverRecordFactory
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(loc);
+        string unverified = loc.Get("common.unverified");
 
         return record.Items.Select(i => new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [HandoverTemplateTags.ItemNo] = i.LineNo.ToString(CultureInfo.InvariantCulture),
             [HandoverTemplateTags.ItemName] = i.ItemName,
+            [HandoverTemplateTags.ItemDescription] = i.Source == HandoverItemSource.Detected
+                ? HandoverItemBuilder.ComposeDescription(i.Manufacturer, i.Model, unverified)
+                : i.ItemName,
             [HandoverTemplateTags.ItemQuantity] = i.Quantity.ToString(CultureInfo.InvariantCulture),
             [HandoverTemplateTags.ItemType] = TypeText(i, loc),
             [HandoverTemplateTags.ItemManufacturer] = i.Manufacturer,
@@ -142,15 +158,31 @@ public static class HandoverRecordFactory
         }).ToList();
     }
 
+    /// <summary>First eight characters of the record id: short enough for paper, long enough to find the record.</summary>
+    public static string FormReference(HandoverRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return record.RecordId.ToString("N")[..8].ToUpperInvariant();
+    }
+
+    private static string GpuText(CoreInventoryData c, string unverified)
+    {
+        List<string> names = c.Gpus.Select(g => HardwareValueValidator.CleanOrEmpty(g.Name)).Where(n => n.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToList();
+        return names.Count > 0 ? string.Join(" + ", names) : unverified;
+    }
+
     private static string TypeText(HandoverItem item, ILocalizer loc) =>
         string.IsNullOrWhiteSpace(item.TypeLabel) ? loc.Get($"handover.itemType.{item.ItemType}") : item.TypeLabel.Trim();
 
     private static string Pick(string? preferred, string? fallback) =>
         !string.IsNullOrWhiteSpace(preferred) ? preferred.Trim() : (fallback ?? string.Empty).Trim();
 
+    private static string OrText(string value, string fallback) => value.Length > 0 ? value : fallback;
+
     private static string Or(string? value, string fallback)
     {
-        string cleaned = HardwareValueValidator.CleanOrEmpty(value);
+        string cleaned = HandoverSpecText.Clean(value);
         return cleaned.Length > 0 ? cleaned : fallback;
     }
 }

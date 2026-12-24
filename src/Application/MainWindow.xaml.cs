@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Media;
 using ITDeviceReporting.Core.Models;
@@ -201,6 +202,12 @@ public partial class MainWindow : Window, IDisposable
         BtnSettings.ToolTip = _loc.Get("nav.settings");
         TxtAboutBtn.Text = _loc.Get("nav.about");
         BtnAbout.ToolTip = _loc.Get("nav.about");
+
+        // On narrow windows the texts beside the icons are hidden; the names stay for screen readers.
+        AutomationProperties.SetName(BtnSettings, _loc.Get("nav.settings"));
+        AutomationProperties.SetName(BtnAbout, _loc.Get("nav.about"));
+        AutomationProperties.SetName(BtnToggleLang, _loc.Get("nav.language"));
+        BtnToggleLang.ToolTip = _loc.LanguageCode == JsonLocalizer.TurkishCode ? "English" : "Türkçe";
         UpdateNavTabLabels();
 
         TxtFooterReadOnly.Text = _loc.Get("common.readOnlyNotice");
@@ -218,7 +225,8 @@ public partial class MainWindow : Window, IDisposable
         IconThemePath.Stroke = isDark ? Brushes.Gold : null;
         IconThemePath.StrokeThickness = isDark ? 1.8 : 0;
         IconThemePath.Fill = isDark ? Brushes.Gold : new SolidColorBrush(Color.FromRgb(226, 232, 240));
-        BtnToggleTheme.ToolTip = _loc.Get("theme.toggleTooltip");
+        BtnToggleTheme.ToolTip = _loc.Get("theme.toggleTooltip") + " (Ctrl+T)";
+        AutomationProperties.SetName(BtnToggleTheme, _loc.Get("theme.toggleTooltip"));
     }
 
     private void UpdateNavTabLabels()
@@ -227,6 +235,8 @@ public partial class MainWindow : Window, IDisposable
         string centerBase = _loc.Get("nav.tab.reportCenter");
         int count = ReportCenterViewControl.ArchiveCount;
         TxtTabReportCenter.Text = count > 0 ? $"{centerBase} ({count})" : centerBase;
+        GenerateView.ShowGuide(count == 0);
+        GenerateView.ShowLatest(ReportCenterViewControl.LatestEntry);
     }
 
     private void UpdateActiveTabStyles()

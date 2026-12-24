@@ -4,9 +4,15 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
-Report quality and privacy transparency (Sprint-02), CI-built releases with code-signing preparation (Sprint-03), the handover form engine, handover register and offline inventory export (Sprint-04), and the in-app handover form screen and inventory export button (Sprint-05) of the Phase-2 engineering plan.
+Report quality and privacy transparency (Sprint-02), CI-built releases with code-signing preparation (Sprint-03), the handover form engine, handover register and offline inventory export (Sprint-04), and the in-app handover form screen and inventory export button (Sprint-05), the built-in standard handover form with a simpler window (Sprint-06), and a hardening pass with a simpler interface (Sprint-07) of the Phase-2 engineering plan.
 
 ### Security
+- **Handover forms from outside are checked more strictly:** a Word form with linked outside pictures or objects, ActiveX controls, embedded binary objects or DDE fields is refused with an explanation. A link to the template the form was made from is removed, because Word would contact that address whenever the finished form is opened. Extremely nested XML is refused instead of ending the program.
+- **Masked reports cover more fields:** serial numbers with spaces, handover notes, drive labels, network adapter and Bluetooth names, monitor and peripheral identifiers and `\\server\share` paths.
+- **Names and addresses in running text are masked more completely:** an account name without its domain, e-mail addresses, profile paths written with `/`, with doubled backslashes or as `\Device\…\Users\<name>` (also in the diagnostic log), and shares addressed by IP (`\\10.50.4.42\Share`). Identifiers shorter than 8 characters are now hidden completely, because showing both ends of `10452` left ten possibilities.
+- **CSV:** cells starting with full-width formula characters are neutralized like the normal ones.
+- **File names:** all reserved Windows device names are handled, and shortened names never end in a dot, a space or half a character.
+- **Windows libraries are loaded only from `System32`**, and Windows Explorer is started by its full path, so a planted file in the program folder is not picked up.
 - **Masked reports hide the handover organization and department (SL-040):** with `--mask` / the Settings toggle, the *Organization* and *Department* fields of the Technician & Handover panel are replaced by `***` in every output, and the same text is also replaced in notes and in redacted diagnostic logs. Unmasked reports are unchanged.
 - **Handover delivery location is masked like the organization** in masked reports (new optional handover field).
 - **CI actions are pinned to commit SHAs** (`actions/checkout`, `setup-dotnet`, `upload-artifact`, `download-artifact`); Dependabot keeps updating them.
@@ -14,6 +20,13 @@ Report quality and privacy transparency (Sprint-02), CI-built releases with code
 - **Diagnostic packages use the same `HOST-xxxxxx` alias as masked reports:** the package used a new random key on every export (and masked the alias a second time), so support could not match a package to a masked report from the same device. It now uses the per-installation key; the key is still never written into the package.
 
 ### Changed
+- **Simpler home screen:** the report types come first with short descriptions and one highlighted button; options and folder are below. The three-step guide is shown only until the first report exists, afterwards the last report is one click away.
+- **Result screen:** *Open Report* is the main button, with health score, data coverage and collection warnings at a glance.
+- **Report Center:** *Open Report*, *Handover Form* and *Compare* stay visible; the other actions are in *More* and in the right-click menu. Enter, F2, Delete and double click work in the list, names use two lines, and bulk buttons appear only while reports are ticked.
+- **Messages use themed windows** with buttons named after the action. When something would be lost, the focus is on *Cancel*. The administrator question can be switched off until the program closes.
+- **Better readable colors:** the main button in the dark theme and the outline of input fields in both themes now meet the WCAG contrast values; tests check them.
+- **Handover window redesigned:** five numbered steps in plain language, form type as buttons instead of a drop-down list, one-click accessories, organization details asked once and then folded away, and a live preview of the form next to the fields.
+- **Scroll bars follow the light / dark theme** in all windows.
 - **Release packages are built by CI (SL-017):** a `v*` tag now builds, tests and packages the Setup, Portable and Slim files on GitHub-hosted runners, checks that the tag matches `Directory.Build.props`, verifies `SHA256SUMS.txt` and creates a **draft** GitHub release with the `CHANGELOG.md` section as notes. Publishing stays a manual step. A manual workflow run is a dry run that creates nothing.
 - **`build/publish.ps1` runs in stages** (`-Stage Binaries | Package | Checksums`, default `All` with the same output as before) and accepts `-OutputRoot`; `installer.iss` takes the EXE to package through `/DPortableExe`. The unused PFX signing step was removed from the workflow.
 - **Masked IP addresses show less (SL-030):** IPv4 keeps only the first octet (`10.50.4.42` → `10.*.*.*`, was `10.50.*.*`), IPv6 only the first group (`fe80:****:****`). Masked reports created with earlier versions show the IP fields as changed in *Compare Selected*.
@@ -23,6 +36,21 @@ Report quality and privacy transparency (Sprint-02), CI-built releases with code
 - `AI_DISCLOSURE.md` describes the human approval gates and who ran which live checks.
 
 ### Fixed
+- **A damaged `Reports_Index.json` no longer empties the report list:** the list is rebuilt from the report files and the damaged file is kept as a copy. An index that is locked by another program is never overwritten.
+- **Reports whose files are open elsewhere** stay in the list when deleting, and the program says so, instead of disappearing while their files remain on disk.
+- **A handover register that is open in Excel** no longer makes creating a form fail; the CSV files are brought up to date by the next form.
+- **Renaming a report to an existing long name** could hang the program.
+- **Masked reports no longer damage harmless text:** times (`14:32:05`), version numbers (BIOS, graphics driver, `version 8.0.4.0`), words that contain a short account name, `AzureAD` in the join status, and hardware names that contain an everyday department name such as “Network”.
+- **One-Page Summary shows every memory module:** the PDF cut the *RAM (Modules)* row after two lines, so a computer with 2 × 32 GB looked as if it had one 32 GB module (the 64 GB total was correct). Equal modules are now counted together (`2 × 32 GB DDR5 5200 MHz …`). The HTML version described all modules by the first one, so 16 GB + 8 GB was shown as `2x 16 GB`.
+- **NVMe disks show the serial number printed on the disk:** reports showed an identifier that Windows builds for the storage area (`0000_0000_…_0001.`). When Windows does not provide the printed number, the identifier is still shown. New reports of the same computer therefore show a different disk serial number than older ones; *Compare* does not look at this field.
+- **Handover form fields are locked once the form is created:** they could still be changed, so the preview showed something else than the saved form that is opened and printed.
+- **Shortened text in PDF reports ends with `…`:** a value that did not fit was cut without any sign. One-Page cards now also use the free space on the page before they shorten a value. Table headers such as *Install Date* wrap to a second line.
+- **Damaged settings** are kept as `preferences.json.damaged` instead of being lost without notice; inventory export skips folders it may not open and damaged reports instead of stopping.
+- **Report Center search without a match** showed the “no reports yet” screen; it now says that nothing matches and offers *Clear search*.
+- **Keyboard focus in the dark theme** was a black dotted line that could not be seen; it is now a colored ring in both themes.
+- **Dark theme:** radio buttons and table headers in the comparison window were white.
+- **Pale, blurry text on the report mode cards:** the cards used a shadow effect that made Windows draw their text as a picture. The effect was removed, and the cards now have a tinted header, stronger borders and darker text.
+- **Dark theme, main buttons under the mouse:** the button became so light that its white text was hard to read; it now gets darker instead.
 - **Handover item names no longer repeat the manufacturer:** a monitor whose model already starts with the maker was listed as `Dell Dell U2723QE`; it is now `Dell U2723QE`.
 - **One-Page PDF labels are no longer cut off (SL-039):** "Fiziksel Diskler ve Depolama Sağlığı" was clipped to "Fiziksel Diskler ve". The card uses a short label (`Fiziksel Diskler` / `Physical Disks`) and any label longer than the key column now wraps to a second line instead of being cut.
 - **Turkish upper-casing in PDF labels (SL-034):** KPI and score labels used `ToUpperInvariant()`, which produced `İŞLEMCI` and `ADı` in tr-TR PDFs. Labels are now upper-cased with the report language's culture (`İŞLEMCİ`, `ADI`); English output is unchanged.
@@ -30,8 +58,20 @@ Report quality and privacy transparency (Sprint-02), CI-built releases with code
 - **Compare window columns (SL-006):** *Field*, *Previous* and *Current* now grow and shrink with the window instead of keeping fixed widths; long values are trimmed with the full text in a tooltip.
 
 ### Added
-- **Handover form screen (SL-041b):** Report Center → *Handover Form* opens a window for the selected report: choose or import a template (it is checked before import and errors are explained), create a sample template, pick the form type (assignment, additional, temporary with an end date, return and temporary return linked to the open handover of the same device), edit recipient, technician, organization and delivery location, untick or rate detected items and add accessories by hand. The button is disabled with a reason for masked reports and reports without JSON. The finished form can be opened from the window.
-- **Sample handover template:** *Create Sample Template* writes a ready-to-use `.docx` (Turkish or English) that contains every common tag, so a template can be started from it in Word.
+- **Screen reader names** for icon buttons, list entries and input fields (not yet tested with a screen reader).
+- **`docs/UI_DESIGN.md`** and a rewritten `docs/TECHNICAL_ARCHITECTURE.md` with diagrams of the layers, score, archive repair, handover forms and trust boundaries.
+- `Sprint07HardeningTests`, `Sprint07MaskingGapTests`, `ThemeContrastTests`.
+- **SysLedger Standard Form:** a handover form can now be created without preparing any template. One A4 page with the organization's name or logo, a strip with form number / date / reference (and asset tag when there is one), a card for each party, device details, an equipment table with its printed total and no blank rows, numbered commitment clauses and three dated signature boxes, for all six form types in Turkish and English. Values that could not be read are printed as `Doğrulanamadı` / `Unverified`.
+- **Readable device details on handover forms:** storage is written with its label size, bus, maker and model (`2 TB M.2 NVMe SSD, KIOXIA KXG70DEMO2T0` instead of `1908 GB SSD`), memory with its modules (`32 GB DDR5 5600 MHz (2 × 16 GB, Micron)`). `M.2` is printed only for model series whose maker documents that shape, because Windows normally reports only the bus.
+- **Connected equipment on handover forms:** external keyboards, mice and docks are now listed next to external monitors. When the report has no peripheral data, the handover window reads what is connected at that moment (same computer only) and offers *Scan Again*. Built-in keyboards and touchpads, remote-desktop devices, printers, cameras and USB disks are left out; a wireless USB receiver is mentioned but not listed, because it does not tell which keyboard or mouse is behind it.
+- **Asset tag field** in the handover window with a short explanation; an empty asset tag no longer leaves a blank field on the form.
+- **Own forms without tags:** *Use My Own Form* recognizes common Turkish and English labels and the equipment table of an ordinary Word form and adds the tags to a copy; the original file is not changed. A checklist shows which parts of a traceable handover form seem to be missing.
+- **Organization logo and own commitment text** for the standard form, kept on this computer only.
+- **Create Handover Form** button on the report result screen, and a three-step guide on the home screen.
+- Template tags `Form.Reference`, `Device.Description`, `Device.Cpu`, `Device.Ram`, `Device.Storage`, `Device.Gpu`, `Device.Os`, `Item.Description`, `Items.Count`.
+- `Sprint06StandardFormTests`, `Sprint06DeviceDetailTests`.
+- **Handover form screen (SL-041b):** Report Center → *Handover Form* opens a window for the selected report: choose or import a template (it is checked before import and errors are explained), pick the form type (assignment, additional, temporary with an end date, return and temporary return linked to the open handover of the same device), edit recipient, technician, organization and delivery location, untick or rate detected items and add accessories by hand. The button is disabled with a reason for masked reports and reports without JSON. The finished form can be opened from the window.
+- **Editable template:** *Edit Standard Form in Word* writes the standard form as a `.docx` with its tags, so an own template can be started from it.
 - **Inventory export from Report Center (SL-042):** *Export Inventory* writes the Snipe-IT CSV and/or inventory JSON for the selected reports (newest per device) to a folder you choose.
 - **Remembered handover details:** the last template, technician name and title, organization and delivery location are kept in `preferences.json` and can be cleared in the window. The recipient is never remembered.
 - `Sprint05HandoverUiTests` (19 new tests).

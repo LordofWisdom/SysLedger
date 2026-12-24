@@ -522,7 +522,7 @@ public sealed class HardeningAndSnapshotTests
                 svc.RegisterReport(archiveRoot, r);
             }
 
-            (int deleted, int notFound) = svc.DeleteReports(archiveRoot, ["r1", "r2", "missing_id"]);
+            (int deleted, int notFound, _) = svc.DeleteReports(archiveRoot, ["r1", "r2", "missing_id"]);
             Assert.Equal(2, deleted);
             Assert.Equal(1, notFound);
             Assert.True(File.Exists(outsideFile));

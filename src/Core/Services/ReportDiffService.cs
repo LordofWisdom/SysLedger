@@ -12,9 +12,12 @@ namespace ITDeviceReporting.Core.Services;
 /// </summary>
 public sealed class ReportDiffService
 {
+    private const long MaxReportBytes = 64L * 1024 * 1024;
+
     private static readonly JsonSerializerOptions ReadOptions = new()
     {
         PropertyNameCaseInsensitive = true,
+        RespectNullableAnnotations = true, // "core": null must be refused here, not crash a later step
         Converters = { new JsonStringEnumConverter() }
     };
 
@@ -27,6 +30,7 @@ public sealed class ReportDiffService
 
         try
         {
+            if (new FileInfo(jsonFilePath).Length > MaxReportBytes) return null;
             string raw = File.ReadAllText(jsonFilePath, Encoding.UTF8);
             using JsonDocument doc = JsonDocument.Parse(raw);
             if (doc.RootElement.TryGetProperty("report", out JsonElement reportEl))

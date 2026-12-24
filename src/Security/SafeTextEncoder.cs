@@ -103,7 +103,7 @@ public static class SafeTextEncoder
 
     /// <summary>
     /// Formats a CSV cell safely with RFC 4180 quoting and OWASP spreadsheet formula injection neutralization
-    /// (=, +, -, @, \t, \r, including after leading whitespace), while preserving pure negative numeric literals (e.g. -5, -12.5).
+    /// (=, +, -, @ and their full-width forms, \t, \r, including after leading whitespace), while preserving pure negative numeric literals (e.g. -5, -12.5).
     /// </summary>
     public static string CsvEscape(string? input)
     {
@@ -112,7 +112,7 @@ public static class SafeTextEncoder
         {
             bool startsWithTab = value[0] == '\t';
             string trimmedStart = value.TrimStart(' ', '\u00A0', '\t');
-            bool hasFormulaPrefix = startsWithTab || (trimmedStart.Length > 0 && trimmedStart[0] is '=' or '+' or '-' or '@');
+            bool hasFormulaPrefix = startsWithTab || (trimmedStart.Length > 0 && trimmedStart[0] is '=' or '+' or '-' or '@' or '\uFF1D' or '\uFF0B' or '\uFF0D' or '\uFF20');
             if (hasFormulaPrefix)
             {
                 bool isPureNegativeNumber =

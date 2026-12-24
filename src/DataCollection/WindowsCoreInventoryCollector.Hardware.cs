@@ -305,6 +305,17 @@ public sealed partial class WindowsCoreInventoryCollector
 
         if (msftDisks.Count > 0)
         {
+            // A query of its own: on a Windows version without this field it fails, and the disks above are still listed.
+            Dictionary<string, string> adapterSerials = _wmi.Query(
+                    @"root\Microsoft\Windows\Storage",
+                    "SELECT DeviceId, AdapterSerialNumber FROM MSFT_PhysicalDisk",
+                    "Hardware",
+                    "DiskAdapterSerials",
+                    warnings,
+                    false)
+                .GroupBy(r => r.GetString("DeviceId"))
+                .ToDictionary(g => g.Key, g => g.First().GetString("AdapterSerialNumber"));
+
             foreach (WmiRow d in msftDisks)
             {
                 double sizeGb = Math.Round((d.GetULong("Size") ?? 0) / (1024.0 * 1024.0 * 1024.0), 1);
@@ -323,7 +334,8 @@ public sealed partial class WindowsCoreInventoryCollector
                     mfg = HardwareValueValidator.InferVerifiedDiskVendor(model);
                 }
 
-                string serial = HardwareValueValidator.CleanOrEmpty(d.GetString("SerialNumber"));
+                string serial = HardwareValueValidator.ResolveDiskSerial(
+                    bus, d.GetString("SerialNumber"), adapterSerials.GetValueOrDefault(d.GetString("DeviceId")));
 
                 var disk = new PhysicalDiskInfo
                 {

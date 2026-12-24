@@ -79,7 +79,7 @@
             <WrapPanel VerticalAlignment="Center">
                 <WrapPanel.Resources>
                     <!-- Default RadioButton text is black; follow the active theme so labels stay readable in dark mode -->
-                    <Style TargetType="RadioButton">
+                    <Style TargetType="RadioButton" BasedOn="{StaticResource ThemedRadioButton}">
                         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                         <Setter Property="FontSize" Value="12"/>
                         <Setter Property="Cursor" Value="Hand"/>

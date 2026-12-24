@@ -6,6 +6,56 @@
 
 ---
 
+## 0f. Unreleased Changes (Sprint-07, after `v0.9.5`)
+
+**Date:** 2026-12-24 · Windows 11 (`x64`), `.NET 10 SDK` · branch `sprint-06/standard-handover-form` · standard user
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Build (`-warnaserror`)** | `dotnet build SysLedger.sln` Debug and Release | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test` (Debug and Release) | **PASSED** | **432 / 432**, including the new `Sprint07HardeningTests` (24 cases), `ThemeContrastTests` (4 cases), `Sprint07MaskingGapTests` (41 cases), `Sprint07OnePageMemoryTests` (8 cases) and `Sprint07DiskSerialTests` (12 cases). |
+| **New tests fail without the fixes** | `Sprint07HardeningTests` run on the old code | **PASSED** | 22 of 24 cases failed before the fixes; the other 2 guard behavior that must not change. |
+| **Independent masking review** | `SensitiveDataMasker.cs` read by a second AI model (Google Gemini); every claim checked here with synthetic values | **PASSED (after fix)** | `Sprint07MaskingGapTests`: 31 of 41 cases failed before the fixes. |
+| **Live masked CLI run** | Release single-file build, `--mode Standard --lang tr-TR --silent --mask --software --no-docx`, standard user | **PASSED** | Exit code 0. 23 real values of the computer (names, serial numbers, UUID, MAC, IP, gateway) searched in JSON, CSV and HTML: none left (the PDF was searched as raw bytes only, so its compressed page text is not covered). The only match was the author credit in the footer. No time or BIOS / driver version was damaged. |
+| **Memory modules in the One-Page Summary** | A laptop with 2 × 32 GB; `Sprint07OnePageMemoryTests`; live masked One-Page run on the same laptop, PDF viewed | **PASSED (after fix)** | The first 4 cases were run on the old code: 3 failed, 1 guards behavior that must not change. The PDF row now reads `2 × 32 GB DDR5 …` in full. A Standard PDF of the same laptop (5 pages, first 2 viewed) contains no shortened text. |
+| **PDF page text of a masked report** | Same live run; text extracted with `pdftotext`, 18 real values of the computer searched | **PASSED** | None found. One-Page Summary only. |
+| **NVMe disk serial number** | `Sprint07DiskSerialTests`; the Windows field compared with the number read from the disk itself (NVMe *Identify Controller*) on one laptop | **PASSED (after fix)** | 3 of 12 cases failed before the fix, the other 9 guard the fallback. Both numbers are equal. The field is not documented by Microsoft. |
+| **NVMe disk serial number on other disk makers, several disks, Intel RST / VMD and Windows 10** | — | **NOT TESTED** | Only one disk was available. |
+| **Independent review of the archive, register and Word form code** | — | **NOT TESTED** | The request limit of the service was reached. |
+| **Vulnerable packages** | `dotnet list package --vulnerable --include-transitive` | **PASSED** | None. |
+| **Real program run** | Debug build with a temporary archive, driven by UI Automation | **PASSED** | Preview loaded; search and *Clear search*; delete dialog opened with the focus on *Cancel*, cancelling kept 4 reports, deleting left 3; a Standard report was created in 14 s; the administrator question did not come back after “do not ask again”; exit code 0. This run was before the focus ring was added. |
+| **Screens in both themes and languages** | Program windows rendered off-screen with synthetic data: home, first start, handover panel, progress, result, Report Center, comparison, settings, language, about, inventory export, dialogs, menu; 1200 px and 660 px | **PASSED** | Viewed one by one; not every screen in every combination. |
+| **Keyboard focus** | Home screen in the dark theme, focus moved element by element | **PASSED** | All 18 elements reached in order; ring viewed on the tabs, an option and a list entry. |
+| **Preferences unchanged** | MD5 of `preferences.json` before and after | **PASSED** | Byte-identical. |
+| **Report Center and handover window, real window** | Debug build with a temporary archive, two synthetic reports and a damaged `Reports_Index.json`; driven by UI Automation and window messages, en-US, dark theme | **PASSED (after fix)** | List rebuilt with 2 reports; F2 opened the rename window; Delete asked first and closing the question kept the files; a missing recipient was reported and no form was written; logo chosen through the Windows file dialog, stored and its white margin cut (300 × 100 to 180 × 50); form and register files created; exit code 0. Found and fixed: the fields could still be changed after the form had been created. |
+| **Form created in that run, in Word** | Opened read-only in Microsoft Word and exported to PDF | **PASSED** | One page; recipient, serial number and reference checked in the first part of the page text. Not printed on paper. |
+| **Settings, logo and template files restored** | Byte comparison with a copy made before the run | **PASSED** | Identical. |
+| **Enter and double click in the list of the running program** | — | **NOT TESTED** | Code reviewed only. |
+| **Screen reader, high contrast, display scaling above 100 %** | — | **NOT TESTED** | |
+| **Elevated run** | — | **NOT TESTED** | The administrator prompt was not accepted. |
+| **File dialogs other than the logo one, a real mouse in the handover window, printing on paper, LibreOffice** | — | **NOT TESTED** | |
+
+## 0e. Unreleased Changes (Sprint-06, after `v0.9.5`)
+
+**Date:** 2026-12-24 · Windows 11 (`x64`), `.NET 10 SDK`, Microsoft Word (desktop) · branch `sprint-06/standard-handover-form` · all form data synthetic
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Build (`-warnaserror`)** | `dotnet build SysLedger.sln` Debug and Release | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test` (Debug and Release) | **PASSED** | **343 / 343**, including the new `Sprint06StandardFormTests` and `Sprint06DeviceDetailTests`. |
+| **Standard form in Word** | 6 form types × 2 languages with 7 items, one form without a logo and one 34-item list, opened in Word and exported to PDF; 5 of the first PDFs viewed (final version: party cards swapped, row height and spacing changed; page counts checked again, not viewed again in Word) | **PASSED** | Every 7-item form fits on one A4 page; 34 items continue on a second page with the signatures kept together; no compatibility mode. |
+| **Device details and connected equipment, real computer** | Collectors run on one Windows 11 laptop; handover window opened off-screen with a live scan in tr-TR / en-US, light / dark | **PASSED** | Disk written with size, shape, maker and model; memory with 2 modules; external monitor and USB mouse found in about 1.5 s; built-in keyboard, touchpad, USB disk, camera and printers left out; *Scan Again* kept an unticked line. |
+| **External keyboard, dock, Bluetooth and wireless-receiver devices** | Unit tests only | **NOT TESTED** | No such device was connected. |
+| **Recognition of untagged forms** | 21 blank real-world Turkish Word forms, in `%TEMP%` only, deleted afterwards | **PASSED** | Fields recognized in all 21 (9–14 per form) and every result is a valid template. 4 were filled with synthetic data and opened in Word: 3 stayed on one page, one condition report with 4 items grew from 1 to 2 pages because of its narrow name column. |
+| **Handover window** | Real window rendered off-screen: tr-TR and en-US, light and dark, 1240 × 860 and 640 × 700 | **PASSED** | Layout readable in all combinations; preview hidden in the narrow window. |
+| **Handover window, full flow** | Window handlers called with synthetic data | **PASSED** | Missing recipient and unusable logo reported; logo, own commitment text and details remembered; form created with its register record; untagged form imported and used for a return linked to the open handover; *Clear remembered details* removed everything. |
+| **Preferences restored** | SHA-256 of `preferences.json` / `settings.json` before and after | **PASSED** | Byte-identical; test-created `Templates` and `Branding` folders removed. |
+| **Report mode cards, real window** | Single-file Release build started on the desktop, tr-TR, dark theme, home screen viewed | **PASSED** | Card text sharp and readable. The view showed that the hovered main button was too light in the dark theme; its colors were changed afterwards and that change was not viewed again. |
+| **File dialogs for logo and form, mouse and keyboard use** | — | **NOT TESTED** | The code behind the dialogs was run directly; the dialogs themselves were not used. |
+| **Screen reader, high contrast, display scaling above 100 %** | — | **NOT TESTED** | |
+| **Generated `.docx` in LibreOffice or other Word versions** | — | **NOT TESTED** | Only the installed Microsoft Word was used. |
+| **Legal review of the commitment clauses** | — | **NOT TESTED** | The clauses are a general starting point; no lawyer has reviewed them. |
+
 ## 0d. Unreleased Changes (Sprint-05, after `v0.9.5`)
 
 **Date:** 2026-12-21 · Windows 11 (`x64`), `.NET 10 SDK`, Microsoft Word (desktop) · branch `sprint-05/handover-ui` · standard user (administrator prompt declined) · all data synthetic

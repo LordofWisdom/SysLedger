@@ -35,10 +35,21 @@ public static partial class DocxTemplateEngine
     private const long MaxEntryBytes = 50L * 1024 * 1024;
     private const long MaxTotalBytes = 200L * 1024 * 1024;
 
+    /// <summary>Real forms stay far below this; deeper XML would overflow the stack while rows are copied.</summary>
+    private const int MaxXmlDepth = 256;
+
+    private const string SettingsPart = "word/settings.xml";
+    private const string SettingsRelationships = "word/_rels/settings.xml.rels";
+
     private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static readonly XName P = W + "p";
     private static readonly XName T = W + "t";
     private static readonly XName Tr = W + "tr";
+    private static readonly XName Relationship = XName.Get("Relationship", "http://schemas.openxmlformats.org/package/2006/relationships");
+
+    // A DDE field makes Word start another program.
+    [GeneratedRegex(@"^\s*DDE(AUTO)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex DdeFieldRegex();
 
     // Anything between {{ and }} is treated as a tag, so a mistyped or re-cased tag is reported instead of silently
     // staying on the form.
@@ -205,6 +216,21 @@ public static partial class DocxTemplateEngine
             }
         }
 
+        return WriteParts(templateBytes, parts);
+    }
+
+    /// <summary>Applies <paramref name="change"/> to the document, header and footer XML and returns the new package.</summary>
+    internal static byte[] Rewrite(byte[] docx, Action<XDocument> change)
+    {
+        var check = new DocxTemplateValidationResult();
+        Dictionary<string, XDocument> parts = ReadParts(docx, check);
+        if (!check.IsValid) throw new HandoverTemplateException(check);
+        foreach (XDocument doc in parts.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value)) change(doc);
+        return WriteParts(docx, parts);
+    }
+
+    private static byte[] WriteParts(byte[] templateBytes, Dictionary<string, XDocument> parts)
+    {
         using var output = new MemoryStream();
         using (var source = new ZipArchive(new MemoryStream(templateBytes), ZipArchiveMode.Read))
         using (var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -213,11 +239,14 @@ public static partial class DocxTemplateEngine
             {
                 ZipArchiveEntry copy = target.CreateEntry(entry.FullName, CompressionLevel.Optimal);
                 using Stream dest = copy.Open();
-                if (parts.TryGetValue(entry.FullName, out XDocument? changed))
+                if (entry.FullName is SettingsPart or SettingsRelationships)
                 {
-                    var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = false };
-                    using XmlWriter writer = XmlWriter.Create(dest, settings);
-                    changed.Save(writer);
+                    using Stream settingsSource = entry.Open();
+                    WriteWithoutTemplateLink(LoadSafe(settingsSource), dest);
+                }
+                else if (parts.TryGetValue(entry.FullName, out XDocument? changed))
+                {
+                    SaveXml(changed, dest);
                 }
                 else
                 {
@@ -229,6 +258,58 @@ public static partial class DocxTemplateEngine
 
         return output.ToArray();
     }
+
+    private static void SaveXml(XDocument doc, Stream dest)
+    {
+        using XmlWriter writer = XmlWriter.Create(dest, new XmlWriterSettings { Encoding = new UTF8Encoding(false), Indent = false });
+        doc.Save(writer);
+    }
+
+    /// <summary>
+    /// Forms made in Word often still point to the .dotx they came from. Word would contact that address each time the
+    /// finished form is opened, so the link is left out. Nothing visible depends on it.
+    /// </summary>
+    private static void WriteWithoutTemplateLink(XDocument doc, Stream dest)
+    {
+        doc.Descendants(W + "attachedTemplate").Remove();
+        doc.Descendants(Relationship).Where(IsTemplateLink).Remove();
+        SaveXml(doc, dest);
+    }
+
+    private static bool IsTemplateLink(XElement relationship) => HasType(relationship, "/attachedTemplate");
+
+    private static bool HasType(XElement relationship, string ending) =>
+        ((string?)relationship.Attribute("Type") ?? string.Empty).EndsWith(ending, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A form must be complete in itself: linked pictures, objects or data would be fetched from elsewhere when somebody
+    /// opens it, and controls or DDE fields can start programs. Ordinary hyperlinks are fine, they wait for a click.
+    /// </summary>
+    private static string? FindUnsafeContent(ZipArchive zip)
+    {
+        foreach (ZipArchiveEntry e in zip.Entries)
+        {
+            if (e.FullName.StartsWith("word/activeX/", StringComparison.OrdinalIgnoreCase) ||
+                (e.FullName.StartsWith("word/embeddings/", StringComparison.OrdinalIgnoreCase) && e.FullName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "ActiveContent";
+            }
+
+            if (!e.FullName.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) continue;
+            using Stream s = e.Open();
+            bool external = LoadSafe(s).Descendants(Relationship).Any(r =>
+                string.Equals((string?)r.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase) &&
+                !HasType(r, "/hyperlink") &&
+                !(IsTemplateLink(r) && e.FullName == SettingsRelationships));
+            if (external) return "ExternalContent";
+        }
+
+        return null;
+    }
+
+    private static bool HasDdeField(XDocument doc) =>
+        doc.Descendants(W + "fldSimple").Any(f => DdeFieldRegex().IsMatch((string?)f.Attribute(W + "instr") ?? string.Empty)) ||
+        doc.Descendants(P).Any(p => DdeFieldRegex().IsMatch(string.Concat(p.Descendants(W + "instrText").Select(t => t.Value))));
 
     private static Dictionary<string, XDocument> ReadParts(byte[] bytes, DocxTemplateValidationResult result)
     {
@@ -275,6 +356,12 @@ public static partial class DocxTemplateEngine
             return parts;
         }
 
+        if (FindUnsafeContent(zip) is { } problem)
+        {
+            result.Errors.Add(problem);
+            return parts;
+        }
+
         foreach (ZipArchiveEntry e in zip.Entries)
         {
             string name = e.FullName;
@@ -285,6 +372,11 @@ public static partial class DocxTemplateEngine
 
             using Stream s = e.Open();
             parts[name] = LoadSafe(s);
+            if (HasDdeField(parts[name]))
+            {
+                result.Errors.Add("ActiveContent");
+                return parts;
+            }
         }
 
         return parts;
@@ -298,7 +390,19 @@ public static partial class DocxTemplateEngine
             XmlResolver = null,
             MaxCharactersFromEntities = 0,
         };
-        using XmlReader reader = XmlReader.Create(s, settings);
+        using var buffer = new MemoryStream();
+        s.CopyTo(buffer);
+        buffer.Position = 0;
+        using (XmlReader probe = XmlReader.Create(buffer, settings))
+        {
+            while (probe.Read())
+            {
+                if (probe.Depth > MaxXmlDepth) throw new XmlException("The document is nested too deeply.");
+            }
+        }
+
+        buffer.Position = 0;
+        using XmlReader reader = XmlReader.Create(buffer, settings);
         return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
     }
 
@@ -396,7 +500,7 @@ public static partial class DocxTemplateEngine
     }
 
     /// <summary>Text elements that belong to this paragraph (not to a nested text-box paragraph).</summary>
-    private static List<XElement> OwnTexts(XElement paragraph) =>
+    internal static List<XElement> OwnTexts(XElement paragraph) =>
         paragraph.Descendants(T).Where(t => t.Ancestors(P).First() == paragraph).ToList();
 
     private static string ParagraphText(XElement paragraph) => string.Concat(OwnTexts(paragraph).Select(t => t.Value));

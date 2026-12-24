@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
 
@@ -42,9 +43,7 @@ public sealed partial class HtmlReportGenerator
             ? (isTr ? $"Boş: {c.FreeRamGb:0.#} GB" : $"Free: {c.FreeRamGb:0.#} GB")
             : string.Empty;
 
-        string ramModuleCompact = c.RamModules.Count > 0
-            ? $"{c.RamModules.Count}x {c.RamModules[0].CapacityGb:0.#} GB {c.RamModules[0].MemoryType} {(c.RamModules[0].ConfiguredSpeedMhz > 0 ? c.RamModules[0].ConfiguredSpeedMhz : c.RamModules[0].SpeedMhz)} MHz".Trim()
-            : c.RamModulesSummary;
+        string ramModuleCompact = RamModuleText.Compact(c, loc);
 
         GpuInfo? primaryGpu = c.Gpus.FirstOrDefault();
         string gpuCompact = primaryGpu is not null

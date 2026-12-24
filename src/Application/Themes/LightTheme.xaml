@@ -34,17 +34,10 @@
 
     <!-- Brand & Actions -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="#1D4ED8"/>
+    <!-- Under white button text: at least 4.5:1 -->
+    <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#1E40AF"/>
     <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#1E3A8A"/>
-    <SolidColorBrush x:Key="PrimaryAltBrush" Color="#047857"/>
-    <SolidColorBrush x:Key="PrimaryAltHoverBrush" Color="#065F46"/>
-    <SolidColorBrush x:Key="AccentOnePageBrush" Color="#0284C7"/>
-    <SolidColorBrush x:Key="AccentOnePageHoverBrush" Color="#0369A1"/>
-
-    <!-- Mode Card Accents -->
-    <SolidColorBrush x:Key="CardOnePageAccentBrush" Color="#0284C7"/>
-    <SolidColorBrush x:Key="CardStandardAccentBrush" Color="#1D4ED8"/>
-    <SolidColorBrush x:Key="CardAdvancedAccentBrush" Color="#047857"/>
 
     <!-- Secondary / Danger Controls -->
     <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#FFFFFF"/>
@@ -54,6 +47,8 @@
     <SolidColorBrush x:Key="DangerHoverBrush" Color="#FEE2E2"/>
     <SolidColorBrush x:Key="DangerBorderBrush" Color="#FCA5A5"/>
     <SolidColorBrush x:Key="DangerFgBrush" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="DangerSolidBrush" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="DangerSolidHoverBrush" Color="#991B1B"/>
 
     <!-- Format Pills & Semantic Badges -->
     <SolidColorBrush x:Key="FormatPillBgBrush" Color="#EFF6FF"/>
@@ -77,6 +72,9 @@
 
     <!-- Inputs & Icons -->
     <SolidColorBrush x:Key="InputBgBrush" Color="#FFFFFF"/>
+    <!-- Outline of inputs and check boxes: at least 3:1 -->
+    <SolidColorBrush x:Key="InputBorderBrush" Color="#7488A0"/>
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#3478EC"/>
     <SolidColorBrush x:Key="InputFgBrush" Color="#0F172A"/>
     <SolidColorBrush x:Key="GitHubIconBrush" Color="#0F172A"/>
 

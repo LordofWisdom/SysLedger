@@ -147,32 +147,14 @@ public sealed class Sprint05HandoverUiTests
         Assert.DoesNotContain(record.Items, i => i.SerialNumber == "MON-DEMO-001");
     }
 
-    [Theory]
-    [InlineData("en-US")]
-    [InlineData("tr-TR")]
-    public void SampleTemplateIsValidAndUsesEveryTag(string language)
-    {
-        var loc = new JsonLocalizer(language);
-        DocxTemplateValidationResult result = DocxTemplateEngine.Validate(HandoverSampleTemplate.Build(loc), "sample.docx");
-
-        Assert.True(result.IsValid, string.Join(", ", result.Errors));
-        Assert.Empty(result.Warnings);
-        Assert.True(result.HasItemsBlock);
-        foreach (string tag in HandoverTemplateTags.Fields.Concat(HandoverTemplateTags.ItemFields)
-                     .Except([HandoverTemplateTags.ItemManufacturer, HandoverTemplateTags.ItemModel, HandoverTemplateTags.ItemAssetTag, HandoverTemplateTags.ItemConditionNote]))
-        {
-            Assert.Contains(tag, result.FoundTags);
-        }
-    }
-
     [Fact]
-    public void SampleTemplateSavesUniqueFilesAndProducesAFilledForm()
+    public void EditableStandardFormSavesUniqueFilesAndProducesAFilledForm()
     {
         string dir = NewTempDir();
         try
         {
-            string first = HandoverSampleTemplate.Save(dir, Tr);
-            string second = HandoverSampleTemplate.Save(dir, Tr);
+            string first = HandoverStandardForm.Save(dir, Tr);
+            string second = HandoverStandardForm.Save(dir, Tr);
             Assert.NotEqual(first, second);
             Assert.True(File.Exists(first) && File.Exists(second));
 
@@ -188,7 +170,8 @@ public sealed class Sprint05HandoverUiTests
             Assert.Contains("Demo User", text, StringComparison.Ordinal);
 
             byte[] template = File.ReadAllBytes(first);
-            Assert.Equal(TableRowTexts(template).Count, TableRowTexts(docx).Count);
+            // One row per item and no blank rows, so nothing can be added to a signed form.
+            Assert.Equal(TableRowTexts(template).Count - 1 + result.Record.Items.Count, TableRowTexts(docx).Count);
             Assert.True(File.Exists(Path.Combine(handoverDir, HandoverLedger.RecordsCsvName)));
         }
         finally

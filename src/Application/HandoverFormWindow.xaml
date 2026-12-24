@@ -3,12 +3,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Name="Root"
         Icon="pack://application:,,,/SysLedger;component/Resources/app.ico"
-        Width="860" Height="760" MinWidth="560" MinHeight="480"
+        Width="1240" Height="860" MinWidth="620" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBgBrush}">
     <Window.Resources>
         <Style x:Key="SectionTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Foreground" Value="{DynamicResource TextHeadingBrush}"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
@@ -36,111 +36,200 @@
         <Style x:Key="Field" TargetType="StackPanel">
             <Setter Property="Margin" Value="0,0,10,10"/>
         </Style>
+        <Style x:Key="StepBadge" TargetType="Border">
+            <Setter Property="DockPanel.Dock" Value="Left"/>
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="{DynamicResource BadgeBlueBgBrush}"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+        <Style x:Key="StepNumber" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource BadgeBlueFgBrush}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ChoicePill" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="pill" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1.5" CornerRadius="9" Padding="14,8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="pill" Property="Background" Value="{DynamicResource BadgeBlueBgBrush}"/>
+                                <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource BadgeBlueFgBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SectionExpander" TargetType="Expander">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton x:Name="toggle" Cursor="Hand" IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="focus" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="2">
+                                            <DockPanel>
+                                                <Viewbox DockPanel.Dock="Right" Width="14" Height="14" Margin="10,0,4,0" VerticalAlignment="Center">
+                                                    <Path x:Name="arrow" Fill="{DynamicResource TextSecondaryBrush}" Data="M7,10L12,15L17,10H7Z" RenderTransformOrigin="0.5,0.5"/>
+                                                </Viewbox>
+                                                <ContentPresenter/>
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="arrow" Property="Data" Value="M7,15L12,10L17,15H7Z"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="focus" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                                <ContentPresenter ContentSource="Header"/>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="body" Visibility="Collapsed" Margin="0,12,0,0"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="body" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition x:Name="ColPreview" Width="420"/>
+        </Grid.ColumnDefinitions>
 
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="18,16,18,4">
+        <StackPanel Grid.ColumnSpan="2" Margin="18,14,18,0">
+            <TextBlock x:Name="TxtHeading" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="TxtSubtitle" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        </StackPanel>
 
-                <!-- Template -->
+        <ScrollViewer x:Name="ScrollForm" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,10,10,0">
+            <StackPanel x:Name="PanelForm" Margin="18,2,10,4">
+
+                <!-- 1: What -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock x:Name="TxtSectionTemplate" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock x:Name="TxtTemplateLabel" Style="{StaticResource FieldLabel}"/>
-                        <ComboBox x:Name="CmbTemplate" MinHeight="34" FontSize="12" DisplayMemberPath="Label" SelectedValuePath="Value"/>
-                        <TextBlock x:Name="TxtTemplateNone" Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="Collapsed"/>
-                        <WrapPanel Margin="0,10,0,0">
-                            <Button x:Name="BtnImportTemplate" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnImportTemplate"/>
-                            <Button x:Name="BtnSampleTemplate" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnCreateSampleTemplate"/>
-                            <Button x:Name="BtnTemplatesFolder" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnOpenTemplatesFolder"/>
-                        </WrapPanel>
-                        <TextBlock x:Name="TxtTemplateStatus" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
-                        <TextBlock x:Name="TxtTemplateHint" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
-                    </StackPanel>
-                </Border>
-
-                <!-- Form -->
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock x:Name="TxtSectionForm" Style="{StaticResource SectionTitle}"/>
-                        <UniformGrid x:Name="GridForm" Columns="2" Margin="0,0,-10,0">
-                            <StackPanel Style="{StaticResource Field}">
-                                <TextBlock x:Name="TxtFormTypeLabel" Style="{StaticResource FieldLabel}"/>
-                                <ComboBox x:Name="CmbFormType" MinHeight="34" FontSize="12" DisplayMemberPath="Label" SelectedValuePath="Value" SelectionChanged="OnFormTypeChanged"/>
-                            </StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Border Style="{StaticResource StepBadge}"><TextBlock Text="1" Style="{StaticResource StepNumber}"/></Border>
+                            <TextBlock x:Name="TxtSectionForm" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ListBox x:Name="ListFormType" Background="Transparent" BorderThickness="0" Padding="0" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                 ItemContainerStyle="{StaticResource ChoicePill}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectionChanged="OnFormTypeChanged" AutomationProperties.LabeledBy="{Binding ElementName=TxtSectionForm}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                        <TextBlock x:Name="TxtFormTypeHint" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                        <UniformGrid x:Name="GridForm" Columns="3" Margin="0,0,-10,0">
                             <StackPanel Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtFormDateLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtFormDate" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12"/>
+                                <TextBox x:Name="TxtFormDate" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="20"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtFormDateLabel}"/>
                             </StackPanel>
                             <StackPanel x:Name="PanelTemporaryUntil" Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtTemporaryUntilLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtTemporaryUntil" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12"/>
+                                <TextBox x:Name="TxtTemporaryUntil" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="20"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtTemporaryUntilLabel}"/>
                             </StackPanel>
                             <StackPanel x:Name="PanelReturnReason" Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtReturnReasonLabel" Style="{StaticResource FieldLabel}"/>
-                                <ComboBox x:Name="CmbReturnReason" MinHeight="34" FontSize="12" DisplayMemberPath="Label" SelectedValuePath="Value"/>
+                                <ComboBox x:Name="CmbReturnReason" MinHeight="34" FontSize="12" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=TxtReturnReasonLabel}"/>
                             </StackPanel>
                             <StackPanel x:Name="PanelRelated" Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtRelatedLabel" Style="{StaticResource FieldLabel}"/>
-                                <ComboBox x:Name="CmbRelated" MinHeight="34" FontSize="12" DisplayMemberPath="Label" SelectedValuePath="Value"/>
+                                <ComboBox x:Name="CmbRelated" MinHeight="34" FontSize="12" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=TxtRelatedLabel}"/>
                             </StackPanel>
                         </UniformGrid>
                         <TextBlock x:Name="TxtDateFormatHint" Style="{StaticResource Hint}"/>
                     </StackPanel>
                 </Border>
 
-                <!-- People -->
+                <!-- 2: Who -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock x:Name="TxtSectionPeople" Style="{StaticResource SectionTitle}"/>
+                        <DockPanel Margin="0,0,0,10">
+                            <Border Style="{StaticResource StepBadge}"><TextBlock Text="2" Style="{StaticResource StepNumber}"/></Border>
+                            <TextBlock x:Name="TxtSectionPeople" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
+                        </DockPanel>
                         <UniformGrid x:Name="GridPeople" Columns="2" Margin="0,0,-10,0">
                             <StackPanel Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtRecipientNameLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtRecipientName" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"/>
+                                <TextBox x:Name="TxtRecipientName" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtRecipientNameLabel}"/>
                             </StackPanel>
                             <StackPanel Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtRecipientTitleLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtRecipientTitle" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"/>
+                                <TextBox x:Name="TxtRecipientTitle" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtRecipientTitleLabel}"/>
                             </StackPanel>
                             <StackPanel Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtDepartmentLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtDepartment" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"/>
-                            </StackPanel>
-                            <StackPanel Style="{StaticResource Field}">
-                                <TextBlock x:Name="TxtOrganizationLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtOrganization" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="160"/>
+                                <TextBox x:Name="TxtDepartment" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtDepartmentLabel}"/>
                             </StackPanel>
                             <StackPanel Style="{StaticResource Field}">
                                 <TextBlock x:Name="TxtDeliveryLocationLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtDeliveryLocation" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="160"/>
-                            </StackPanel>
-                            <StackPanel Style="{StaticResource Field}">
-                                <TextBlock x:Name="TxtTechnicianNameLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtTechnicianName" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"/>
-                            </StackPanel>
-                            <StackPanel Style="{StaticResource Field}">
-                                <TextBlock x:Name="TxtTechnicianTitleLabel" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TxtTechnicianTitle" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"/>
+                                <TextBox x:Name="TxtDeliveryLocation" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="160"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtDeliveryLocationLabel}"/>
                             </StackPanel>
                         </UniformGrid>
-                        <DockPanel>
-                            <Button x:Name="BtnForget" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11" Click="OnForgetRemembered"/>
-                            <TextBlock x:Name="TxtRememberNote" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        </DockPanel>
                     </StackPanel>
                 </Border>
 
-                <!-- Equipment -->
+                <!-- 3: Equipment -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock x:Name="TxtSectionItems" Style="{StaticResource SectionTitle}"/>
-
-                        <TextBlock x:Name="TxtDetectedLabel" Style="{StaticResource FieldLabel}" Margin="0,0,0,6"/>
+                        <DockPanel Margin="0,0,0,10">
+                            <Border Style="{StaticResource StepBadge}"><TextBlock Text="3" Style="{StaticResource StepNumber}"/></Border>
+                            <TextBlock x:Name="TxtSectionItems" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button x:Name="BtnRescan" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="10,0,0,0"
+                                    VerticalAlignment="Center" Click="OnRescan"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtDetectedLabel" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock x:Name="TxtScanStatus" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                        </DockPanel>
                         <ItemsControl x:Name="ListDetected">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -165,10 +254,18 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <DockPanel Margin="0,10,0,6">
-                            <Button x:Name="BtnAddItem" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="11.5" Click="OnAddItem"/>
-                            <TextBlock x:Name="TxtManualLabel" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-                        </DockPanel>
+                        <StackPanel Margin="0,4,0,4">
+                            <TextBlock x:Name="TxtAssetTagLabel" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtAssetTag" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="60"
+                                     MaxWidth="260" MinWidth="200" HorizontalAlignment="Left"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=TxtAssetTagLabel}" AutomationProperties.HelpText="{Binding Text, ElementName=TxtAssetTagHint}"/>
+                            <TextBlock x:Name="TxtAssetTagHint" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <WrapPanel x:Name="PanelQuickAdd" Margin="0,8,0,4">
+                            <TextBlock x:Name="TxtQuickAdd" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="TxtManualLabel" Style="{StaticResource FieldLabel}" Margin="0,4,0,6"/>
                         <Grid x:Name="ManualHeader" Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="130"/>
@@ -218,19 +315,129 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+
+                <!-- 4: Organization -->
+                <Border Style="{StaticResource Card}">
+                    <Expander x:Name="ExpIdentity" Style="{StaticResource SectionExpander}">
+                        <Expander.Header>
+                            <DockPanel>
+                                <Border Style="{StaticResource StepBadge}"><TextBlock Text="4" Style="{StaticResource StepNumber}"/></Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtSectionIdentity" Style="{StaticResource SectionTitle}" Margin="0"/>
+                                    <TextBlock x:Name="TxtIdentityHint" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                        <UniformGrid x:Name="GridIdentity" Columns="3" Margin="0,0,-10,0">
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock x:Name="TxtOrganizationLabel" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="TxtOrganization" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="160"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtOrganizationLabel}"/>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock x:Name="TxtTechnicianNameLabel" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="TxtTechnicianName" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtTechnicianNameLabel}"/>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock x:Name="TxtTechnicianTitleLabel" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="TxtTechnicianTitle" Style="{StaticResource ThemedTextBox}" Height="34" Padding="8,5" FontSize="12" MaxLength="120"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=TxtTechnicianTitleLabel}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <DockPanel Margin="0,2,0,10">
+                            <Border DockPanel.Dock="Left" Width="150" Height="64" CornerRadius="8" Background="White" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1" Margin="0,0,12,0" Padding="6">
+                                <Grid>
+                                    <Image x:Name="ImgLogo" Stretch="Uniform"/>
+                                    <TextBlock x:Name="TxtLogoNone" FontSize="11.5" Foreground="#52647A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <WrapPanel>
+                                    <Button x:Name="BtnLogoChoose" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnChooseLogo"/>
+                                    <Button x:Name="BtnLogoRemove" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnRemoveLogo"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="TxtLogoHint" Style="{StaticResource Hint}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock x:Name="TxtTermsLabel" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TxtTerms" Style="{StaticResource ThemedTextBox}" AcceptsReturn="True" TextWrapping="Wrap" IsReadOnly="True" VerticalContentAlignment="Top"
+                                 Padding="8,7" FontSize="11.5" MinHeight="70" MaxLength="4000" SpellCheck.IsEnabled="False"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=TxtTermsLabel}"/>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button x:Name="BtnTermsEdit" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnEditTerms"/>
+                            <Button x:Name="BtnTermsReset" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnResetTerms"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="TxtTermsHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                        <DockPanel>
+                            <Button x:Name="BtnForget" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11" Click="OnForgetRemembered"/>
+                            <TextBlock x:Name="TxtRememberNote" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        </DockPanel>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+
+                <!-- 5: Layout -->
+                <Border Style="{StaticResource Card}">
+                    <Expander x:Name="ExpTemplate" Style="{StaticResource SectionExpander}">
+                        <Expander.Header>
+                            <DockPanel>
+                                <Border Style="{StaticResource StepBadge}"><TextBlock Text="5" Style="{StaticResource StepNumber}"/></Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtSectionTemplate" Style="{StaticResource SectionTitle}" Margin="0"/>
+                                    <TextBlock x:Name="TxtTemplateSummary" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                        <TextBlock x:Name="TxtTemplateLabel" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="CmbTemplate" MinHeight="34" FontSize="12" DisplayMemberPath="Label" SelectedValuePath="Value" SelectionChanged="OnTemplateChanged"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=TxtTemplateLabel}"/>
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button x:Name="BtnImportTemplate" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnImportTemplate"/>
+                            <Button x:Name="BtnEditStandard" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnSaveStandardCopy"/>
+                            <Button x:Name="BtnTemplatesFolder" Style="{StaticResource SecondaryButton}" Padding="10,5" Margin="0,0,6,6" Click="OnOpenTemplatesFolder"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="TxtTemplateStatus" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                        <TextBlock x:Name="TxtTemplateCheck" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+
             </StackPanel>
         </ScrollViewer>
 
+        <!-- Preview -->
+        <DockPanel x:Name="PanelPreview" Grid.Row="1" Grid.Column="1" Margin="0,12,18,12">
+            <TextBlock x:Name="TxtPreviewTitle" DockPanel.Dock="Top" Style="{StaticResource SectionTitle}"/>
+            <Grid>
+                <Viewbox x:Name="PreviewHost" Stretch="Uniform" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+                <Border x:Name="PanelOwnForm" Style="{StaticResource Card}" VerticalAlignment="Top" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtPreviewOwn" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                        <ItemsControl x:Name="ListCheck">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DockPanel>
+
         <!-- Footer -->
-        <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Padding="18,10">
+        <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Padding="18,10">
             <StackPanel>
-                <TextBlock x:Name="TxtErrors" FontSize="11.5" Foreground="{DynamicResource DangerTextBrush}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
-                <TextBlock x:Name="TxtResult" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <TextBlock x:Name="TxtErrors" FontSize="12.5" Foreground="{DynamicResource DangerTextBrush}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive"/>
+                <TextBlock x:Name="TxtResult" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
                 <WrapPanel HorizontalAlignment="Right">
-                    <Button x:Name="BtnOpenForm" Style="{StaticResource SecondaryButton}" Padding="11,6" Margin="0,0,8,0" Visibility="Collapsed" Click="OnOpenForm"/>
-                    <Button x:Name="BtnOpenFolder" Style="{StaticResource SecondaryButton}" Padding="11,6" Margin="0,0,8,0" Visibility="Collapsed" Click="OnOpenFolder"/>
-                    <Button x:Name="BtnClose" Style="{StaticResource SecondaryButton}" Padding="11,6" Margin="0,0,8,0" IsCancel="True" Click="OnClose"/>
-                    <Button x:Name="BtnCreate" Style="{StaticResource PrimaryButton}" Padding="13,6" Click="OnCreate"/>
+                    <Button x:Name="BtnClose" Style="{StaticResource SecondaryButton}" Padding="13,8" Margin="0,0,8,0" IsCancel="True" Click="OnClose"/>
+                    <Button x:Name="BtnOpenFolder" Style="{StaticResource SecondaryButton}" Padding="13,8" Margin="0,0,8,0" Visibility="Collapsed" Click="OnOpenFolder"/>
+                    <Button x:Name="BtnOpenForm" Style="{StaticResource PrimaryButton}" Padding="18,8" Visibility="Collapsed" Click="OnOpenForm"/>
+                    <Button x:Name="BtnCreate" Style="{StaticResource PrimaryButton}" Padding="18,8" Click="OnCreate"/>
                 </WrapPanel>
             </StackPanel>
         </Border>

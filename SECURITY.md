@@ -28,7 +28,7 @@
 6. **Output Encoding, Strict SHA-256 CSP & Hardened WebView2 Preview Isolation**
    - `SafeTextEncoder` provides context-appropriate escaping: `HtmlEncode`, XML 1.0 `XmlEscape` (stripping control chars and `U+FFFE`/`U+FFFF`), `CssStringEscape` for `@page` print rules, and OWASP `CsvEscape` (`=`, `+`, `-`, `@`, `\t`, `\r` including after leading whitespace, while preserving pure negative numeric literals).
    - Generated multi-page HTML uses a deterministic **`script-src 'sha256-...'`** Content-Security-Policy (no `script-src 'unsafe-inline'` and zero inline `onclick` handlers); One-Page Summary HTML contains zero scripts.
-   - Optional `--mask` mode (`SensitiveDataMasker`) runs prior to health evaluation (and defense-in-depth post-evaluation), redacting serial numbers (system, disks, RAM, peripherals, monitors), UUIDs, MACs, IPv4 & IPv6 addresses, PnP/USB instance IDs, usernames and account prefixes, domain / workgroup and Microsoft Entra tenant names, free-text warnings/findings, and local user-profile paths in exported JSON.
+   - Optional `--mask` mode (`SensitiveDataMasker`) runs prior to health evaluation (and defense-in-depth post-evaluation), redacting serial numbers (system, disks, RAM, peripherals, monitors), UUIDs, MACs, IPv4 & IPv6 addresses, PnP/USB instance IDs, usernames (with and without the domain) and account prefixes, e-mail addresses, network share paths, domain / workgroup and Microsoft Entra tenant names, free-text warnings/findings, and local user-profile paths in exported JSON.
    - The computer name is replaced in report content, output file names, the HTML `<title>` and `Reports_Index.json` by a keyed alias `HOST-xxxxxx` (HMAC-SHA256 over the name with a random 32-byte per-installation key stored at `%LocalAppData%\ITDeviceReporting\mask-alias.key`; `MaskAliasKeyStore`). The key is never written into a report, so the alias cannot be reversed by guessing likely host names. The Windows default workgroup name `WORKGROUP` is kept because it identifies nobody.
    - Embedded WebView2 preview restricts `NavigationStarting` strictly to `about:blank` or the exact validated local report `file:///` URI (and `#fragment` anchors), cancels `FrameNavigationStarting`, `NewWindowRequested`, and `DownloadStarting`, denies `PermissionRequested`, blocks external/outbound subresources via `WebResourceRequested`, disables DevTools/host objects/web messaging/autofill, isolates elevation profiles (`WebView2-User` vs `WebView2-Admin`), and cleans stale fallback session folders on startup.
 7. **External Link Allowlist & Privacy-Safe Logging**
@@ -44,8 +44,15 @@
    - GitHub CodeQL code scanning (default setup, C# and GitHub Actions) analyses pull requests and `main`.
    - Dependabot proposes NuGet and GitHub Actions updates weekly. PDFsharp `>= 6.5.0` is ignored because those versions are AGPL / commercial with a runtime license check; `DependencyLicenseTests` fails the build if PDFsharp is raised to 6.5.0 or later.
 
+11. **Handover Templates and Local Files as Untrusted Input** *(unreleased)*
+   - `DocxTemplateEngine` refuses macro files, DTDs, oversized or extremely nested XML, linked outside content, ActiveX controls, embedded binary objects and DDE fields, and removes the link to an attached `.dotx`. A logo is redrawn, so nothing but its pixels reaches the form.
+   - A damaged `Reports_Index.json` or `preferences.json` is kept as a copy and replaced by a rebuilt list or the defaults; a locked index is never overwritten.
+   - Native Windows libraries are resolved only from `System32` (`DefaultDllImportSearchPaths`), and Windows Explorer is started by its full path.
+
 ### Known Remaining Risks
 
+- An elevated run uses the same `%LocalAppData%` profile folder as a normal run of the same user. A program that already runs under that account can change the settings or the report list there. File paths from both are validated, but the folder itself is not a security boundary.
+- The archive lock covers one Windows session. Two people signed in at the same time who write to the same report folder are not synchronized with each other.
 - Distributed binaries (`SysLedger-v0.9.5-Setup-win-x64.exe`, `SysLedger-v0.9.5-Portable-win-x64.exe` and the Slim ZIP) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
 - Crash dump files are inspected for metadata only; deep faulting-driver symbol analysis requires local WinDbg.
 

@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ITDeviceReporting.Core.Handover;
 using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.DataCollection;
@@ -22,6 +24,8 @@ public partial class GenerateReportView : UserControl, IDisposable
     private FullDeviceReport? _lastReport;
     private bool _isRunning;
     private bool _syncingOptionToggles;
+    private bool _skipElevationPrompt;
+    private ReportArchiveEntry? _latestEntry;
 
     public bool IsRunning => _isRunning;
     public FullDeviceReport? LastGeneratedReport => _lastReport;
@@ -92,13 +96,29 @@ public partial class GenerateReportView : UserControl, IDisposable
         }
     }
 
+    /// <summary>The three-step guide helps before the first report. Later it only takes the room of the report cards.</summary>
+    public void ShowGuide(bool show) => PanelHowItWorks.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Most people come back for the report they just made, so the home screen leads straight to it.</summary>
+    public void ShowLatest(ReportArchiveEntry? entry)
+    {
+        _latestEntry = entry;
+        PanelLatest.Visibility = entry is null ? Visibility.Collapsed : Visibility.Visible;
+        if (entry is null || _loc is null) return;
+        TxtLatestLabel.Text = $"{_loc.Get("home.latest")} · {entry.CreatedAt.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo(_loc.LanguageCode))}";
+        TxtLatestName.Text = entry.DisplayName;
+        BtnShowLatest.Content = _loc.Get("home.latestShow");
+    }
+
+    private void OnShowLatest(object sender, RoutedEventArgs e) => OpenReportInCenterRequested?.Invoke(_latestEntry?.Id);
+
     private void OnQuickOpenFolder(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_outputDirectory)) return;
         try
         {
             if (!Directory.Exists(_outputDirectory)) Directory.CreateDirectory(_outputDirectory);
-            Process.Start(new ProcessStartInfo { FileName = _outputDirectory, UseShellExecute = true });
+            ShellLauncher.Open(_outputDirectory);
         }
         catch (Exception ex)
         {
@@ -112,7 +132,12 @@ public partial class GenerateReportView : UserControl, IDisposable
 
         TxtHomeTitle.Text = _loc.Get("home.title");
         TxtHomeSubtitle.Text = _loc.Get("home.subtitle");
-        TxtPrivilegeBadge.Text = _isAdmin ? _loc.Get("home.privilegeAdmin") : _loc.Get("home.privilegeStandard");
+        TxtHowTitle.Text = _loc.Get("home.how.title");
+        TxtHowStep1.Text = _loc.Get("home.how.step1");
+        TxtHowStep2.Text = _loc.Get("home.how.step2");
+        TxtHowStep3.Text = _loc.Get("home.how.step3");
+        TxtPrivilegeBadge.Text = _loc.Get(_isAdmin ? "home.privilege.adminShort" : "home.privilege.standardShort");
+        PanelPrivilege.ToolTip = _loc.Get(_isAdmin ? "home.privilege.adminTip" : "home.privilege.standardTip");
         UpdatePrivilegeBrush();
         TxtOutputLabel.Text = _loc.Get("home.outputPathLabel");
         TxtOutputPath.Text = _outputDirectory;
@@ -144,17 +169,15 @@ public partial class GenerateReportView : UserControl, IDisposable
         BtnCancelRun.Content = _loc.Get("progress.cancel");
 
         TxtResultTitle.Text = _loc.Get("result.title");
-        TxtResultSubtitle.Text = _loc.Get("result.subtitle");
-        TxtResultFolderLabel.Text = _loc.Get("result.folderLabel");
         TxtResultFilesLabel.Text = _loc.Get("result.filesLabel");
-        TxtResultScoreLabel.Text = _loc.Get("result.scoreLabel") + ":";
-        TxtResultCoverageLabel.Text = _loc.Get("health.dataCoverage") + ":";
-        BtnOpenPdf.Content = _loc.Get("result.openPdf");
-        BtnOpenHtml.Content = _loc.Get("result.openHtml");
+        TxtResultScoreLabel.Text = _loc.Get("result.scoreLabel");
+        TxtResultCoverageLabel.Text = _loc.Get("health.dataCoverage");
+        TxtResultWarningsLabel.Text = _loc.Get("result.warningsLabel");
+        TxtResultWarningsHint.Text = _loc.Get("result.warningsHint");
+        TglResultWarnings.Content = _loc.Get("result.warningsShow");
+        BtnOpenReport.Content = _loc.Get("result.openReport");
         BtnViewInCenter.Content = _loc.Get("result.viewInCenter");
-        BtnOpenJson.Content = _loc.Get("result.openJson");
-        BtnOpenDocx.Content = _loc.Get("result.openDocx");
-        BtnOpenCsv.Content = _loc.Get("result.openCsv");
+        BtnCreateHandover.Content = _loc.Get("result.createHandover");
         BtnOpenFolder.Content = _loc.Get("result.openFolder");
         BtnCopyFolderPath.Content = _loc.Get("result.copyPath");
         BtnNewReport.Content = _loc.Get("result.newReport");
@@ -194,6 +217,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         CmbPhysicalCondition.SelectedIndex = prevCondIdx >= 0 ? prevCondIdx : 0;
 
         RefreshActiveOptionBadges();
+        if (_lastReport is not null) FillResult(_lastReport);
     }
 
     public void RefreshActiveOptionBadges()
@@ -262,7 +286,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         string key = _isAdmin ? "SuccessBrush" : "WarningBrush";
         if (TryFindResource(key) is Brush b)
         {
-            TxtPrivilegeBadge.Foreground = b;
+            IconPrivilege.Fill = b;
         }
     }
 
@@ -300,7 +324,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         catch (Exception ex)
         {
             App.Logger.Warning("ReportGeneration", $"Output directory validation failed: {ex.GetType().Name}");
-            MessageBox.Show(_loc.Get("error.outputNotWritable"), _loc.Get("result.errorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppDialog.Inform(this, _loc, _loc.Get("result.errorTitle"), _loc.Get("error.outputNotWritable"), DialogKind.Warning);
             return;
         }
 
@@ -309,16 +333,25 @@ public partial class GenerateReportView : UserControl, IDisposable
         bool maskSensitive = overrideMaskSensitive ?? _prefs.MaskSensitiveData;
         bool enableNetProbe = overrideEnableNetworkProbe ?? _prefs.EnableNetworkProbe;
 
-        if (!_isAdmin && !skipUacPrompt)
+        if (!_isAdmin && !skipUacPrompt && !_skipElevationPrompt)
         {
-            Window? owner = Window.GetWindow(this);
-            MessageBoxResult choice = owner is not null
-                ? MessageBox.Show(owner, _loc.Get("uac.message"), _loc.Get("uac.title"), MessageBoxButton.YesNoCancel, MessageBoxImage.Information)
-                : MessageBox.Show(_loc.Get("uac.message"), _loc.Get("uac.title"), MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
+            // Names never go on a command line (other users could see them), so the elevated window starts without them.
+            string message = _loc.Get("uac.message");
+            if (BuildHandoverMetadata() is not null) message += "\n\n" + _loc.Get("uac.handoverNote");
+            DialogAnswer choice = AppDialog.Choose(
+                this,
+                _loc,
+                _loc.Get("uac.title"),
+                message,
+                _loc.Get("uac.elevate"),
+                _loc.Get("uac.continueStandard"),
+                _loc.Get("uac.dontAsk"),
+                out bool dontAskAgain);
 
-            if (choice == MessageBoxResult.Cancel) return;
+            if (choice == DialogAnswer.Cancel) return;
+            _skipElevationPrompt = dontAskAgain && choice == DialogAnswer.Secondary;
 
-            if (choice == MessageBoxResult.Yes)
+            if (choice == DialogAnswer.Primary)
             {
                 if (ElevationHelper.TryRestartElevated(_loc.LanguageCode, mode, _outputDirectory, autoRun: true, includeSoftware, includeDocx, maskSensitive, enableNetProbe))
                 {
@@ -326,7 +359,7 @@ public partial class GenerateReportView : UserControl, IDisposable
                     return;
                 }
 
-                MessageBox.Show(_loc.Get("uac.deniedInfo"), _loc.Get("app.name"), MessageBoxButton.OK, MessageBoxImage.Information);
+                AppDialog.Inform(this, _loc, _loc.Get("uac.title"), _loc.Get("uac.deniedInfo"));
             }
         }
 
@@ -335,6 +368,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         RunningStateChanged?.Invoke(true);
         ShowPanel(PanelProgress);
         ListWarnings.Items.Clear();
+        PanelWarnings.Visibility = Visibility.Collapsed;
         ProgressBarMain.Value = 0;
         TxtCurrentStep.Text = _loc.Get("progress.step.init");
         TxtStepCounter.Text = string.Empty;
@@ -382,7 +416,8 @@ public partial class GenerateReportView : UserControl, IDisposable
             TxtStepCounter.Text = _loc.Format("progress.stepCounter", p.CurrentStep, p.TotalSteps);
             if (p.LatestWarning is not null)
             {
-                ListWarnings.Items.Add($"[{p.LatestWarning.Category}] {p.LatestWarning.FieldName}: {p.LatestWarning.Reason}");
+                ListWarnings.Items.Add(DescribeWarning(p.LatestWarning));
+                PanelWarnings.Visibility = Visibility.Visible;
             }
         });
 
@@ -394,7 +429,6 @@ public partial class GenerateReportView : UserControl, IDisposable
 
             foreach (CollectionWarning w in report.Warnings)
             {
-                ListWarnings.Items.Add($"[{w.Category}] {w.FieldName}: {w.Reason}");
                 if (w.Category.Equals("PDF", StringComparison.OrdinalIgnoreCase))
                 {
                     App.Logger.Warning("PdfExport", $"{w.FieldName}: {w.Reason}");
@@ -412,20 +446,20 @@ public partial class GenerateReportView : UserControl, IDisposable
             App.Logger.Info("ReportGeneration", "Report generation canceled.");
             if (!_isHostClosing)
             {
-                MessageBox.Show(_loc.Get("result.canceledMessage"), _loc.Get("result.canceledTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+                // The user pressed Cancel; the home screen is answer enough.
                 ShowPanel(PanelHome);
             }
         }
         catch (UnauthorizedAccessException ex)
         {
             App.Logger.Error("ReportGeneration", "Output directory access denied.", ex);
-            MessageBox.Show(_loc.Get("error.outputNotWritable"), _loc.Get("result.errorTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.Inform(this, _loc, _loc.Get("result.errorTitle"), _loc.Get("error.outputNotWritable"), DialogKind.Warning);
             ShowPanel(PanelHome);
         }
         catch (Exception ex)
         {
             App.Logger.Error("ReportGeneration", "Unexpected error during report generation.", ex);
-            MessageBox.Show(_loc.Get("error.unexpectedMessage"), _loc.Get("result.errorTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
+            AppDialog.Inform(this, _loc, _loc.Get("result.errorTitle"), _loc.Get("error.unexpectedMessage"), DialogKind.Warning);
             ShowPanel(PanelHome);
         }
         finally
@@ -438,58 +472,60 @@ public partial class GenerateReportView : UserControl, IDisposable
 
     private void DisplayResult(FullDeviceReport report)
     {
-        if (_loc is null) return;
-
-        TxtResultFolderValue.Text = report.Files.OutputDirectory;
-
-        bool hasPdf = !string.IsNullOrWhiteSpace(report.Files.PdfPath) && File.Exists(report.Files.PdfPath);
-        bool hasJson = !string.IsNullOrWhiteSpace(report.Files.JsonPath) && File.Exists(report.Files.JsonPath);
-        bool hasDocx = !string.IsNullOrWhiteSpace(report.Files.DocxPath) && File.Exists(report.Files.DocxPath);
-        bool hasCsv = !string.IsNullOrWhiteSpace(report.Files.CsvPath) && File.Exists(report.Files.CsvPath);
-
-        if (!hasPdf && !string.IsNullOrWhiteSpace(report.Files.PdfSkippedReason))
-        {
-            PdfSkippedBanner.Visibility = Visibility.Visible;
-            TxtPdfSkippedNotice.Text = report.Files.PdfSkippedReason;
-        }
-        else
-        {
-            PdfSkippedBanner.Visibility = Visibility.Collapsed;
-        }
-
-        TxtPdfFile.Visibility = hasPdf ? Visibility.Visible : Visibility.Collapsed;
-        TxtPdfFile.Text = hasPdf ? $"PDF:  {report.Files.PdfPath}" : string.Empty;
-        BtnOpenPdf.Visibility = hasPdf ? Visibility.Visible : Visibility.Collapsed;
-
-        TxtHtmlFile.Text = $"HTML: {report.Files.HtmlPath}";
-
-        TxtJsonFile.Visibility = hasJson ? Visibility.Visible : Visibility.Collapsed;
-        TxtJsonFile.Text = hasJson ? $"JSON: {report.Files.JsonPath}" : string.Empty;
-        BtnOpenJson.Visibility = hasJson ? Visibility.Visible : Visibility.Collapsed;
-
-        TxtDocxFile.Visibility = hasDocx ? Visibility.Visible : Visibility.Collapsed;
-        TxtDocxFile.Text = hasDocx ? $"DOCX: {report.Files.DocxPath}" : string.Empty;
-        BtnOpenDocx.Visibility = hasDocx ? Visibility.Visible : Visibility.Collapsed;
-
-        TxtCsvFile.Visibility = hasCsv ? Visibility.Visible : Visibility.Collapsed;
-        TxtCsvFile.Text = hasCsv ? $"CSV:  {report.Files.CsvPath}" : string.Empty;
-        BtnOpenCsv.Visibility = hasCsv ? Visibility.Visible : Visibility.Collapsed;
-
-        TxtResultWarningsCount.Text = _loc.Format("result.warningsCount", report.Warnings.Count);
-
-        if (report.Health is not null)
-        {
-            ScoreSummaryBox.Visibility = Visibility.Visible;
-            TxtResultScoreValue.Text = $"{report.Health.OverallScore} / 100 ({report.Health.ScoreBandLabel})";
-            TxtResultCoverageValue.Text = report.Health.DataCoverageSummary;
-        }
-        else
-        {
-            ScoreSummaryBox.Visibility = Visibility.Collapsed;
-        }
-
+        TglResultWarnings.IsChecked = false;
+        FillResult(report);
         ShowPanel(PanelResult);
     }
+
+    private void FillResult(FullDeviceReport report)
+    {
+        if (_loc is null) return;
+
+        string mode = _loc.Get(report.Mode switch
+        {
+            ReportMode.OnePageSummary => "center.mode.onePage",
+            ReportMode.Advanced => "center.mode.advanced",
+            _ => "center.mode.standard",
+        });
+        TxtResultSubtitle.Text = $"{report.ComputerName} · {mode} · {report.GeneratedAt.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo(_loc.LanguageCode))}";
+        TxtResultFolderValue.Text = report.Files.OutputDirectory;
+        TxtResultFolderValue.ToolTip = report.Files.OutputDirectory;
+
+        List<ResultFile> files = new (string Format, string? Path)[]
+        {
+            ("PDF", report.Files.PdfPath),
+            ("HTML", report.Files.HtmlPath),
+            ("DOCX", report.Files.DocxPath),
+            ("JSON", report.Files.JsonPath),
+            ("CSV", report.Files.CsvPath),
+        }
+            .Where(f => !string.IsNullOrWhiteSpace(f.Path) && File.Exists(f.Path))
+            .Select(f => new ResultFile(f.Format, Path.GetFileName(f.Path!), f.Path!, _loc.Get("result.openFile"), _loc.Format("result.openFileNamed", f.Format)))
+            .ToList();
+        ListResultFiles.ItemsSource = files;
+
+        bool pdfMissing = files.All(f => f.Format != "PDF") && !string.IsNullOrWhiteSpace(report.Files.PdfSkippedReason);
+        PdfSkippedBanner.Visibility = pdfMissing ? Visibility.Visible : Visibility.Collapsed;
+        TxtPdfSkippedNotice.Text = pdfMissing ? report.Files.PdfSkippedReason : string.Empty;
+
+        TxtResultWarningsCount.Text = report.Warnings.Count.ToString(CultureInfo.InvariantCulture);
+        ListResultWarnings.ItemsSource = report.Warnings.Select(DescribeWarning).ToList();
+        TglResultWarnings.Visibility = report.Warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        Visibility health = report.Health is null ? Visibility.Collapsed : Visibility.Visible;
+        TileScore.Visibility = health;
+        TileCoverage.Visibility = health;
+        if (report.Health is not null)
+        {
+            TxtResultScoreValue.Text = $"{report.Health.OverallScore} / 100 · {report.Health.ScoreBandLabel}";
+            TxtResultCoverageValue.Text = report.Health.DataCoverageSummary;
+        }
+    }
+
+    private static string DescribeWarning(CollectionWarning warning) => $"{warning.FieldName}: {warning.Reason}";
+
+    /// <summary>One line of the file list on the result screen.</summary>
+    private sealed record ResultFile(string Format, string FileName, string Path, string OpenLabel, string AccessibleName);
 
     private void OnChangeFolderClicked(object sender, RoutedEventArgs e) => OpenSettingsRequested?.Invoke();
     private async void OnStartOnePage(object sender, RoutedEventArgs e) => await ExecuteReportAsync(ReportMode.OnePageSummary, skipUacPrompt: false);
@@ -504,11 +540,30 @@ public partial class GenerateReportView : UserControl, IDisposable
         _cts?.Cancel();
     }
 
-    private void OnOpenPdf(object sender, RoutedEventArgs e) => TryOpenFile(_lastReport?.Files.PdfPath);
-    private void OnOpenHtml(object sender, RoutedEventArgs e) => TryOpenFile(_lastReport?.Files.HtmlPath);
-    private void OnOpenJson(object sender, RoutedEventArgs e) => TryOpenFile(_lastReport?.Files.JsonPath);
-    private void OnOpenDocx(object sender, RoutedEventArgs e) => TryOpenFile(_lastReport?.Files.DocxPath);
-    private void OnOpenCsv(object sender, RoutedEventArgs e) => TryOpenFile(_lastReport?.Files.CsvPath);
+    private void OnOpenReport(object sender, RoutedEventArgs e) =>
+        TryOpenFile(File.Exists(_lastReport?.Files.PdfPath) ? _lastReport?.Files.PdfPath : _lastReport?.Files.HtmlPath);
+
+    private void OnOpenResultFile(object sender, RoutedEventArgs e) => TryOpenFile((sender as Button)?.Tag as string);
+
+    private void OnResultWarningsToggled(object sender, RoutedEventArgs e) =>
+        PanelResultWarnings.Visibility = TglResultWarnings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnCreateHandover(object sender, RoutedEventArgs e)
+    {
+        if (_loc is null || _lastReport is null) return;
+        string? reason = HandoverFormRules.BlockReason(_lastReport, File.Exists(_lastReport.Files.JsonPath));
+        if (reason is not null)
+        {
+            AppDialog.Inform(this, _loc, _loc.Get("result.createHandover"), _loc.Get(reason));
+            return;
+        }
+
+        new HandoverFormWindow(_loc, _prefs ?? UserPreferences.Load(), _lastReport, _outputDirectory)
+        {
+            Owner = Window.GetWindow(this),
+        }.ShowDialog();
+    }
+
     private void OnViewLastInCenter(object sender, RoutedEventArgs e) => OpenReportInCenterRequested?.Invoke(_lastReport?.Files.ReportId);
     private void OnBackHome(object sender, RoutedEventArgs e) => ShowHome();
 
@@ -554,28 +609,13 @@ public partial class GenerateReportView : UserControl, IDisposable
         string? dir = _lastReport?.Files.OutputDirectory;
         if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
         {
-            try
-            {
-                Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Error("AppLifecycle", "Failed to open output folder.", ex);
-            }
+            ShellLauncher.Open(dir);
         }
     }
 
     private static void TryOpenFile(string? path)
     {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
-        try
-        {
-            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            App.Logger.Error("AppLifecycle", "Failed to open report file.", ex);
-        }
+        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) ShellLauncher.Open(path);
     }
 
     private void ShowPanel(UIElement panel)

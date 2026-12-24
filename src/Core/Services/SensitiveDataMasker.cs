@@ -22,6 +22,17 @@ public static partial class SensitiveDataMasker
     /// <summary>Minimum length for an identifier to be replaced inside free text (avoids over-masking short tokens).</summary>
     private const int MinFreeTextIdentifierLength = 3;
 
+    /// <summary>Identifiers shorter than this would be easy to guess from their first and last characters.</summary>
+    private const int MinPartlyShownLength = 8;
+
+    /// <summary>Account names and prefixes that exist on every computer and identify nobody.</summary>
+    private static readonly HashSet<string> BuiltInAccountNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "AzureAD", "MicrosoftAccount", "NT AUTHORITY", "NT SERVICE", "BUILTIN", DefaultWorkgroupName,
+        "SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE", "Administrator", "Admin", "Guest", "User", "Owner", "Default", "Public", "Host",
+        "Yönetici", "Yonetici", "Kullanıcı", "Kullanici", "Misafir",
+    };
+
     public static void Apply(FullDeviceReport report) => Apply(report, aliasKey: null);
 
     /// <param name="report">Report to redact in place.</param>
@@ -48,6 +59,10 @@ public static partial class SensitiveDataMasker
 
         // Organization identifiers: computer name(s), domain / workgroup, Entra tenant, account prefixes.
         IReadOnlyList<KeyValuePair<string, string>> identityTokens = BuildIdentityTokens(report, key);
+        // Text that comes from Windows or a driver: an everyday word such as the department "Network" stays there.
+        IReadOnlyList<KeyValuePair<string, string>> deviceTokens = WithoutEverydayWords(identityTokens, report.Handover);
+        IReadOnlySet<string> versions = KnownVersions(report);
+        string rawAssetTag = report.Handover?.AssetTag ?? string.Empty;
 
         report.TargetUser = maskedTargetUser;
         c.ActiveUser = maskedActiveUser;
@@ -61,10 +76,13 @@ public static partial class SensitiveDataMasker
             c.Security.WorkplaceTenantName = MaskedToken;
         }
 
-        c.Security.JoinStatusText = ReplaceIdentityTokens(c.Security.JoinStatusText, identityTokens);
+        c.Security.JoinStatusText = ReplaceIdentityTokens(c.Security.JoinStatusText, deviceTokens);
 
-        string Free(string? value) =>
-            ReplaceIdentityTokens(MaskFreeText(value, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial), identityTokens);
+        string Free(string? value) => ReplaceIdentityTokens(
+            MaskFreeText(value, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial, versions), identityTokens);
+
+        string DeviceText(string? value) => ReplaceIdentityTokens(
+            MaskFreeText(value, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial, versions), deviceTokens);
 
         if (c.SerialVerification is not null)
         {
@@ -97,6 +115,8 @@ public static partial class SensitiveDataMasker
 
         foreach (NetworkAdapterInfo net in c.NetworkAdapters)
         {
+            net.Name = Free(net.Name);
+            net.Description = DeviceText(net.Description);
             net.MacAddress = MaskMac(net.MacAddress);
             net.IpAddresses = MaskIpList(net.IpAddresses);
             net.Ipv4Addresses = MaskIpList(net.Ipv4Addresses);
@@ -105,12 +125,18 @@ public static partial class SensitiveDataMasker
             net.DnsServers = MaskIpList(net.DnsServers);
         }
 
-        foreach (InstalledSoftwareInfo sw in c.InstalledSoftware)
+        // A drive label is typed by the user and often holds a person's or company's name.
+        foreach (LogicalDiskInfo volume in c.LogicalDisks)
         {
-            sw.InstallLocation = MaskUserProfilePaths(sw.InstallLocation);
+            if (!string.IsNullOrWhiteSpace(volume.VolumeName)) volume.VolumeName = MaskedToken;
         }
 
-        c.NetworkSummary = Free(c.NetworkSummary);
+        foreach (InstalledSoftwareInfo sw in c.InstalledSoftware)
+        {
+            sw.InstallLocation = DeviceText(sw.InstallLocation);
+        }
+
+        c.NetworkSummary = DeviceText(c.NetworkSummary);
 
         for (int i = 0; i < c.StandardFields.Count; i++)
         {
@@ -140,7 +166,7 @@ public static partial class SensitiveDataMasker
                 }
                 else
                 {
-                    val = Free(val);
+                    val = DeviceText(val);
                 }
             }
 
@@ -155,6 +181,11 @@ public static partial class SensitiveDataMasker
                 .Concat(report.Peripherals.OtherPeripherals)
                 .Concat(report.Peripherals.DisconnectedRegistered))
             {
+                // Bluetooth names are chosen by people ("<name>'s phone"), so only the type of device is kept.
+                bool namedByUser = p.DeviceId?.StartsWith("BTH", StringComparison.OrdinalIgnoreCase) == true;
+                p.Model = namedByUser ? MaskedToken : DeviceText(p.Model);
+                p.Details = DeviceText(p.Details);
+                p.ConnectionType = DeviceText(p.ConnectionType);
                 p.SerialNumber = MaskIdentifierIfReal(p.SerialNumber);
                 p.DeviceId = MaskDeviceId(p.DeviceId);
                 p.ContainerId = MaskUuid(p.ContainerId);
@@ -163,6 +194,7 @@ public static partial class SensitiveDataMasker
             foreach (MonitorDetail m in report.Peripherals.Monitors)
             {
                 m.SerialNumber = MaskIdentifierIfReal(m.SerialNumber);
+                m.DeviceId = MaskDeviceId(m.DeviceId);
             }
         }
 
@@ -180,7 +212,7 @@ public static partial class SensitiveDataMasker
         {
             report.Handover.AssignedTo = MaskUser(report.Handover.AssignedTo);
             report.Handover.TechnicianName = MaskUser(report.Handover.TechnicianName);
-            report.Handover.AssetTag = MaskIdentifierIfReal(report.Handover.AssetTag);
+            report.Handover.AssetTag = MaskIdentifier(rawAssetTag);
             // Organization and department identify the company: masked like the domain and tenant (SL-040).
             report.Handover.OrganizationName = ReplaceIdentityTokens(report.Handover.OrganizationName, identityTokens);
             report.Handover.Department = ReplaceIdentityTokens(report.Handover.Department, identityTokens);
@@ -188,7 +220,7 @@ public static partial class SensitiveDataMasker
             report.Handover.Notes = Free(report.Handover.Notes);
         }
 
-        MaskPostEvaluation(report, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial, identityTokens);
+        MaskPostEvaluation(report, rawActiveUser, maskedActiveUser, rawSerial, maskedSerial, deviceTokens, versions);
     }
 
     /// <summary>
@@ -201,10 +233,12 @@ public static partial class SensitiveDataMasker
         string? maskedUser = null,
         string? rawSerial = null,
         string? maskedSerial = null,
-        IReadOnlyList<KeyValuePair<string, string>>? identityTokens = null)
+        IReadOnlyList<KeyValuePair<string, string>>? identityTokens = null,
+        IReadOnlySet<string>? knownVersions = null)
     {
+        IReadOnlySet<string> versions = knownVersions ?? KnownVersions(report);
         string Free(string? value) =>
-            ReplaceIdentityTokens(MaskFreeText(value, rawUser, maskedUser, rawSerial, maskedSerial), identityTokens);
+            ReplaceIdentityTokens(MaskFreeText(value, rawUser, maskedUser, rawSerial, maskedSerial, versions), identityTokens);
 
         if (report.Health is not null)
         {
@@ -316,18 +350,75 @@ public static partial class SensitiveDataMasker
         Add(report.Handover?.Department, MaskedToken);
         Add(report.Handover?.DeliveryLocation, MaskedToken);
 
+        // Notes such as "handed to <name>, tag <number>" repeat what the other handover fields hide.
+        Add(report.Handover?.AssignedTo, MaskedToken);
+        Add(report.Handover?.TechnicianName, MaskedToken);
+        Add(report.Handover?.AssetTag, MaskedToken);
+
         foreach (string? account in new[] { report.TargetUser, report.Core.ActiveUser })
         {
             if (string.IsNullOrWhiteSpace(account)) continue;
+            Add(account, MaskUser(account));
+
             int slash = account.IndexOf('\\');
-            if (slash <= 0) continue;
-            string prefix = account[..slash].Trim();
+            string prefix = slash > 0 ? account[..slash].Trim() : string.Empty;
             // A local account prefix is the computer name: keep the alias so the text stays consistent.
-            Add(prefix, tokens.TryGetValue(prefix, out string? existing) ? existing : MaskedToken);
+            if (!BuiltInAccountNames.Contains(prefix))
+            {
+                Add(prefix, tokens.TryGetValue(prefix, out string? existing) ? existing : MaskedToken);
+            }
+
+            // Event messages often name the account without its domain ("user <name> logged on").
+            string shortName = account[(slash + 1)..];
+            int at = shortName.IndexOf('@');
+            if (at > 0) shortName = shortName[..at];
+            if (!BuiltInAccountNames.Contains(shortName.Trim())) Add(shortName, MaskedToken);
         }
 
         // Longest first, so "corp.example.local" is replaced before a shorter "CORP" prefix.
         return tokens.OrderByDescending(t => t.Key.Length).ToList();
+    }
+
+    /// <summary>
+    /// Leaves out department, location and asset tag values that are one everyday word or a short number. In text
+    /// written by Windows or a driver they are far more likely part of a device name ("Intel Network Adapter").
+    /// </summary>
+    private static List<KeyValuePair<string, string>> WithoutEverydayWords(
+        IReadOnlyList<KeyValuePair<string, string>> tokens, CorporateHandoverMetadata? handover)
+    {
+        var everyday = new[] { handover?.Department, handover?.DeliveryLocation, handover?.AssetTag }
+            .Select(v => (v ?? string.Empty).Trim())
+            .Where(v => v.All(char.IsLetter) || (v.Length <= 4 && v.All(char.IsDigit)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // The same word as organization, person or domain name is still hidden.
+        everyday.ExceptWith(new[] { handover?.OrganizationName, handover?.AssignedTo, handover?.TechnicianName }
+            .Select(v => (v ?? string.Empty).Trim()));
+        return tokens.Where(t => !everyday.Contains(t.Key)).ToList();
+    }
+
+    /// <summary>
+    /// Four-part version numbers the report itself lists (BIOS, graphics driver). They look like IPv4 addresses, so
+    /// they are kept only when the same value is not also an address in the report.
+    /// </summary>
+    private static HashSet<string> KnownVersions(FullDeviceReport report)
+    {
+        CoreInventoryData c = report.Core;
+        var versions = c.Gpus.SelectMany(g => new[] { g.DriverVersion, g.WddmDriverVersion })
+            .Append(c.BiosVersion)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v.Trim())
+            .ToHashSet(StringComparer.Ordinal);
+
+        IEnumerable<string?> addresses = c.NetworkAdapters
+            .SelectMany(n => new[] { n.IpAddresses, n.Ipv4Addresses, n.DefaultGateway, n.DnsServers })
+            .Append(report.Telemetry?.TestedGateway)
+            .Append(report.Telemetry?.TestedDnsServer);
+        foreach (string list in addresses.OfType<string>())
+        {
+            foreach (Match m in Ipv4Regex().Matches(list)) versions.Remove(m.Value);
+        }
+
+        return versions;
     }
 
     /// <summary>
@@ -348,20 +439,23 @@ public static partial class SensitiveDataMasker
 
             if (token.Key.Length < MinFreeTextIdentifierLength) continue;
 
-            string pattern = $"(?<![A-Za-z0-9]){Regex.Escape(token.Key)}(?![A-Za-z0-9])";
-            result = Regex.Replace(result, pattern, token.Value.Replace("$", "$", StringComparison.Ordinal),
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
+            result = ReplaceWholeToken(result, token.Key, token.Value);
         }
 
         return result;
     }
+
+    private static string ReplaceWholeToken(string text, string token, string replacement) =>
+        Regex.Replace(text, $"(?<![A-Za-z0-9]){Regex.Escape(token)}(?![A-Za-z0-9])", _ => replacement,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
 
     public static string MaskIdentifierIfReal(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return value ?? string.Empty;
         string trimmed = value.Trim();
         // Preserve multi-word localized status strings like "Not provided by device" or "Cihaz tarafından sağlanmadı"
-        if (trimmed.Contains(' ')) return value;
+        // while a serial or asset number that happens to contain a space ("PF 4X90") is still masked.
+        if (trimmed.Contains(' ') && !trimmed.Any(char.IsDigit)) return value;
         return MaskIdentifier(trimmed);
     }
 
@@ -369,7 +463,7 @@ public static partial class SensitiveDataMasker
     {
         if (string.IsNullOrWhiteSpace(value)) return value ?? string.Empty;
         string trimmed = value.Trim();
-        if (trimmed.Length <= 4) return "****";
+        if (trimmed.Length < MinPartlyShownLength) return "****";
         return $"{trimmed[..2]}{new string('*', Math.Min(8, trimmed.Length - 4))}{trimmed[^2..]}";
     }
 
@@ -441,7 +535,9 @@ public static partial class SensitiveDataMasker
         string[] parts = deviceId.Split('\\');
         if (parts.Length >= 3)
         {
-            return $"{parts[0]}\\{parts[1]}\\****";
+            // "BTHENUM\DEV_001122334455\..." carries the Bluetooth address of the device.
+            string hardwareId = BluetoothAddressRegex().Replace(parts[1], "$1****");
+            return $"{parts[0]}\\{hardwareId}\\****";
         }
 
         return MaskIdentifier(deviceId);
@@ -450,7 +546,7 @@ public static partial class SensitiveDataMasker
     public static string MaskUserProfilePaths(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return value ?? string.Empty;
-        return UserProfilePathRegex().Replace(value, "$1\\***");
+        return UserProfilePathRegex().Replace(value, "$1***");
     }
 
     public static string MaskFreeText(
@@ -458,20 +554,23 @@ public static partial class SensitiveDataMasker
         string? rawUser = null,
         string? maskedUser = null,
         string? rawSerial = null,
-        string? maskedSerial = null)
+        string? maskedSerial = null,
+        IReadOnlySet<string>? knownVersions = null)
     {
         if (string.IsNullOrWhiteSpace(value)) return value ?? string.Empty;
 
-        string result = value;
+        // Paths first: a server given by its address must still look like a server when the share is replaced.
+        string result = MaskUserProfilePaths(value);
+        result = NetworkPathRegex().Replace(result, @"\\***\***");
+        result = EmailRegex().Replace(result, MaskedToken);
         result = MacRegex().Replace(result, m => MaskMac(m.Value));
-        result = Ipv4Regex().Replace(result, m => MaskIpv4(m.Value));
+        result = FreeTextIpv4Regex().Replace(result, m => knownVersions?.Contains(m.Value) == true ? m.Value : MaskIpv4(m.Value));
         result = Ipv6Regex().Replace(result, m => MaskIpv6(m.Value));
         result = UuidRegex().Replace(result, m => MaskUuid(m.Value));
-        result = MaskUserProfilePaths(result);
 
         if (!string.IsNullOrWhiteSpace(rawUser) && rawUser.Length >= 3 && !string.IsNullOrWhiteSpace(maskedUser))
         {
-            result = result.Replace(rawUser, maskedUser, StringComparison.OrdinalIgnoreCase);
+            result = ReplaceWholeToken(result, rawUser, maskedUser);
             int slash = rawUser.IndexOf('\\');
             if (slash >= 0 && slash + 1 < rawUser.Length)
             {
@@ -491,14 +590,29 @@ public static partial class SensitiveDataMasker
         return result;
     }
 
+    [GeneratedRegex(@"(DEV_)[0-9A-Fa-f]{12}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex BluetoothAddressRegex();
+
+    // Server and share (or printer queue) names, for example \\PRINTSRV\Finance; not \\?\ or \\.\ device paths.
+    [GeneratedRegex(@"(?<![\\\w])\\\\[A-Za-z0-9_][A-Za-z0-9_.-]*\\[^\\/:*?""<>|\r\n,;]+")]
+    private static partial Regex NetworkPathRegex();
+
     [GeneratedRegex(@"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")]
     private static partial Regex MacRegex();
 
     [GeneratedRegex(@"\b(?:\d{1,3}\.){3}\d{1,3}\b")]
     private static partial Regex Ipv4Regex();
 
-    // Matches standard compressed and full IPv6 literals (fe80::..., 2001:db8::1, etc.) while avoiding HH:MM:SS timestamps
-    [GeneratedRegex(@"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{1,4}:){2,7}[0-9A-Fa-f]{1,4}(?:%[0-9A-Za-z._-]+)?|(?:[0-9A-Fa-f]{1,4}:){1,6}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?(?:%[0-9A-Za-z._-]+)?|::(?:[0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4}(?:%[0-9A-Za-z._-]+)?")]
+    // In running text, four numbers can also be a version: not one after the word "version", with a part above 255,
+    // or inside a longer dotted number.
+    [GeneratedRegex(@"(?<!\d\.)(?<!\b(?:version|ver|sürüm|sürümü)[ .:=]{1,3})\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d?\d)\b(?!\.\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FreeTextIpv4Regex();
+
+    [GeneratedRegex(@"(?<![\p{L}\p{N}._%+-])(?>[\p{L}\p{N}._%+-]+)@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+")]
+    private static partial Regex EmailRegex();
+
+    // Full IPv6 literals have eight groups; shorter ones contain "::". A time such as 14:32:05 is neither.
+    [GeneratedRegex(@"(?<![0-9A-Za-z:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,6}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?|::(?:[0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})(?![0-9A-Za-z:])(?:%[0-9A-Za-z._-]+)?")]
     private static partial Regex Ipv6Regex();
 
     [GeneratedRegex(@"\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b")]
@@ -507,6 +621,7 @@ public static partial class SensitiveDataMasker
     [GeneratedRegex(@"\(([^()]+)\)")]
     private static partial Regex JoinDomainRegex();
 
-    [GeneratedRegex(@"([A-Za-z]:\\Users)\\[^\\/:*?""<>|\r\n]+", RegexOptions.IgnoreCase)]
+    // "C:\Users\<name>", "C:/Users/<name>", doubled backslashes and "\Device\HarddiskVolume3\Users\<name>".
+    [GeneratedRegex(@"((?:[A-Za-z]:[\\/]+|\\)Users[\\/]+)[^\\/:*?""<>|\r\n]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex UserProfilePathRegex();
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -60,7 +61,7 @@ public sealed class ReportCenterViewModel
     public bool Delete(string outputDirectory, string reportId) =>
         _archiveService.DeleteReport(outputDirectory, reportId);
 
-    public (int DeletedCount, int NotFoundCount) DeleteBatch(string outputDirectory, IEnumerable<string> reportIds) =>
+    public (int DeletedCount, int NotFoundCount, int InUseCount) DeleteBatch(string outputDirectory, IEnumerable<string> reportIds) =>
         _archiveService.DeleteReports(outputDirectory, reportIds);
 
     private static ArchiveListItemViewModel ProjectItem(
@@ -103,13 +104,8 @@ public sealed class ReportCenterViewModel
             _ => "BadgePurpleFgBrush"
         };
 
-        List<string> formats = entry.FormatSummary
-            .Split(['·', ',', '|'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(f => f.Trim())
-            .Where(f => !string.IsNullOrWhiteSpace(f))
-            .ToList();
-
         string modeDisplay = GetModeDisplay(entry.Mode, loc);
+        string date = entry.CreatedAt.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo(loc.LanguageCode));
 
         return new ArchiveListItemViewModel
         {
@@ -120,9 +116,10 @@ public sealed class ReportCenterViewModel
             ModeBg = (scope.TryFindResource(modeBgKey) as Brush) ?? Brushes.LightBlue,
             ModeFg = (scope.TryFindResource(modeFgKey) as Brush) ?? Brushes.DarkBlue,
             DeviceAndTypeText = $"{entry.ComputerName} · {modeDisplay}",
-            DateText = entry.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
+            DateText = date,
             FormatsText = entry.FormatSummary,
-            FormatBadges = formats,
+            AccessibleName = $"{entry.DisplayName}, {modeDisplay}, {date}, {statusLabel}",
+            StatusVisibility = status == ReportArchiveStatus.Available ? Visibility.Collapsed : Visibility.Visible,
             StatusLabel = statusLabel,
             StatusBg = (scope.TryFindResource(bgKey) as Brush) ?? Brushes.LightGreen,
             StatusFg = (scope.TryFindResource(fgKey) as Brush) ?? Brushes.DarkGreen,
@@ -153,7 +150,13 @@ public sealed class ArchiveListItemViewModel : INotifyPropertyChanged
     public required string DeviceAndTypeText { get; init; }
     public required string DateText { get; init; }
     public required string FormatsText { get; init; }
-    public required List<string> FormatBadges { get; init; }
+
+    /// <summary>What a screen reader says for the row.</summary>
+    public required string AccessibleName { get; init; }
+
+    /// <summary>A label only where something is wrong: "Ready" on every row says nothing.</summary>
+    public required Visibility StatusVisibility { get; init; }
+
     public required string StatusLabel { get; init; }
     public required Brush StatusBg { get; init; }
     public required Brush StatusFg { get; init; }

@@ -66,7 +66,7 @@
                         <TextBlock x:Name="TxtOutputHint" FontSize="11.8" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" LineHeight="17"/>
 
                         <!-- DPI-Safe Full-Width Path Input (Never Vertically Clipped!) -->
-                        <TextBox x:Name="TxtFolder"
+                        <TextBox x:Name="TxtFolder" AutomationProperties.LabeledBy="{Binding ElementName=TxtOutputLabel}"
                                  Style="{StaticResource ThemedTextBox}"
                                  MinHeight="36"
                                  FontSize="12.5"
@@ -119,12 +119,12 @@
                             <TextBlock x:Name="TxtThemeLabel" Grid.Row="0" Grid.Column="2" FontSize="12.2" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
 
                             <!-- Row 1: Perfectly Aligned ComboBoxes -->
-                            <ComboBox x:Name="CmbLanguage" Grid.Row="1" Grid.Column="0" MinHeight="38" FontSize="12.5" VerticalContentAlignment="Center">
+                            <ComboBox x:Name="CmbLanguage" AutomationProperties.LabeledBy="{Binding ElementName=TxtLangLabel}" Grid.Row="1" Grid.Column="0" MinHeight="38" FontSize="12.5" VerticalContentAlignment="Center">
                                 <ComboBoxItem Content="Türkçe (tr-TR)" Tag="tr-TR"/>
                                 <ComboBoxItem Content="English (en-US)" Tag="en-US"/>
                             </ComboBox>
 
-                            <ComboBox x:Name="CmbTheme" Grid.Row="1" Grid.Column="2" MinHeight="38" FontSize="12.5" VerticalContentAlignment="Center">
+                            <ComboBox x:Name="CmbTheme" AutomationProperties.LabeledBy="{Binding ElementName=TxtThemeLabel}" Grid.Row="1" Grid.Column="2" MinHeight="38" FontSize="12.5" VerticalContentAlignment="Center">
                                 <ComboBoxItem x:Name="CmbThemeLight" Content="Light Mode" Tag="Light"/>
                                 <ComboBoxItem x:Name="CmbThemeDark" Content="Dark Mode" Tag="Dark"/>
                             </ComboBox>
@@ -157,7 +157,7 @@
                                 <TextBlock x:Name="TxtSwTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="TxtSwDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkIncludeSoftware" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
+                            <CheckBox x:Name="ChkIncludeSoftware" AutomationProperties.LabeledBy="{Binding ElementName=TxtSwTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
 
                         <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,0,0,11"/>
@@ -172,7 +172,7 @@
                                 <TextBlock x:Name="TxtMaskTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="TxtMaskDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkMaskSensitive" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
+                            <CheckBox x:Name="ChkMaskSensitive" AutomationProperties.LabeledBy="{Binding ElementName=TxtMaskTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
 
                         <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,0,0,11"/>
@@ -187,7 +187,7 @@
                                 <TextBlock x:Name="TxtDocxTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="TxtDocxDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkIncludeDocx" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
+                            <CheckBox x:Name="ChkIncludeDocx" AutomationProperties.LabeledBy="{Binding ElementName=TxtDocxTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -211,7 +211,7 @@
                                 <TextBlock x:Name="TxtUpdateTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="TxtUpdateDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkCheckUpdates" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
+                            <CheckBox x:Name="ChkCheckUpdates" AutomationProperties.LabeledBy="{Binding ElementName=TxtUpdateTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
 
                         <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,0,0,11"/>
@@ -225,7 +225,7 @@
                                 <TextBlock x:Name="TxtNetProbeTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="TxtNetProbeDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkEnableNetworkProbe" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
+                            <CheckBox x:Name="ChkEnableNetworkProbe" AutomationProperties.LabeledBy="{Binding ElementName=TxtNetProbeTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -249,7 +249,7 @@
                                 <TextBlock x:Name="TxtDevModeTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="TxtDevModeDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
-                            <CheckBox x:Name="ChkDeveloperMode" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}" Checked="OnDeveloperModeToggled" Unchecked="OnDeveloperModeToggled"/>
+                            <CheckBox x:Name="ChkDeveloperMode" AutomationProperties.LabeledBy="{Binding ElementName=TxtDevModeTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}" Checked="OnDeveloperModeToggled" Unchecked="OnDeveloperModeToggled"/>
                         </Grid>
 
                         <StackPanel x:Name="PanelDeveloperTools" Visibility="Collapsed" Margin="0,8,0,0">
@@ -265,7 +265,7 @@
                                     <TextBlock x:Name="TxtVerboseLogTitle" FontSize="12.4" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                     <TextBlock x:Name="TxtVerboseLogDesc" FontSize="11.3" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <CheckBox x:Name="ChkVerboseLogging" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
+                                <CheckBox x:Name="ChkVerboseLogging" AutomationProperties.LabeledBy="{Binding ElementName=TxtVerboseLogTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                             </Grid>
 
                             <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,0,0,10"/>

@@ -9,11 +9,22 @@ public static class HandoverTemplateTags
     public const string FormNo = "Form.No";
     public const string FormDate = "Form.Date";
     public const string FormType = "Form.Type";
+
+    /// <summary>Short code that links the paper form to its register record.</summary>
+    public const string FormReference = "Form.Reference";
     public const string DeviceName = "Device.Name";
     public const string DeviceType = "Device.Type";
     public const string DeviceManufacturer = "Device.Manufacturer";
     public const string DeviceModel = "Device.Model";
     public const string DeviceSerial = "Device.Serial";
+
+    /// <summary>Manufacturer and model without repeating the maker's name.</summary>
+    public const string DeviceDescription = "Device.Description";
+    public const string DeviceOs = "Device.Os";
+    public const string DeviceCpu = "Device.Cpu";
+    public const string DeviceRam = "Device.Ram";
+    public const string DeviceStorage = "Device.Storage";
+    public const string DeviceGpu = "Device.Gpu";
     public const string AssetTag = "Asset.Tag";
     public const string ReportDate = "Report.Date";
     public const string ReportId = "Report.Id";
@@ -32,9 +43,15 @@ public static class HandoverTemplateTags
     public const string ItemsStart = "#Items";
     public const string ItemsEnd = "/Items";
 
+    /// <summary>Number of equipment lines, so nothing can be added to a signed form unnoticed.</summary>
+    public const string ItemsCount = "Items.Count";
+
     public const string ItemNo = "Item.No";
     public const string ItemName = "Item.Name";
     public const string ItemQuantity = "Item.Quantity";
+
+    /// <summary>Equipment name without the serial number (for forms that have a separate serial column).</summary>
+    public const string ItemDescription = "Item.Description";
     public const string ItemType = "Item.Type";
     public const string ItemManufacturer = "Item.Manufacturer";
     public const string ItemModel = "Item.Model";
@@ -45,14 +62,15 @@ public static class HandoverTemplateTags
 
     public static readonly IReadOnlySet<string> Fields = new HashSet<string>(StringComparer.Ordinal)
     {
-        FormNo, FormDate, FormType, DeviceName, DeviceType, DeviceManufacturer, DeviceModel, DeviceSerial, AssetTag,
+        FormNo, FormDate, FormType, FormReference, DeviceName, DeviceType, DeviceManufacturer, DeviceModel, DeviceSerial, AssetTag,
+        DeviceDescription, DeviceOs, DeviceCpu, DeviceRam, DeviceStorage, DeviceGpu,
         ReportDate, ReportId, Organization, DeliveryLocation, Department, RecipientName, RecipientTitle,
-        TechnicianName, TechnicianTitle, TemporaryUntil, ReturnReason, Notes,
+        TechnicianName, TechnicianTitle, TemporaryUntil, ReturnReason, Notes, ItemsCount,
     };
 
     public static readonly IReadOnlySet<string> ItemFields = new HashSet<string>(StringComparer.Ordinal)
     {
-        ItemNo, ItemName, ItemQuantity, ItemType, ItemManufacturer, ItemModel, ItemSerial, ItemAssetTag,
+        ItemNo, ItemName, ItemDescription, ItemQuantity, ItemType, ItemManufacturer, ItemModel, ItemSerial, ItemAssetTag,
         ItemCondition, ItemConditionNote,
     };
 }

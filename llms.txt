@@ -36,7 +36,10 @@ SysLedger is a lightweight, zero-telemetry, strictly read-only Windows system in
 - [README (English)](README.md): Overview, installation, GUI & CLI usage, architecture, and sample outputs.
 - [README (Turkish)](README_TR.md): Full Turkish documentation.
 - [Sample Reports (Synthetic)](examples/README.md): Real generated PDF, HTML, JSON, and CSV examples (`CORP-LT-07`).
-- [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md): Module boundaries, data flow, and security controls.
+- [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md): Layers, data flow, score rules, archive repair, handover forms, trust boundaries, and where to change what.
+- [User Interface Guide](docs/UI_DESIGN.md): Screen map, design rules, messages, colors, and accessibility.
+- [Handover Templates](docs/HANDOVER_TEMPLATES.md) and [Handover Data](docs/HANDOVER_DATA.md): Form tags, register columns, and inventory export.
+- [Privacy](PRIVACY.md): What is collected, masked, and stored.
 - [Enterprise Field Test Scenarios](docs/TESTING_ENTERPRISE_SCENARIOS.md): Multi-device test plans for Windows 10/11, Entra ID, Domain, and Workgroup environments.
 - [Known Limitations](docs/KNOWN_LIMITATIONS.md): Honest boundaries, unsigned binary status, and untested environments.
 - [Security Policy](SECURITY.md): Offline-first threat model, masking rules, and vulnerability reporting.

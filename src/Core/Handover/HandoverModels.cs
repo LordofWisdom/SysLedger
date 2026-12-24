@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using ITDeviceReporting.Core.Models;
 
 namespace ITDeviceReporting.Core.Handover;
 
@@ -163,10 +164,19 @@ public sealed class HandoverFormRequest
     public Guid? RelatedRecordId { get; set; }
     public Guid? Supersedes { get; set; }
 
-    /// <summary>When true, the computer and external monitors detected in the report are listed first.</summary>
+    /// <summary>Asset number typed in the handover window; null keeps the one entered with the report.</summary>
+    public string? AssetTag { get; set; }
+
+    /// <summary>
+    /// Peripherals read when the form was opened, for reports that do not contain any (only the Advanced report does).
+    /// Null uses the peripherals stored in the report.
+    /// </summary>
+    public PeripheralInventoryData? ConnectedPeripherals { get; set; }
+
+    /// <summary>When true, the computer and the detected external equipment are listed first.</summary>
     public bool IncludeDetectedItems { get; set; } = true;
 
-    /// <summary>Zero-based positions of detected items (computer first, then monitors) the technician left out.</summary>
+    /// <summary>Zero-based positions of detected items (computer first, then external equipment) the technician left out.</summary>
     public HashSet<int> ExcludedDetectedItems { get; } = [];
 
     /// <summary>Condition the technician recorded for detected items, by the same zero-based position.</summary>

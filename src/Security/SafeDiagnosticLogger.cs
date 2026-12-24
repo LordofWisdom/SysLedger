@@ -286,7 +286,7 @@ public sealed partial class SafeDiagnosticLogger
             cleaned = cleaned.Replace(userProfile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
         }
 
-        cleaned = GenericUserPathRegex().Replace(cleaned, "$1\\%USERNAME%");
+        cleaned = GenericUserPathRegex().Replace(cleaned, "$1%USERNAME%");
 
         string userName = Environment.UserName;
         if (!string.IsNullOrWhiteSpace(userName) && userName.Length >= 3)
@@ -385,7 +385,7 @@ public sealed partial class SafeDiagnosticLogger
         File.Move(path, Path.Combine(dir, $"{baseName}.1{ext}"), overwrite: true);
     }
 
-    [GeneratedRegex(@"([A-Za-z]:\\Users)\\[^\\/:*?""<>|\r\n]+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"((?:[A-Za-z]:[\\/]+|\\)Users[\\/]+)[^\\/:*?""<>|\r\n]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex GenericUserPathRegex();
 
     [GeneratedRegex(@"Bearer\s+[A-Za-z0-9\-._~+/]+=*", RegexOptions.IgnoreCase)]

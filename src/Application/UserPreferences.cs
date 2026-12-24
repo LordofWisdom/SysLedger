@@ -33,6 +33,7 @@ public sealed class UserPreferences
     public string? HandoverTechnicianTitle { get; set; }
     public string? HandoverOrganization { get; set; }
     public string? HandoverDeliveryLocation { get; set; }
+    public string? HandoverCommitmentText { get; set; }
     public string? LastInventoryExportFolder { get; set; }
 
     private static string PreferencesFilePath => Path.Combine(
@@ -47,7 +48,7 @@ public sealed class UserPreferences
             string path = PreferencesFilePath;
             if (!File.Exists(path)) return new UserPreferences();
             string json = File.ReadAllText(path, Encoding.UTF8);
-            UserPreferences? loaded = JsonSerializer.Deserialize<UserPreferences>(json);
+            UserPreferences? loaded = ReadOrKeepCopy(path, json);
             if (loaded is null) return new UserPreferences();
 
             if (!string.IsNullOrWhiteSpace(loaded.LanguageCode) &&
@@ -69,6 +70,20 @@ public sealed class UserPreferences
         catch
         {
             return new UserPreferences();
+        }
+    }
+
+    /// <summary>Unreadable settings are kept as a copy, because the next save writes the defaults over them.</summary>
+    private static UserPreferences? ReadOrKeepCopy(string path, string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<UserPreferences>(json);
+        }
+        catch (JsonException)
+        {
+            File.Copy(path, path + ".damaged", overwrite: true);
+            return null;
         }
     }
 

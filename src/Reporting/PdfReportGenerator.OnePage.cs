@@ -1,5 +1,6 @@
 using System.Globalization;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using PdfSharp;
 using PdfSharp.Drawing;
@@ -74,7 +75,7 @@ public sealed partial class PdfReportGenerator
             }
         }
 
-        // 2. Top 4 Executive KPI Cards (2-line crisp wrap, no ellipsis)
+        // 2. Top 4 Executive KPI Cards (at most two lines per value)
         const double kpiGap = 7;
         double kpiW = (contentW - kpiGap * 3) / 4.0;
         const double kpiH = 54;
@@ -119,16 +120,35 @@ public sealed partial class PdfReportGenerator
         double colW = (contentW - colGap) / 2.0;
         double leftX = margin;
         double rightX = margin + colW + colGap;
-        double leftY = y;
-        double rightY = y;
         const double footY = pageH - 25;
         const double signBoxH = 46;
         const double signBoxY = footY - signBoxH - 6;
         const double maxCardBottom = signBoxY - 8;
 
-        // --- LEFT COLUMN ---
+        DrawOnePageColumn(gfx, leftX, y, colW, BuildOnePageLeftCards(report, loc), maxCardBottom);
+        DrawOnePageColumn(gfx, rightX, y, colW, BuildOnePageRightCards(report, loc), maxCardBottom);
+
+        // 4. Technician Physical Condition & Sign-Off Block (Guaranteed on Page 1 for Win10/11 handovers)
+        DrawOnePageSignOffBox(gfx, margin, signBoxY, contentW, signBoxH, report.Handover, report.GeneratedAt, loc);
+
+        // 5. Crisp Single-Page Footer
+        gfx.DrawLine(new XPen(BorderSoftColor, 0.7), margin, footY, pageW - margin, footY);
+        var fFoot = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Regular);
+        string leftFoot = $"{loc.Get("common.readOnlyNotice")} · {loc.Get("about.createdBy")}";
+        string pageLabel = loc.LanguageCode == "tr-TR" ? "Sayfa 1 / 1" : "Page 1 / 1";
+        gfx.DrawString(WrapText(gfx, leftFoot, fFoot, contentW - 65, maxLines: 1)[0], fFoot, new XSolidBrush(MutedColor), margin, footY + 12);
+        gfx.DrawString(pageLabel, fFoot, new XSolidBrush(MutedColor), new XRect(margin, footY + 3, contentW, 14), XStringFormats.CenterRight);
+    }
+
+    internal sealed record OnePageCard(string Title, List<(string Key, string Value)> Rows);
+
+    internal static List<OnePageCard> BuildOnePageLeftCards(FullDeviceReport report, ILocalizer loc)
+    {
+        CoreInventoryData c = report.Core;
+        var cards = new List<OnePageCard>();
+
         // Card L1: Device & Identity
-        leftY = DrawOnePageCard(gfx, leftX, leftY, colW, loc.Get("group.device"),
+        cards.Add(new(loc.Get("group.device"),
         [
             (loc.Get("field.manufacturerModel"), OrFallback(c.ManufacturerModel, loc.Get("common.unverified"))),
             (loc.Get("field.serialNumber"), OrFallback(c.SerialNumber, loc.Get("common.unverified"))),
@@ -136,7 +156,7 @@ public sealed partial class PdfReportGenerator
             (loc.Get("field.bios"), OrFallback(c.BiosSummary, loc.Get("common.unavailable"))),
             (loc.Get("field.activeUser"), OrDash(c.ActiveUser)),
             (loc.Get("field.systemUuid"), OrFallback(c.SystemUuid, loc.Get("common.unverified")))
-        ], maxCardBottom);
+        ]));
 
         // Card L2: Storage & Volumes
         PhysicalDiskInfo? sysDisk = c.PhysicalDisks.FirstOrDefault(d => d.IsSystemDisk) ?? c.PhysicalDisks.FirstOrDefault();
@@ -162,7 +182,7 @@ public sealed partial class PdfReportGenerator
         {
             storageRows.Add((loc.Get("hw.volumesTitle"), $"+{c.LogicalDisks.Count - 6} {(loc.LanguageCode == "tr-TR" ? "ek bölüm" : "more volumes")}"));
         }
-        leftY = DrawOnePageCard(gfx, leftX, leftY, colW, loc.Get("group.storage"), storageRows, maxCardBottom);
+        cards.Add(new(loc.Get("group.storage"), storageRows));
 
         // Card L3: Hardware & Graphics
         var hwRows = new List<(string K, string V)>
@@ -170,19 +190,25 @@ public sealed partial class PdfReportGenerator
             (loc.Get("field.gpu"), OrDash(c.GpuSummary)),
             (loc.Get("field.monitors"), OrDash(c.MonitorsSummary)),
             (loc.Get("field.resolution"), OrDash(c.ResolutionSummary)),
-            (loc.Get("field.ramModules"), OrDash(c.RamModulesSummary))
+            (loc.Get("field.ramModules"), OrDash(RamModuleText.Compact(c, loc)))
         };
         if (c.Battery is not null)
         {
             hwRows.Add((loc.Get("field.battery"), OrDash(c.BatterySummary)));
         }
-        DrawOnePageCard(gfx, leftX, leftY, colW, loc.Get("group.hardware"), hwRows, maxCardBottom);
+        cards.Add(new(loc.Get("group.hardware"), hwRows));
+        return cards;
+    }
 
-        // --- RIGHT COLUMN ---
+    internal static List<OnePageCard> BuildOnePageRightCards(FullDeviceReport report, ILocalizer loc)
+    {
+        CoreInventoryData c = report.Core;
+        var cards = new List<OnePageCard>();
+
         // Card R1: Security & Compliance Posture
         SecuritySummary s = c.Security;
         string secPosture = ResolveSecurityPostureText(report, loc, out _);
-        rightY = DrawOnePageCard(gfx, rightX, rightY, colW, loc.Get("group.osSecurity"),
+        cards.Add(new(loc.Get("group.osSecurity"),
         [
             (loc.Get("overview.securityStatus"), secPosture),
             (loc.Get("field.joinStatus"), OrDash(s.JoinStatusText)),
@@ -191,7 +217,7 @@ public sealed partial class PdfReportGenerator
             (loc.Get("field.secureBoot"), OrDash(s.SecureBootText)),
             (loc.Get("field.tpm"), OrDash(s.TpmText)),
             (loc.Get("field.license"), OrDash(s.LicenseText))
-        ], maxCardBottom);
+        ]));
 
         // Card R2: Network Summary
         var netRows = new List<(string K, string V)>();
@@ -215,7 +241,7 @@ public sealed partial class PdfReportGenerator
                 netRows.Add((loc.Get("nav.section.network"), $"+{c.NetworkAdapters.Count - 2} {(loc.LanguageCode == "tr-TR" ? "ek ağ bağdaştırıcısı" : "more adapters")}"));
             }
         }
-        rightY = DrawOnePageCard(gfx, rightX, rightY, colW, loc.Get("group.network"), netRows, maxCardBottom);
+        cards.Add(new(loc.Get("group.network"), netRows));
 
         // Card R3: Operating System & Session Status
         var sysRows = new List<(string K, string V)>
@@ -230,18 +256,8 @@ public sealed partial class PdfReportGenerator
         {
             sysRows.Add((loc.Get("nav.section.software"), $"{c.InstalledSoftware.Count}"));
         }
-        DrawOnePageCard(gfx, rightX, rightY, colW, loc.Get("group.system"), sysRows, maxCardBottom);
-
-        // 4. Technician Physical Condition & Sign-Off Block (Guaranteed on Page 1 for Win10/11 handovers)
-        DrawOnePageSignOffBox(gfx, margin, signBoxY, contentW, signBoxH, report.Handover, report.GeneratedAt, loc);
-
-        // 5. Crisp Single-Page Footer
-        gfx.DrawLine(new XPen(BorderSoftColor, 0.7), margin, footY, pageW - margin, footY);
-        var fFoot = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Regular);
-        string leftFoot = $"{loc.Get("common.readOnlyNotice")} · {loc.Get("about.createdBy")}";
-        string pageLabel = loc.LanguageCode == "tr-TR" ? "Sayfa 1 / 1" : "Page 1 / 1";
-        gfx.DrawString(WrapText(gfx, leftFoot, fFoot, contentW - 65, maxLines: 1)[0], fFoot, new XSolidBrush(MutedColor), margin, footY + 12);
-        gfx.DrawString(pageLabel, fFoot, new XSolidBrush(MutedColor), new XRect(margin, footY + 3, contentW, 14), XStringFormats.CenterRight);
+        cards.Add(new(loc.Get("group.system"), sysRows));
+        return cards;
     }
 
     private static void DrawOnePageSignOffBox(
@@ -345,47 +361,80 @@ public sealed partial class PdfReportGenerator
         gfx.DrawLine(linePen, l3, r2Y + 1, x + w - 10, r2Y + 1);
     }
 
-    private static double DrawOnePageCard(
-        XGraphics gfx,
-        double x,
-        double y,
-        double w,
-        string title,
-        List<(string Key, string Value)> rows,
-        double maxBottomY)
+    private const double CardHeaderH = 20;
+    private const double CardPadX = 8;
+    private const double CardKeyW = 86;
+    private const double CardGap = 8;
+
+    private static XFont CardKeyFont() => new(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Bold);
+    private static XFont CardValueFont() => new(PdfFontResolver.SansFamily, 7.2, XFontStyleEx.Regular);
+
+    private static void DrawOnePageColumn(XGraphics gfx, double x, double y, double w, List<OnePageCard> cards, double maxBottomY)
+    {
+        int maxLines = FitOnePageLines(gfx, w, cards, maxBottomY - y);
+        foreach (OnePageCard card in cards)
+        {
+            y = DrawOnePageCard(gfx, x, y, w, card, maxLines, maxBottomY);
+        }
+    }
+
+    /// <summary>
+    /// The number of lines a value may use so that every row of the column still fits. Values are shortened (with an
+    /// ellipsis) before a row would be left out.
+    /// </summary>
+    internal static int FitOnePageLines(XGraphics gfx, double w, List<OnePageCard> cards, double availableH)
+    {
+        const int most = 8;
+        for (int lines = most; lines > 1; lines--)
+        {
+            double height = cards.Sum(card => CardHeaderH + MeasureOnePageRows(gfx, w, card.Rows, lines).Sum(r => r.Height) + 7 + CardGap);
+            if (height <= availableH) return lines;
+        }
+        return 1;
+    }
+
+    internal static List<(List<string> KeyLines, List<string> ValLines, double Height)> MeasureOnePageRows(
+        XGraphics gfx, double w, List<(string Key, string Value)> rows, int maxLines)
+    {
+        XFont fKey = CardKeyFont();
+        XFont fVal = CardValueFont();
+        double valW = w - CardPadX * 2 - CardKeyW - 6;
+        return rows.Select(row =>
+        {
+            List<string> vLines = WrapText(gfx, string.IsNullOrWhiteSpace(row.Value) ? "—" : row.Value, fVal, valW, maxLines);
+            // SL-039: a label longer than the key column wraps to a second line instead of being cut off.
+            List<string> kLines = WrapText(gfx, row.Key, fKey, CardKeyW - 2, maxLines: 2);
+            return (kLines, vLines, Math.Max(12.5, Math.Max(vLines.Count, kLines.Count) * 9.0 + 3.5));
+        }).ToList();
+    }
+
+    private static double DrawOnePageCard(XGraphics gfx, double x, double y, double w, OnePageCard card, int maxLines, double maxBottomY)
     {
         if (y + 38 > maxBottomY) return y;
 
         var fTitle = new XFont(PdfFontResolver.SansFamily, 8.4, XFontStyleEx.Bold);
-        var fKey = new XFont(PdfFontResolver.SansFamily, 7.1, XFontStyleEx.Bold);
-        var fVal = new XFont(PdfFontResolver.SansFamily, 7.2, XFontStyleEx.Regular);
+        XFont fKey = CardKeyFont();
+        XFont fVal = CardValueFont();
+        const double padX = CardPadX;
+        const double headerH = CardHeaderH;
+        const double keyW = CardKeyW;
 
-        const double padX = 8;
-        const double headerH = 20;
-        double keyW = 86;
-        double valW = w - padX * 2 - keyW - 6;
-
-        // Pre-measure rows so card fits strictly within maxBottomY
-        var measured = new List<(List<string> KeyLines, List<string> ValLines, double RowH)>();
-        double totalBodyH = 0;
+        // The column was measured before; this is the last guard against running into the sign-off box.
         double availableBodyH = maxBottomY - y - headerH - 8;
-
-        foreach ((string k, string v) in rows)
+        double totalBodyH = 0;
+        var measured = new List<(List<string> KeyLines, List<string> ValLines, double RowH)>();
+        foreach (var row in MeasureOnePageRows(gfx, w, card.Rows, maxLines))
         {
-            List<string> vLines = WrapText(gfx, string.IsNullOrWhiteSpace(v) ? "—" : v, fVal, valW, maxLines: 2);
-            // SL-039: a label longer than the key column wraps to a second line instead of being cut off.
-            List<string> kLines = WrapText(gfx, k, fKey, keyW - 2, maxLines: 2);
-            double rh = Math.Max(12.5, Math.Max(vLines.Count, kLines.Count) * 9.0 + 3.5);
-            if (totalBodyH + rh > availableBodyH) break;
-            measured.Add((kLines, vLines, rh));
-            totalBodyH += rh;
+            if (totalBodyH + row.Height > availableBodyH) break;
+            measured.Add(row);
+            totalBodyH += row.Height;
         }
 
         double cardH = headerH + totalBodyH + 7;
         DrawRoundedRect(gfx, x, y, w, cardH, 6, XBrushes.White, new XPen(BorderColor, 0.7));
         DrawRoundedRect(gfx, x, y, w, headerH, 6, new XSolidBrush(SurfaceAltColor), null);
         gfx.DrawLine(new XPen(BorderSoftColor, 0.6), x, y + headerH, x + w, y + headerH);
-        gfx.DrawString(title, fTitle, new XSolidBrush(NavyColor), x + padX, y + 13);
+        gfx.DrawString(card.Title, fTitle, new XSolidBrush(NavyColor), x + padX, y + 13);
 
         double ry = y + headerH + 4;
         for (int i = 0; i < measured.Count; i++)
@@ -412,7 +461,7 @@ public sealed partial class PdfReportGenerator
             ry += rh;
         }
 
-        return y + cardH + 8;
+        return y + cardH + CardGap;
     }
 
     private static string BuildOnePageDiskHealthSummary(List<PhysicalDiskInfo> disks, ILocalizer loc)

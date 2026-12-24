@@ -65,7 +65,14 @@ public static class HandoverLedger
     /// <summary>
     /// Writes the record once (never overwrites) and rebuilds both CSV files. Returns the JSON path.
     /// </summary>
-    public static string SaveRecord(string directory, HandoverRecord record, string baseName)
+    public static string SaveRecord(string directory, HandoverRecord record, string baseName) =>
+        SaveRecord(directory, record, baseName, out _);
+
+    /// <summary>
+    /// As above. The JSON file is the record; a CSV that is open in Excel cannot be replaced, which is reported in
+    /// <paramref name="csvUpdated"/> and repaired by the next form instead of failing a form that already exists.
+    /// </summary>
+    public static string SaveRecord(string directory, HandoverRecord record, string baseName, out bool csvUpdated)
     {
         ArgumentNullException.ThrowIfNull(record);
         Directory.CreateDirectory(directory);
@@ -78,7 +85,16 @@ public static class HandoverLedger
             writer.Write(json);
         }
 
-        Rebuild(directory);
+        try
+        {
+            Rebuild(directory);
+            csvUpdated = true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            csvUpdated = false;
+        }
+
         return path;
     }
 
@@ -99,7 +115,7 @@ public static class HandoverLedger
                 }
 
                 HandoverRecord? r = JsonSerializer.Deserialize<HandoverRecord>(File.ReadAllText(file, Encoding.UTF8), JsonOptions);
-                if (r is null || r.RecordId == Guid.Empty)
+                if (r is null || r.RecordId == Guid.Empty || r.Items is null || r.Items.Contains(null!))
                 {
                     skipped?.Add(Path.GetFileName(file));
                     continue;

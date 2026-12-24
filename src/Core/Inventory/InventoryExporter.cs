@@ -43,7 +43,14 @@ public static class InventoryExporter
         "Full Name", "Notes"
     ];
 
-    private const long MaxReportBytes = 64L * 1024 * 1024;
+    /// <summary>One folder without read permission must not stop the export of the others.</summary>
+    private static readonly EnumerationOptions Recursive = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.System,
+        MaxRecursionDepth = 16,
+    };
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -53,19 +60,13 @@ public static class InventoryExporter
         var reports = new List<FullDeviceReport>();
         if (!Directory.Exists(sourceDirectory)) return reports;
 
-        foreach (string file in Directory.EnumerateFiles(sourceDirectory, "*.json", SearchOption.AllDirectories))
+        foreach (string file in Directory.EnumerateFiles(sourceDirectory, "*.json", Recursive))
         {
             string name = Path.GetFileName(file);
             if (name.EndsWith(HandoverLedger.RecordSuffix, StringComparison.OrdinalIgnoreCase) ||
                 name.Equals("Reports_Index.json", StringComparison.OrdinalIgnoreCase) ||
                 name.StartsWith("sysledger_inventory_", StringComparison.OrdinalIgnoreCase))
             {
-                continue;
-            }
-
-            if (new FileInfo(file).Length > MaxReportBytes)
-            {
-                skipped?.Add(name);
                 continue;
             }
 

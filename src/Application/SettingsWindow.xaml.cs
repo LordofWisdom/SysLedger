@@ -104,7 +104,7 @@ public partial class SettingsWindow : Window
         BtnOpenExportedZipFolder.Content = _loc.Get("settings.openFolder");
 
         BtnSave.Content = _loc.Get("settings.save");
-        BtnClose.Content = _loc.Get("settings.close");
+        BtnClose.Content = _loc.Get("dialog.cancel");
 
         TxtFolder.Text = currentOutputDirectory;
         TxtFolder.ToolTip = currentOutputDirectory;
@@ -227,14 +227,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        try
-        {
-            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
-        }
-        catch
-        {
-            ShowInlineFeedback(_loc.Get("settings.invalidPath"), isError: true);
-        }
+        if (!ShellLauncher.Open(path)) ShowInlineFeedback(_loc.Get("settings.invalidPath"), isError: true);
     }
 
     private void OnResetDefault(object sender, RoutedEventArgs e)
@@ -290,14 +283,16 @@ public partial class SettingsWindow : Window
         bool redact = ChkDiagRedact.IsChecked == true;
         if (!redact)
         {
-            MessageBoxResult confirm = MessageBox.Show(
-                this,
-                _loc.Get("settings.devUnredactedWarnMsg"),
-                _loc.Get("settings.devUnredactedWarnTitle"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No);
-            if (confirm != MessageBoxResult.Yes) return;
+            if (!AppDialog.Confirm(
+                    this,
+                    _loc,
+                    _loc.Get("settings.devUnredactedWarnTitle"),
+                    _loc.Get("settings.devUnredactedWarnMsg"),
+                    _loc.Get("settings.devUnredactedConfirm"),
+                    DialogKind.Warning))
+            {
+                return;
+            }
         }
 
         string exportDir;
@@ -444,7 +439,7 @@ public partial class SettingsWindow : Window
         {
             string logDir = App.Logger.LogDirectory;
             if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
-            using Process? p = Process.Start(new ProcessStartInfo { FileName = logDir, UseShellExecute = true });
+            ShellLauncher.Open(logDir);
         }
         catch
         {
@@ -455,31 +450,14 @@ public partial class SettingsWindow : Window
     private void OnOpenExportedZipFolder(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_lastExportedZipPath)) return;
-        try
+        if (File.Exists(_lastExportedZipPath))
         {
-            if (File.Exists(_lastExportedZipPath))
-            {
-                // Open Explorer with the exported ZIP pre-selected (Windows paths cannot contain '"')
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{_lastExportedZipPath}\"",
-                    UseShellExecute = false
-                };
-                using Process? sel = Process.Start(psi);
-                return;
-            }
+            ShellLauncher.ShowInFolder(_lastExportedZipPath);
+            return;
+        }
 
-            string? dir = Path.GetDirectoryName(_lastExportedZipPath);
-            if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
-            {
-                using Process? p = Process.Start(new ProcessStartInfo { FileName = dir, UseShellExecute = true });
-            }
-        }
-        catch
-        {
-            // ignore
-        }
+        string? dir = Path.GetDirectoryName(_lastExportedZipPath);
+        if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir)) ShellLauncher.Open(dir);
     }
 
     private void ShowDiagFeedback(string message, bool isError)
