@@ -63,8 +63,7 @@ public sealed class Sprint07HardeningTests : IDisposable
             Assert.NotNull(service.RenameReport(root, "r1", longName));
             Assert.NotNull(service.RenameReport(root, "r2", longName));
         });
-        Assert.Same(work, await Task.WhenAny(work, Task.Delay(TimeSpan.FromSeconds(15))));
-        await work;
+        await work.WaitAsync(TimeSpan.FromSeconds(15)); // fails instead of hanging the test run
 
         List<ReportArchiveEntry> entries = service.LoadIndex(root).Reports;
         Assert.Equal(2, entries.Count);
