@@ -5,7 +5,8 @@
 <h1 align="center">SysLedger (Türkçe Dokümantasyon)</h1>
 
 <p align="center">
-  <strong>Windows 10/11 için çevrimdışı, salt okunur IT cihaz envanteri, donanım ve yazılım denetimi, 30 günlük sistem sağlığı teşhisi ve tarayıcıdan bağımsız A4 PDF/HTML/JSON/CSV raporlama uygulaması.</strong>
+  <strong>SysLedger, Windows 10/11 bilgisayarın donanımını, yazılımını ve sağlık durumunu okur; bu bilgilerden hem sistem raporunu hem de imzaya hazır zimmet formunu hazırlar.</strong><br />
+  Çevrimdışı çalışır, sunucu istemez, bilgisayarda hiçbir ayarı değiştirmez.
 </p>
 
 <p align="center">
@@ -19,6 +20,13 @@
 ---
 
 ## 1. Proje Özeti
+
+SysLedger tek taramayla iki iş yapar:
+
+1. **Sistem raporu:** Donanım, yüklü yazılımlar, ağ, güvenlik ve 30 günlük sağlık durumu; denetim, destek ve öncesi / sonrası karşılaştırması için PDF, HTML, JSON, CSV veya DOCX olarak.
+2. **Zimmet:** Aynı bilgilerle teslim veya iade formunu doldurur; cihaz, seri numarası ve bağlı ekipman hazır gelir, form yazdırılıp imzalanır. Her form Excel veya Power BI için kayıt olarak da saklanır.
+
+Merkezi envanter sistemi olmayan küçük ve orta boy kurumların IT çalışanları, saha teknisyenleri ve internete kapalı bilgisayarlar için yapılmıştır. Merkezi bir varlık yönetim sistemi değildir: ağ taramaz, cihazları uzaktan yönetmez, elektronik imza toplamaz.
 
 **SysLedger** *(önceki önizleme adı: SysBrief / IT Cihaz Raporlama)*, Windows 10 ve Windows 11 (x64) sistemlerde hiçbir ayar, kayıt defteri veya servis değişikliği yapmadan (**salt okunur**) çalışan bir `.NET 10` / WPF masaüstü ve sessiz CLI raporlama aracıdır.
 
@@ -53,7 +61,7 @@ Daha fazlası için [İngilizce README](README.md#2-screenshots) bölümüne bak
 - **Çok Kaynaklı Seri Numarası Doğrulaması (`SerialNumberVerifier`):** `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure` ve `Win32_BaseBoard` kaynaklarını çapraz kontrol eder; OEM yer tutucularını (`To Be Filled By O.E.M.`, `Default string`) eler, çelişkileri ve durumları (`Doğrulandı`, `Tespit Edildi`, `Çelişkili`, `Geçersiz / Yer Tutucu`, `Eksik`, `Erişilemedi`) açıkça raporlar.
 - **Geliştirici Modu ve Tanılama Dışa Aktarma Merkezi (Diagnostic Export Center):** Ayarlar altındaki isteğe bağlı **Geliştirici Seçenekleri** ile yapısal JSONL günlükleri, WMI/CIM süre ve hata kodlarını, envanter JSON/CSV çıktılarını ve 14 bölümlük `DEVELOPER_SUMMARY.md` özetini varsayılan olarak maskeli `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` paketi hâlinde tek tıkla dışa aktarır.
 - **Raporlarım (Rapor Merkezi) ve İki Rapor Karşılaştırma (Diff):** Kalıcı yerel arşiv (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`), sıkılaştırılmış WebView2 uygulama içi önizleme, düzeltilmiş arama kutusu odak/temizleme deneyimi, silme sonrası kesintisiz yeni rapor akışı, güvenli yeniden adlandırma (geri alma/rollback destekli), kök dizin doğrulamalı dışa aktarma, görünür öğelerle sınırlı toplu silme ve iki JSON raporunu yan yana karşılaştırma. Listeden iki raporu işaretleyip **Seçilenleri Karşılaştır** dediğinizde genel eğilim (İyileşme / Kötüleşme / Karışık / Stabil), öne çıkan bulgular, kategori filtreleri, seri numarası ve ağ adaptörü değişiklikleri ile bilet sistemlerine yapıştırılabilir Markdown özeti sunulur.
-- **Maskeli Paylaşım (`--mask`):** Sistem/disk/RAM/çevre birimi/monitör seri numaraları, UUID, MAC, IPv4/IPv6, USB/PnP örnek kimlikleri, kullanıcı adları ve hesap önekleri, etki alanı / çalışma grubu ve Microsoft Entra kiracı adları, bulgu/uyarı metinleri ve JSON içindeki yerel kullanıcı yolları maskelenir. Bilgisayar adı; rapor içeriğinde, çıktı dosya adlarında ve `Reports_Index.json` içinde, kuruluma özel rastgele bir anahtardan (`%LocalAppData%\ITDeviceReporting\mask-alias.key`) türetilen `HOST-xxxxxx` takma adıyla değiştirilir. Böylece aynı cihazın maskeli raporları karşılaştırılabilir kalır, gerçek ad açığa çıkmaz. IPv4 / IPv6 adreslerinde yalnızca ilk oktet / ilk blok kalır (`10.*.*.*`, `fe80:****:****`).
+- **Maskeli Paylaşım (`--mask`):** Sistem/disk/RAM/çevre birimi/monitör seri numaraları, UUID, MAC, IPv4/IPv6, USB/PnP örnek kimlikleri, kullanıcı adları ve hesap önekleri, unvanlar, etki alanı / çalışma grubu ve Microsoft Entra kiracı adları (program ve hizmet adlarının içinde de), bulgu/uyarı metinleri ve JSON içindeki yerel kullanıcı yolları maskelenir. Bilgisayar adı; rapor içeriğinde, çıktı dosya adlarında ve `Reports_Index.json` içinde, kuruluma özel rastgele bir anahtardan (`%LocalAppData%\ITDeviceReporting\mask-alias.key`) türetilen `HOST-xxxxxx` takma adıyla değiştirilir. Böylece aynı cihazın maskeli raporları karşılaştırılabilir kalır, gerçek ad açığa çıkmaz. IPv4 / IPv6 adreslerinde yalnızca ilk oktet / ilk blok kalır (`10.*.*.*`, `fe80:****:****`).
 - **Çevrimdışı Envanter Aktarımı (`--export-inventory`):** Rapor Merkezi → *Envanter Aktar* (seçili raporlar) veya komut satırı ile kayıtlı raporlardan Snipe-IT içe aktarma ekranına uygun tek bir CSV ve sürümlü JSON (`sysledger.inventory.v1`) üretir; her cihazın en yeni raporu kullanılır. Uygulama hedef sisteme bağlanmaz, dosyayı siz yüklersiniz. Ayrıntı: [docs/HANDOVER_DATA.md](docs/HANDOVER_DATA.md).
 - **Zimmet Formları ve Analiz Kaydı:** *Zimmet Formu Oluştur* ile logolu, cihaz özellikli, taahhüt metinli ve imza alanlı tek sayfalık standart form üretir veya kurumun kendi Word formunu doldurur; `{{Etiket}}` içermeyen sıradan formlar da başlıklarından tanınır (FORM NO = bilgisayar adı, okunan bilgisayar, harici ekran, klavye, mouse ve dock, elle girilen aksesuarlar; zimmet, geçici zimmet ve iade formları) ve her formu Power BI'a hazır CSV tablolarına da yazar. Standart form, düzenlenebilir Word şablonu olarak da kaydedilebilir. Etiket listesi: [docs/HANDOVER_TEMPLATES.md](docs/HANDOVER_TEMPLATES.md).
 - **Sessiz CLI (`--silent`):** GPO, Intune ve SCCM otomasyonu için penceresiz ve modal diyalogsuz çalışma (`0`/`1` çıkış kodları).

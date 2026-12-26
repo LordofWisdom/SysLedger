@@ -47,9 +47,9 @@ public static partial class DocxTemplateEngine
     private static readonly XName Tr = W + "tr";
     private static readonly XName Relationship = XName.Get("Relationship", "http://schemas.openxmlformats.org/package/2006/relationships");
 
-    // A DDE field makes Word start another program.
-    [GeneratedRegex(@"^\s*DDE(AUTO)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex DdeFieldRegex();
+    // A DDE field makes Word start another program; a LINK field loads data from another file.
+    [GeneratedRegex(@"^\s*(DDE(AUTO)?|LINK)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex UnsafeFieldRegex();
 
     // Anything between {{ and }} is treated as a tag, so a mistyped or re-cased tag is reported instead of silently
     // staying on the form.
@@ -276,6 +276,9 @@ public static partial class DocxTemplateEngine
         SaveXml(doc, dest);
     }
 
+    private static readonly string[] ActiveRelationships =
+        ["/oleObject", "/control", "/activeXControlBinary", "/aFChunk", "/vbaProject"];
+
     private static bool IsTemplateLink(XElement relationship) => HasType(relationship, "/attachedTemplate");
 
     private static bool HasType(XElement relationship, string ending) =>
@@ -295,9 +298,12 @@ public static partial class DocxTemplateEngine
                 return "ActiveContent";
             }
 
+            // The folder names above are only a convention; the relationship type decides what Word does with a part.
             if (!e.FullName.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) continue;
             using Stream s = e.Open();
-            bool external = LoadSafe(s).Descendants(Relationship).Any(r =>
+            List<XElement> relationships = LoadSafe(s).Descendants(Relationship).ToList();
+            if (relationships.Any(r => ActiveRelationships.Any(type => HasType(r, type)))) return "ActiveContent";
+            bool external = relationships.Any(r =>
                 string.Equals((string?)r.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase) &&
                 !HasType(r, "/hyperlink") &&
                 !(IsTemplateLink(r) && e.FullName == SettingsRelationships));
@@ -307,9 +313,40 @@ public static partial class DocxTemplateEngine
         return null;
     }
 
-    private static bool HasDdeField(XDocument doc) =>
-        doc.Descendants(W + "fldSimple").Any(f => DdeFieldRegex().IsMatch((string?)f.Attribute(W + "instr") ?? string.Empty)) ||
-        doc.Descendants(P).Any(p => DdeFieldRegex().IsMatch(string.Concat(p.Descendants(W + "instrText").Select(t => t.Value))));
+    /// <summary>
+    /// Reads field instructions the way Word does: from "begin" to "separate" or "end", also over several runs and
+    /// paragraphs. A field whose name comes from another field is refused as well, because its name cannot be checked.
+    /// </summary>
+    private static bool HasUnsafeField(XDocument doc)
+    {
+        if (doc.Descendants(W + "fldSimple").Any(f => UnsafeFieldRegex().IsMatch((string?)f.Attribute(W + "instr") ?? string.Empty))) return true;
+
+        var open = new Stack<StringBuilder?>(); // null: the instruction is complete, the field result follows
+        foreach (XElement e in doc.Descendants())
+        {
+            if (e.Name == W + "instrText" || e.Name == W + "delInstrText")
+            {
+                if (open.TryPeek(out StringBuilder? instruction)) instruction?.Append(e.Value);
+                else if (UnsafeFieldRegex().IsMatch(e.Value)) return true;
+            }
+            else if (e.Name == W + "fldChar")
+            {
+                string? type = (string?)e.Attribute(W + "fldCharType");
+                if (type == "begin")
+                {
+                    if (open.TryPeek(out StringBuilder? outer) && outer is not null && string.IsNullOrWhiteSpace(outer.ToString())) return true;
+                    open.Push(new StringBuilder());
+                }
+                else if (open.TryPop(out StringBuilder? finished))
+                {
+                    if (finished is not null && UnsafeFieldRegex().IsMatch(finished.ToString())) return true;
+                    if (type == "separate") open.Push(null);
+                }
+            }
+        }
+
+        return open.Any(rest => rest is not null && UnsafeFieldRegex().IsMatch(rest.ToString()));
+    }
 
     private static Dictionary<string, XDocument> ReadParts(byte[] bytes, DocxTemplateValidationResult result)
     {
@@ -323,8 +360,16 @@ public static partial class DocxTemplateEngine
         }
 
         long total = 0;
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (ZipArchiveEntry e in zip.Entries)
         {
+            // Two parts with one name: the checks could look at one and Word open the other.
+            if (!names.Add(e.FullName))
+            {
+                result.Errors.Add("NotDocx");
+                return parts;
+            }
+
             total += e.Length;
             if (e.Length > MaxEntryBytes || total > MaxTotalBytes)
             {
@@ -339,7 +384,7 @@ public static partial class DocxTemplateEngine
             }
         }
 
-        ZipArchiveEntry? contentTypes = zip.GetEntry("[Content_Types].xml");
+        ZipArchiveEntry? contentTypes = zip.Entries.FirstOrDefault(e => e.FullName.Equals("[Content_Types].xml", StringComparison.OrdinalIgnoreCase));
         if (contentTypes is not null)
         {
             using var reader = new StreamReader(contentTypes.Open(), Encoding.UTF8);
@@ -368,11 +413,13 @@ public static partial class DocxTemplateEngine
             bool isPart = name == "word/document.xml" ||
                 (name.StartsWith("word/header", StringComparison.Ordinal) && name.EndsWith(".xml", StringComparison.Ordinal)) ||
                 (name.StartsWith("word/footer", StringComparison.Ordinal) && name.EndsWith(".xml", StringComparison.Ordinal));
-            if (!isPart) continue;
+            if (!isPart && !name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)) continue;
 
+            // Footnotes, comments and other parts are not filled in, but their fields run as well.
             using Stream s = e.Open();
-            parts[name] = LoadSafe(s);
-            if (HasDdeField(parts[name]))
+            XDocument doc = LoadSafe(s);
+            if (isPart) parts[name] = doc;
+            if (HasUnsafeField(doc))
             {
                 result.Errors.Add("ActiveContent");
                 return parts;
@@ -411,8 +458,12 @@ public static partial class DocxTemplateEngine
         IReadOnlyDictionary<string, string> values,
         IReadOnlyList<IReadOnlyDictionary<string, string>> items)
     {
-        List<XElement> templateRows = doc.Descendants(Tr)
-            .Where(tr => ContainsTag(RowText(tr), HandoverTemplateTags.ItemsStart))
+        // Only the row that holds the tag itself: many forms place their tables inside a larger layout table.
+        List<XElement> templateRows = doc.Descendants(P)
+            .Where(p => ContainsTag(ParagraphText(p), HandoverTemplateTags.ItemsStart))
+            .Select(p => p.Ancestors(Tr).FirstOrDefault())
+            .OfType<XElement>()
+            .Distinct()
             .ToList();
 
         foreach (XElement row in templateRows)
@@ -507,7 +558,9 @@ public static partial class DocxTemplateEngine
 
     private static string RowText(XElement row) => string.Concat(row.Descendants(T).Select(t => t.Value));
 
-    private static bool IsEmptyRow(XElement row) => string.IsNullOrWhiteSpace(RowText(row));
+    private static bool IsEmptyRow(XElement row) =>
+        string.IsNullOrWhiteSpace(RowText(row)) &&
+        !row.Descendants().Any(e => e.Name == W + "drawing" || e.Name == W + "pict" || e.Name == W + "object" || e.Name == W + "sym");
 
     private static bool ContainsTag(string text, string tag) =>
         TagRegex().Matches(text).Any(m => Canonicalize(m.Groups[1].Value, out bool known) == tag && known);

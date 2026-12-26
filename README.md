@@ -5,7 +5,8 @@
 <h1 align="center">SysLedger</h1>
 
 <p align="center">
-  <strong>Offline, read-only Windows 10/11 IT asset inventory, hardware & software audit, 30-day health diagnostics, and browser-independent A4 PDF/HTML/JSON/CSV reporting.</strong>
+  <strong>SysLedger reads the hardware, software and health of a Windows 10/11 computer and turns them into a system report and a ready-to-sign equipment handover form.</strong><br />
+  Works offline, needs no server, and changes no setting on the computer.
 </p>
 
 <p align="center">
@@ -33,6 +34,13 @@
 ---
 
 ## 1. Overview
+
+SysLedger does two jobs with one scan:
+
+1. **System report:** hardware, installed software, network, security and 30-day health as PDF, HTML, JSON, CSV or DOCX, for audits, support and before / after comparisons.
+2. **Equipment handover:** the same data fills an assignment or return form with the device, its serial number and connected equipment, ready to print and sign. Each form is also saved as a record for Excel or Power BI.
+
+It is made for IT staff in small and mid-sized organizations without a central inventory system, for field technicians, and for computers without internet access. It is not a central asset management system: it does not scan a network, manage devices remotely or collect electronic signatures.
 
 **SysLedger** *(formerly previewed as SysBrief / IT Device Reporting)* is a local, strictly **read-only** Windows 10/11 desktop and headless CLI utility built with C# and WPF (.NET 10 LTS). It gathers verified Windows system information, hardware inventory, peripheral discovery, installed software, security posture, and 30-day system diagnostics directly from native Windows interfaces (WMI/CIM, Win32 `CfgMgr32`/`User32`/`Shell32`/`Propsys`, Registry, Event Logs, and offline Windows Update Agent metadata) and exports print-ready **PDF, HTML, JSON, CSV**, and optional **DOCX** reports.
 
@@ -71,7 +79,7 @@ SysLedger produces **browser-independent native A4 PDF system reports** directly
 - **Browser-Independent Native A4 PDF Engine (`PDFsharp 6.2.4`, MIT):** In-process A4 PDF system reports with embedded Unicode TrueType fonts (`Segoe UI` / `Arial` / `Consolas`), repeating table headers, orphan-heading protection, and strict 1-page executive summaries — zero browser or internet dependency.
 - **Offline Interactive HTML System Reports:** Single-file HTML5 reports protected by a deterministic **`script-src 'sha256-...'`** Content-Security-Policy, unified global search + severity/software filters, per-table column sorting, and print-friendly Light styling.
 - **Report Center (`Raporlarım`) & Two-Report Diff:** Centralized local archive (`PDF/`, `HTML/`, `Archive/`, `Reports_Index.json`) with hardened WebView2 in-app PDF/HTML preview, zoom controls, search, safe rename with rollback, root-validated export, confirmed single/visible-batch deletion, and side-by-side JSON comparison (`ReportDiffWindow`): tick two reports and press **Compare Selected** to get an overall trend (Improved / Regressed / Mixed / Stable), key findings, category filters and a Markdown summary you can paste into a ticket.
-- **Privacy-Safe Masked Sharing (`--mask`):** Redacts system/disk/RAM/peripheral/monitor serials, UUIDs, MACs, IPv4 & IPv6 addresses, USB/PnP instance IDs, usernames and account prefixes, domain / workgroup and Microsoft Entra tenant names, findings/warnings free text, and local user-profile JSON paths before external sharing. The computer name is replaced in report content, output file names and `Reports_Index.json` with a keyed alias (`HOST-xxxxxx`) derived from a random per-installation key (`%LocalAppData%\ITDeviceReporting\mask-alias.key`), so masked reports from the same machine stay comparable without revealing the real name. IPv4 / IPv6 addresses keep only the first octet / group (`10.*.*.*`, `fe80:****:****`). The full field-by-field list, including what is **not** masked, is in [PRIVACY.md](PRIVACY.md).
+- **Privacy-Safe Masked Sharing (`--mask`):** Redacts system/disk/RAM/peripheral/monitor serials, UUIDs, MACs, IPv4 & IPv6 addresses, USB/PnP instance IDs, usernames and account prefixes, job titles, domain / workgroup and Microsoft Entra tenant names (also inside program and service names), findings/warnings free text, and local user-profile JSON paths before external sharing. The computer name is replaced in report content, output file names and `Reports_Index.json` with a keyed alias (`HOST-xxxxxx`) derived from a random per-installation key (`%LocalAppData%\ITDeviceReporting\mask-alias.key`), so masked reports from the same machine stay comparable without revealing the real name. IPv4 / IPv6 addresses keep only the first octet / group (`10.*.*.*`, `fe80:****:****`). The full field-by-field list, including what is **not** masked, is in [PRIVACY.md](PRIVACY.md).
 - **Offline by Default + Opt-In Network Features:** With default settings SysLedger makes no outbound network calls, neither at startup nor during reporting. Only two features can use the network, and both are off by default: the startup version check (one HTTPS request to GitHub Releases, enabled in Settings) and the local LAN gateway ICMP ping / DNS TCP 53 probe (enabled in Settings or via `--net-probe`).
 - **Offline Inventory Export for Snipe-IT & Others (`--export-inventory`):** Report Center → *Export Inventory* (selected reports) or the CLI turns saved reports into one Snipe-IT importer CSV and a versioned JSON (`sysledger.inventory.v1`), newest report per device. SysLedger never connects to the target system; you upload the file. Details in [docs/HANDOVER_DATA.md](docs/HANDOVER_DATA.md).
 - **Handover Forms & Analytics Register:** *Create Handover Form* produces a one-page standard form with your logo, device details, commitment text and signature boxes, or fills your organization's own Word form; ordinary forms without `{{Tag}}` placeholders are recognized by their labels (form number = computer name, detected computer, external monitors, keyboards, mice and docks, hand-entered accessories; assignment, temporary and return forms) and writes each form as a structured record plus Power BI-ready CSV tables. The standard form can be saved as an editable Word template. See [docs/HANDOVER_TEMPLATES.md](docs/HANDOVER_TEMPLATES.md).

@@ -1,6 +1,6 @@
 # SysLedger
 
-> Offline, read-only, open-source Windows 10/11 IT asset inventory, hardware & software audit, peripheral discovery, 30-day health diagnostics, and browser-independent A4 PDF/HTML/JSON/CSV reporting tool.
+> SysLedger reads the hardware, software and health of a Windows 10/11 computer and turns them into a system report and a ready-to-sign equipment handover form. Open source, offline, no server, and it changes no setting on the computer.
 
 - **Current Version:** v0.9.5 (Active Development)
 - **License:** MIT License (Free & Open Source)

@@ -181,14 +181,15 @@ public sealed class ReportArchiveService
             ReportArchiveEntry? entry = index.Reports.FirstOrDefault(r => r.Id.Equals(reportId, StringComparison.OrdinalIgnoreCase));
             if (entry is null) return null;
 
+            string fileBase = FindFreeBaseName(archiveRoot, entry, safeNewBase);
             var moved = new List<(string OldPath, string NewPath)>();
             try
             {
-                entry.HtmlPath = TrySafeRenameFile(archiveRoot, entry.HtmlPath, safeNewBase, ".html", moved);
-                entry.PdfPath = TrySafeRenameFile(archiveRoot, entry.PdfPath, safeNewBase, ".pdf", moved);
-                entry.DocxPath = TrySafeRenameFile(archiveRoot, entry.DocxPath, safeNewBase, ".docx", moved);
-                entry.CsvPath = TrySafeRenameFile(archiveRoot, entry.CsvPath, safeNewBase, ".csv", moved);
-                entry.JsonPath = TrySafeRenameFile(archiveRoot, entry.JsonPath, safeNewBase, ".json", moved);
+                entry.HtmlPath = TrySafeRenameFile(archiveRoot, entry.HtmlPath, fileBase, ".html", moved);
+                entry.PdfPath = TrySafeRenameFile(archiveRoot, entry.PdfPath, fileBase, ".pdf", moved);
+                entry.DocxPath = TrySafeRenameFile(archiveRoot, entry.DocxPath, fileBase, ".docx", moved);
+                entry.CsvPath = TrySafeRenameFile(archiveRoot, entry.CsvPath, fileBase, ".csv", moved);
+                entry.JsonPath = TrySafeRenameFile(archiveRoot, entry.JsonPath, fileBase, ".json", moved);
                 entry.DisplayName = safeNewBase;
 
                 index.UpdatedAt = DateTimeOffset.Now;
@@ -383,6 +384,30 @@ public sealed class ReportArchiveService
         PathSecurity.AtomicWriteAllText(path, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 
+    /// <summary>
+    /// The files of a report belong together by name (a lost list is rebuilt that way), so a number is added to all of
+    /// them when any format of that name is already used by another report.
+    /// </summary>
+    private static string FindFreeBaseName(string archiveRoot, ReportArchiveEntry entry, string wanted)
+    {
+        string archive = GetArchiveDirectory(archiveRoot);
+        var own = new HashSet<string>(
+            new[] { entry.HtmlPath, entry.PdfPath, entry.DocxPath, entry.CsvPath, entry.JsonPath }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(Path.GetFullPath),
+            StringComparer.OrdinalIgnoreCase);
+        bool IsTaken(string name) => new[]
+        {
+            Path.Combine(GetHtmlDirectory(archiveRoot), name + ".html"),
+            Path.Combine(GetPdfDirectory(archiveRoot), name + ".pdf"),
+            Path.Combine(archive, name + ".docx"),
+            Path.Combine(archive, name + ".csv"),
+            Path.Combine(archive, name + ".json"),
+        }.Any(path => File.Exists(path) && !own.Contains(Path.GetFullPath(path)));
+
+        string candidate = wanted;
+        for (int i = 1; IsTaken(candidate); i++) candidate = $"{wanted}_{i}";
+        return candidate;
+    }
+
     private static string TrySafeRenameFile(
         string archiveRoot,
         string currentPath,
@@ -393,15 +418,7 @@ public sealed class ReportArchiveService
         if (string.IsNullOrWhiteSpace(currentPath) || !File.Exists(currentPath)) return currentPath;
         if (!PathSecurity.IsAllowedReportFilePath(archiveRoot, currentPath, expectedExt)) return currentPath;
 
-        string dir = Path.GetDirectoryName(currentPath)!;
-        string candidate = PathSecurity.SafeCombine(dir, safeBaseName + expectedExt);
-        int suffix = 1;
-        while (File.Exists(candidate) && !candidate.Equals(currentPath, StringComparison.OrdinalIgnoreCase))
-        {
-            candidate = PathSecurity.SafeCombine(dir, $"{safeBaseName}_{suffix}{expectedExt}");
-            suffix++;
-        }
-
+        string candidate = PathSecurity.SafeCombine(Path.GetDirectoryName(currentPath)!, safeBaseName + expectedExt);
         if (!candidate.Equals(currentPath, StringComparison.OrdinalIgnoreCase))
         {
             File.Move(currentPath, candidate);

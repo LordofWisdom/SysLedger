@@ -30,14 +30,14 @@ public static class HandoverRecordFactory
             FormNo = Pick(report.Core.ComputerName, report.ComputerName),
             FormDate = request.FormDate,
             CreatedAt = DateTimeOffset.Now,
-            Organization = Pick(request.Organization, h.OrganizationName),
-            DeliveryLocation = Pick(request.DeliveryLocation, h.DeliveryLocation),
-            Department = Pick(request.Department, h.Department),
+            Organization = Given(request.Organization, h.OrganizationName),
+            DeliveryLocation = Given(request.DeliveryLocation, h.DeliveryLocation),
+            Department = Given(request.Department, h.Department),
             RecipientName = recipient,
             RecipientKey = HandoverRecord.NormalizeKey(recipient),
-            RecipientTitle = Pick(request.RecipientTitle, h.RecipientTitle),
-            TechnicianName = Pick(request.TechnicianName, h.TechnicianName),
-            TechnicianTitle = Pick(request.TechnicianTitle, h.TechnicianTitle),
+            RecipientTitle = Given(request.RecipientTitle, h.RecipientTitle),
+            TechnicianName = Given(request.TechnicianName, h.TechnicianName),
+            TechnicianTitle = Given(request.TechnicianTitle, h.TechnicianTitle),
             TemporaryUntil = request.FormType is HandoverFormType.Temporary ? request.TemporaryUntil : null,
             ReturnReason = request.FormType is HandoverFormType.Return or HandoverFormType.TemporaryReturn
                 ? request.ReturnReason
@@ -177,6 +177,9 @@ public static class HandoverRecordFactory
 
     private static string Pick(string? preferred, string? fallback) =>
         !string.IsNullOrWhiteSpace(preferred) ? preferred.Trim() : (fallback ?? string.Empty).Trim();
+
+    /// <summary>A field the technician emptied stays empty; the earlier holder's details must not return to the form.</summary>
+    private static string Given(string? entered, string? fromReport) => (entered ?? fromReport ?? string.Empty).Trim();
 
     private static string OrText(string value, string fallback) => value.Length > 0 ? value : fallback;
 

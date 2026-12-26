@@ -123,7 +123,7 @@ Item row tags (only inside the `{{#Items}}` row):
   `%LocalAppData%\ITDeviceReporting\Branding`; forms and records under the reports folder in
   `Handover\`. Nothing is uploaded.
 - Limits: template up to 10 MB; XML DTDs and external entities are refused.
-- Forms with linked (not inserted) pictures or objects, ActiveX controls, embedded binary objects or DDE fields are refused. In Word, delete the picture and insert it from a file without a link. Ordinary hyperlinks are fine.
+- Forms with linked (not inserted) pictures or objects, ActiveX controls, embedded binary objects, DDE or LINK fields are refused. In Word, delete the picture and insert it from a file without a link. Ordinary hyperlinks are fine.
 - The link to the `.dotx` a form was made from is removed from the finished form.
 - Output is `.docx` only. Print or export to PDF from Word.
 - **Return / temporary return forms** list the open handovers (assignment, additional, temporary) of the same form

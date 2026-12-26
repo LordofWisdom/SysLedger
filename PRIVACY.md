@@ -45,17 +45,17 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 | | Subnet mask, DHCP flag, link speed, VLAN ID | Windows networking APIs | — |
 | Security posture | BitLocker, Secure Boot, TPM, antivirus / Defender, firewall profiles, UAC, Windows license status | WMI / registry / Windows APIs | — |
 | Operating system | Edition, version, build, architecture, install date, last boot, uptime, updates (KB list, pending updates, pending reboot reasons) | WMI / registry / Windows Update API | — |
-| Installed software (optional, `--software`) | Name, version, publisher, install date, scope, architecture, installer type, category, install location | Registry (uninstall keys) | ⚠️ install locations: pattern masking (`C:\Users\***`, `\\***\***`); names and publishers are not masked |
+| Installed software (optional, `--software`) | Name, version, publisher, install date, scope, architecture, installer type, category, install location | Registry (uninstall keys) | ⚠️ install locations: pattern masking (`C:\Users\***`, `\\***\***`); in names and publishers only the known names of this computer, its users and the organization are replaced |
 | Peripherals | Category, manufacturer, model, connection type, status | WMI / PnP | — |
 | | Peripheral serials, PnP device IDs, container IDs | WMI / PnP | ✅ partly hidden |
-| Health (Standard / Advanced) | Disk SMART health, temperatures, critical services, event-log counters, recent important events (source, ID, short message), crash-dump metadata (count, time, size; no dump contents) | WMI / Event Log / file metadata | ⚠️ event messages: pattern masking plus the identifiers above |
+| Health (Standard / Advanced) | Disk SMART health, temperatures, critical services, event-log counters, services that stopped unexpectedly, recent important events (source, ID, short message), crash-dump metadata (count, time, size; no dump contents) | WMI / Event Log / file metadata | ⚠️ event messages: pattern masking plus the identifiers above |
 | Findings & warnings | Health findings, impact factors, collection warnings | Computed by SysLedger | ⚠️ pattern masking plus the identifiers above |
 | Handover panel (optional, typed by the user) | Assigned to, technician name | User input | ✅ `***` |
 | | Asset tag | User input | ✅ partly hidden; fully hidden below 8 characters, like all serial numbers |
 | | Notes | User input | ⚠️ pattern masking plus the identifiers above |
 | | Organization name, department | User input | ✅ `***`; also replaced where the same text appears in notes and diagnostic logs. A department or location that is one everyday word (“Network”) is left in hardware names |
 | | Delivery location | User input | ✅ `***`, like the organization name |
-| | Recipient title, technician title | User input | — not masked (job titles) |
+| | Recipient title, technician title | User input | ✅ `***` |
 | | Physical condition | User input | — not masked (Good / Minor wear / Damaged) |
 | Report metadata | App version, language, mode, generation time, administrator flag, output file paths | SysLedger | JSON: local file paths are removed in masked mode |
 
@@ -81,6 +81,7 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 
 - Use `--mask` (or the Settings toggle) for any report that leaves the organization, for example a helpdesk ticket or a public issue.
 - Fields marked "—" above (hardware, software names, security posture, handover physical condition) remain visible in masked reports. Review a masked report before sharing it.
+- Share the masked report files, not the whole report folder. `Reports_Index.json` is the program's own list: it holds the full file paths, which can contain a user name, and the real computer names of unmasked reports.
 - **Diagnostic package** (`SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip`, Developer Options): created only when the user exports it. Redaction is on by default. It contains logs, WMI timing, inventory JSON / CSV and a summary. With redaction on, it uses the same `HOST-xxxxxx` alias as masked reports from the same installation, and log / exception text gets the same identifier replacement as report free text. It is never sent anywhere automatically.
 - The developer asks for masked reports or redacted diagnostic packages only and does not store them in the public repository.
 

@@ -153,12 +153,15 @@ public sealed class HandoverFormRequest
     public HandoverFormType FormType { get; set; } = HandoverFormType.Assign;
     public DateOnly FormDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public string RecipientName { get; set; } = string.Empty;
-    public string RecipientTitle { get; set; } = string.Empty;
-    public string TechnicianName { get; set; } = string.Empty;
-    public string TechnicianTitle { get; set; } = string.Empty;
-    public string Organization { get; set; } = string.Empty;
-    public string DeliveryLocation { get; set; } = string.Empty;
-    public string Department { get; set; } = string.Empty;
+
+    // Null takes the value entered with the report; an empty text means the technician cleared the field on purpose.
+    public string? RecipientTitle { get; set; }
+    public string? TechnicianName { get; set; }
+    public string? TechnicianTitle { get; set; }
+    public string? Organization { get; set; }
+    public string? DeliveryLocation { get; set; }
+    public string? Department { get; set; }
+
     public DateOnly? TemporaryUntil { get; set; }
     public HandoverReturnReason ReturnReason { get; set; }
     public Guid? RelatedRecordId { get; set; }

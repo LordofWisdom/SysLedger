@@ -80,9 +80,19 @@ public static class HandoverLedger
 
         string json = JsonSerializer.Serialize(record, JsonOptions);
         using (var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        using (var writer = new StreamWriter(fs, Utf8NoBom))
         {
-            writer.Write(json);
+            try
+            {
+                fs.Write(Utf8NoBom.GetBytes(json));
+                fs.Flush();
+            }
+            catch
+            {
+                // Disk full or removed: do not leave a cut-off record behind.
+                fs.Dispose();
+                try { File.Delete(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort */ }
+                throw;
+            }
         }
 
         try
@@ -99,8 +109,12 @@ public static class HandoverLedger
     }
 
     /// <summary>Reads every record in the folder; unreadable files are reported in <paramref name="skipped"/>, not guessed.</summary>
-    public static List<HandoverRecord> LoadRecords(string directory, ICollection<string>? skipped = null)
+    public static List<HandoverRecord> LoadRecords(string directory, ICollection<string>? skipped = null) =>
+        LoadRecords(directory, skipped, out _);
+
+    private static List<HandoverRecord> LoadRecords(string directory, ICollection<string>? skipped, out int inaccessible)
     {
+        inaccessible = 0;
         var records = new List<HandoverRecord>();
         if (!Directory.Exists(directory)) return records;
 
@@ -125,6 +139,7 @@ public static class HandoverLedger
             }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
             {
+                if (ex is IOException or UnauthorizedAccessException) inaccessible++;
                 skipped?.Add(Path.GetFileName(file));
             }
         }
@@ -135,11 +150,15 @@ public static class HandoverLedger
             .ToList();
     }
 
-    /// <summary>Regenerates handover_records.csv and handover_items.csv from the JSON records.</summary>
+    /// <summary>
+    /// Regenerates handover_records.csv and handover_items.csv from the JSON records. A damaged record is left out, but a
+    /// record that is only locked at the moment stops the rebuild: the old list is better than one that lost a form.
+    /// </summary>
     public static void Rebuild(string directory, ICollection<string>? skipped = null)
     {
         Directory.CreateDirectory(directory);
-        List<HandoverRecord> records = LoadRecords(directory, skipped);
+        List<HandoverRecord> records = LoadRecords(directory, skipped, out int inaccessible);
+        if (inaccessible > 0) throw new IOException($"{inaccessible} handover record(s) cannot be read at the moment; the register was not changed.");
         PathSecurity.AtomicWriteAllText(PathSecurity.SafeCombine(directory, RecordsCsvName), BuildRecordsCsv(records), Utf8Bom);
         PathSecurity.AtomicWriteAllText(PathSecurity.SafeCombine(directory, ItemsCsvName), BuildItemsCsv(records), Utf8Bom);
     }

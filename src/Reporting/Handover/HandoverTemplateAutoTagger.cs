@@ -273,7 +273,8 @@ public static partial class HandoverTemplateAutoTagger
             if (cells.Count < 2 || !columns.Contains(HandoverTemplateTags.ItemName) || columns.Count(c => c is not null) < 2) continue;
 
             // Rows that may still hold someone's equipment are emptied, so an old filled form can be reused safely.
-            List<XElement> rows = header.ElementsAfterSelf(W + "tr").TakeWhile(r => r.Elements(W + "tc").Count() == cells.Count).ToList();
+            List<XElement> rows = header.ElementsAfterSelf(W + "tr")
+                .TakeWhile(r => r.Elements(W + "tc").Count() == cells.Count && !StartsWithLabel(r)).ToList();
             if (rows.Count == 0) continue;
             foreach (XElement cell in rows.SelectMany(r => r.Elements(W + "tc"))) SetCellText(cell, string.Empty, null);
 
@@ -293,6 +294,14 @@ public static partial class HandoverTemplateAutoTagger
         }
 
         return false;
+    }
+
+    /// <summary>Signature and note rows below the equipment often share its columns; they start with their label.</summary>
+    private static bool StartsWithLabel(XElement row)
+    {
+        string first = row.Elements(W + "tc").Select(c => Fold(CellText(c)).Trim()).FirstOrDefault(t => t.Length > 0) ?? string.Empty;
+        return first.StartsWith("IMZA", StringComparison.Ordinal) || first.StartsWith("SIGNATURE", StringComparison.Ordinal) ||
+               PartyRegex().Match(first) is { Success: true, Index: 0 } || LabelRegex().Match(first) is { Success: true, Index: 0 };
     }
 
     private static string? ColumnTag(string header)

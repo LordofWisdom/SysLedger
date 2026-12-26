@@ -90,6 +90,7 @@ public static partial class SensitiveDataMasker
             c.SerialVerification.ConflictSummary = Free(c.SerialVerification.ConflictSummary);
             foreach (SerialSourceReading src in c.SerialVerification.Sources)
             {
+                src.Error = DeviceText(src.Error);
                 if (!src.IsPlaceholder)
                 {
                     src.RawValue = MaskIdentifierIfReal(src.RawValue);
@@ -134,6 +135,9 @@ public static partial class SensitiveDataMasker
         foreach (InstalledSoftwareInfo sw in c.InstalledSoftware)
         {
             sw.InstallLocation = DeviceText(sw.InstallLocation);
+            // In-house programs carry the name of the company. Only known names are replaced; versions stay as they are.
+            sw.Name = ReplaceIdentityTokens(sw.Name, deviceTokens);
+            sw.Publisher = ReplaceIdentityTokens(sw.Publisher, deviceTokens);
         }
 
         c.NetworkSummary = DeviceText(c.NetworkSummary);
@@ -205,7 +209,11 @@ public static partial class SensitiveDataMasker
             foreach (SystemEventRecord ev in report.Telemetry.RecentImportantEvents)
             {
                 ev.MessageSummary = Free(ev.MessageSummary);
+                ev.Source = ReplaceIdentityTokens(ev.Source, deviceTokens);
             }
+
+            List<string> crashedServices = report.Telemetry.ServiceCrashTopServices;
+            for (int i = 0; i < crashedServices.Count; i++) crashedServices[i] = DeviceText(crashedServices[i]);
         }
 
         if (report.Handover is not null)
@@ -213,6 +221,9 @@ public static partial class SensitiveDataMasker
             report.Handover.AssignedTo = MaskUser(report.Handover.AssignedTo);
             report.Handover.TechnicianName = MaskUser(report.Handover.TechnicianName);
             report.Handover.AssetTag = MaskIdentifier(rawAssetTag);
+            // In a small company a job title alone can name the person.
+            report.Handover.RecipientTitle = MaskUser(report.Handover.RecipientTitle);
+            report.Handover.TechnicianTitle = MaskUser(report.Handover.TechnicianTitle);
             // Organization and department identify the company: masked like the domain and tenant (SL-040).
             report.Handover.OrganizationName = ReplaceIdentityTokens(report.Handover.OrganizationName, identityTokens);
             report.Handover.Department = ReplaceIdentityTokens(report.Handover.Department, identityTokens);

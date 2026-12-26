@@ -796,7 +796,7 @@ public partial class HandoverFormWindow : Window
             App.Logger.Error("Handover", "Template rejected during form generation.", ex);
             ShowErrors([_loc.Get("handover.ui.template.invalid"), DescribeCodes(ex.Validation?.Errors ?? [])]);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException or System.Xml.XmlException)
         {
             App.Logger.Error("Handover", "Handover form generation failed.", ex);
             ShowErrors([_loc.Get("handover.ui.error.generate")]);
@@ -820,7 +820,7 @@ public partial class HandoverFormWindow : Window
         _prefs.Save();
     }
 
-    private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     private string DescribeCodes(IEnumerable<string> codes) =>
         string.Join(Environment.NewLine, codes.Select(code =>

@@ -170,9 +170,13 @@ public sealed class ReportOrchestrator
         }
 
         // Apply sensitive data masking BEFORE health evaluation so finding/factor strings never capture raw IPs or identifiers
+        Func<string?, string> maskLateText = static text => text ?? string.Empty;
         if (options.MaskSensitiveData)
         {
-            SensitiveDataMasker.Apply(report, options.MaskAliasKey ?? MaskAliasKeyStore.GetOrCreate());
+            byte[] aliasKey = options.MaskAliasKey ?? MaskAliasKeyStore.GetOrCreate();
+            // Built from the unmasked values: errors while writing the files come after masking and can name a path.
+            maskLateText = SensitiveDataMasker.CreateFreeTextRedactor(report, aliasKey);
+            SensitiveDataMasker.Apply(report, aliasKey);
         }
 
         if (isAdvanced && report.Telemetry is not null)
@@ -252,12 +256,13 @@ public sealed class ReportOrchestrator
                 pdfSw.Stop();
                 _logger?.RecordMetric("ReportStage:PdfExport", pdfSw.ElapsedMilliseconds, succeeded: false, context: ex.GetType().Name, correlationId: runCorrelationId);
                 _logger?.Error("PdfExport", "PDF rendering failed; HTML/JSON/CSV outputs remain available.", ex, "PDF_RENDER_FAILED", null, runCorrelationId);
-                pdfSkippedReason = $"{localizer.Get("result.pdfRenderFailedNotice")} ({ex.Message})";
+                string reason = maskLateText(ex.Message);
+                pdfSkippedReason = $"{localizer.Get("result.pdfRenderFailedNotice")} ({reason})";
                 report.Warnings.Add(new CollectionWarning
                 {
                     Category = "PDF",
                     FieldName = "PdfExport",
-                    Reason = ex.Message
+                    Reason = reason
                 });
             }
         }
