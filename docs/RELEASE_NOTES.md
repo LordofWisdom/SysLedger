@@ -37,7 +37,7 @@ A Word form from outside is checked before use. Forms with macros, embedded obje
 
 ## Verification
 
-- **Passed:** Release build without warnings; 482 / 482 automated tests; no vulnerable packages; live masked run of the Portable package on Windows 11: 27 real values of the computer searched in PDF, HTML, JSON, CSV and DOCX, no personal or device value left; a handover form created in the program window with demo data.
+- **Passed:** Release build without warnings; 501 / 501 automated tests; no vulnerable packages; live masked run of the Portable package on Windows 11: 27 real values of the computer searched in PDF, HTML, JSON, CSV and DOCX, no personal or device value left; a handover form created in the program window with demo data.
 - **Not tested:** Windows 10; Entra ID-joined devices; printing on paper; screen readers and high contrast; display scaling above 100 %; Intel RST / VMD and several disks; external keyboards, docks and Bluetooth devices on handover forms; LibreOffice.
 - The handover form is a practical template, not legal advice. Have it checked before you rely on it.
 

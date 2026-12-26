@@ -11,6 +11,7 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 ### Security
 - **Handover forms from outside are checked more strictly:** a Word form with linked outside pictures or objects, ActiveX controls, embedded binary objects or DDE fields is refused with an explanation. A link to the template the form was made from is removed, because Word would contact that address whenever the finished form is opened. Extremely nested XML is refused instead of ending the program.
 - **The same check could be bypassed:** a DDE field was missed when another field stood before it, when it was spread over two paragraphs or when it was in a footnote, and embedded objects were found only by their folder name. Fields are now read the way Word reads them, in every part of the file, and embedded objects are recognized by their type. `LINK` fields and files with two parts of the same name are refused as well.
+- **More ways around the check are closed:** a field name put together from another field or hidden behind deleted text, objects embedded as ordinary Office files (for example an Excel sheet), and pictures that use the address of a hyperlink are refused.
 - **Fields that load another file are refused in Word forms** (`INCLUDEPICTURE`, `INCLUDETEXT`, `DATABASE`, `IMPORT`), and so are Word parts stored under an unusual file name and macro types written in a disguised way.
 - **Masked reports cover more fields:** serial numbers with spaces, handover notes, drive labels, network adapter and Bluetooth names, monitor and peripheral identifiers and `\\server\share` paths.
 - **Names and addresses in running text are masked more completely:** an account name without its domain, e-mail addresses, profile paths written with `/`, with doubled backslashes or as `\Device\…\Users\<name>` (also in the diagnostic log), and shares addressed by IP (`\\10.50.4.42\Share`). Identifiers shorter than 8 characters are now hidden completely, because showing both ends of `10452` left ten possibilities.
@@ -46,6 +47,12 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - `AI_DISCLOSURE.md` describes the human approval gates and who ran which live checks.
 
 ### Fixed
+- **Own forms without tags that show both parties side by side** (*Teslim Eden | Teslim Alan*) got the recipient's name and title in both places. Each side now gets its own person.
+- **English return forms without tags:** *Received By* was filled with the person who returns the equipment, and the old name next to *Returned By* stayed.
+- **Old titles such as "Teknisyen" and serial numbers written "S/N: …"** next to their label stayed on forms made from a filled one. Printed note rows without a colon and statements after *Teslim Alan:* are no longer replaced.
+- **A deleted `Reports_Index.json`** left only the next new report in the list. The list is rebuilt from the report files.
+- **A copy started as administrator** could make a normal copy fail with an access error while both saved at the same moment. It waits now.
+- **Repeated equipment rows** no longer repeat ids of bookmarks, content controls and pictures that may occur only once in a Word file.
 - **Old names no longer stay on forms made from a filled one:** when an own form without tags had the earlier holder's name, title or serial number in the cell next to its label, that text stayed on every new form beside the new value. It is replaced now; printed organization names, addresses and notes stay.
 - **Word forms saved as *Strict Open XML*** were accepted but left unfilled. They are refused with an explanation now.
 - **Report list repair with a locked file:** when the damaged list was rebuilt while a report file was open in another program, that report was missing from then on. The change is stopped now and works again when the file is free.

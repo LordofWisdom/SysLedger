@@ -29,6 +29,7 @@ public static partial class HandoverTemplateAutoTagger
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
     private const int MaxLabelParagraph = 400;
     private const int MaxOldValue = 80;
+    private static readonly string[] PersonLabels = ["name", "title", "party", "recipient", "technician"];
 
     // A right indent this wide (twips) is used by some forms to push "Name: Title: Signature:" onto separate lines.
     private const int WrapIndent = 1000;
@@ -49,9 +50,9 @@ public static partial class HandoverTemplateAutoTagger
         @"(?<location>TESLIM YERI|DELIVERY LOCATION|DELIVERY|LOKASYON|LOCATION)|" +
         @"(?<date>TESLIM TARIHI|FORM TARIHI|TARIHI|TARIH|FORM DATE|DATE)|" +
         @"(?<period>GECICI TESLIM SURESI)|" +
-        @"(?<recipient>PERSONEL(?:IN)?\s*ADI\s*(?:-|/)?\s*SOYADI|CALISAN(?:IN)?\s*ADI\s*SOYADI|EMPLOYEE NAME|EMPLOYEE|RECIPIENT|RECEIVED BY)|" +
+        @"(?<recipient>PERSONEL(?:IN)?\s*ADI\s*(?:-|/)?\s*SOYADI|CALISAN(?:IN)?\s*ADI\s*SOYADI|EMPLOYEE NAME|EMPLOYEE|RECIPIENT)|" +
         @"(?<technician>HANDED OVER BY|DELIVERED BY|ISSUED BY)|" +
-        @"(?<party>TESLIM ALAN(?:IN)?|TESLIM EDEN(?:IN)?|IADE EDEN(?:IN)?)|" +
+        @"(?<party>TESLIM ALAN(?:IN)?|TESLIM EDEN(?:IN)?|IADE EDEN(?:IN)?|RECEIVED BY|RETURNED BY)|" +
         @"(?<name>ADI\s*(?:-|/)?\s*SOYADI|AD\s*(?:-|/)?\s*SOYAD|FULL NAME|NAME)|" +
         @"(?<title>UNVANI|UNVAN|GOREVI|JOB TITLE|TITLE)|" +
         @"(?<department>DEPARTMANI|DEPARTMAN|DEPARTMENT|BIRIMI)|" +
@@ -87,16 +88,18 @@ public static partial class HandoverTemplateAutoTagger
             string all = Fold(string.Concat(doc.Descendants(W + "t").Select(t => t.Value)));
             bool isReturnForm = all.Contains("IADE EDEN", StringComparison.Ordinal) || all.Contains("RETURNED BY", StringComparison.Ordinal);
             var party = Party.Recipient;
+            var columns = new PartyColumns(isReturnForm);
+            List<Party> sideBySide = [];
             foreach (XElement p in doc.Descendants(W + "p").ToList())
             {
-                party = TagParagraph(p, party, isReturnForm, tags, ref dateDone);
+                party = TagParagraph(p, columns.Find(p) ?? party, isReturnForm, tags, ref dateDone, ref sideBySide);
             }
         });
 
         return new HandoverAutoTagResult { Docx = tags.Count > 0 ? result : docx, Tags = tags };
     }
 
-    private static Party TagParagraph(XElement p, Party party, bool isReturnForm, SortedSet<string> tags, ref bool dateDone)
+    private static Party TagParagraph(XElement p, Party party, bool isReturnForm, SortedSet<string> tags, ref bool dateDone, ref List<Party> sideBySide)
     {
         List<XElement> texts = DocxTemplateEngine.OwnTexts(p);
         string raw = string.Concat(texts.Select(t => t.Value));
@@ -105,6 +108,10 @@ public static partial class HandoverTemplateAutoTagger
         string folded = Fold(raw);
         List<(int Index, Party Party)> parties = PartyRegex().Matches(folded).Select(m => (m.Index, ResolveParty(m.Value, isReturnForm))).ToList();
         MatchCollection labels = LabelRegex().Matches(folded);
+
+        // "Teslim Eden      Teslim Alan" on one line and "Adı Soyadı:      Adı Soyadı:" on the next ones.
+        if (parties.Count > 0) sideBySide = parties.Select(x => x.Party).ToList();
+        List<Party> above = parties.Count == 0 && sideBySide.Distinct().Count() > 1 ? sideBySide : [];
         var edits = new List<(int Start, int End, string Tag)>();
         XElement? wrapIndent = labels.Count > 0 ? FindWrapIndent(p) : null;
         List<int> breaks = wrapIndent is null ? [] : BreakPositions(p, texts);
@@ -130,16 +137,23 @@ public static partial class HandoverTemplateAutoTagger
             while (valueStart < end && char.IsWhiteSpace(raw[valueStart])) valueStart++;
             string value = raw[valueStart..end];
 
+            List<Match> sameLabel = labels.Where(l => l.Value == m.Value).ToList();
+            if (above.Count > 0 && sameLabel.Count == above.Count) party = above[sameLabel.IndexOf(m)];
+
             Party current = parties.Where(x => x.Index <= m.Index).Select(x => (Party?)x.Party).LastOrDefault() ?? party;
             string? tag = Resolve(m, current, IsBlank(value), ref dateDone, inFallback: p.Ancestors(Mc + "Fallback").Any());
             if (tag is null) continue;
+
+            // A sentence after the name of a party is printed text, not somebody's name.
+            bool person = PersonLabels.Any(g => m.Groups[g].Success);
+            if (person && value.Length > MaxOldValue && !IsBlank(value)) continue;
 
             string insert = m.Groups["period"].Success
                 ? "{{" + HandoverTemplateTags.FormDate + "}} – {{" + HandoverTemplateTags.TemporaryUntil + "}}"
                 : "{{" + tag + "}}";
 
             // "Label | value": the cell on the right is the place for the value, also when an old one is still in it.
-            if (value.Length == 0 && i == labels.Count - 1 && ValueCellToTheRight(p) is { } target)
+            if (value.Length == 0 && i == labels.Count - 1 && ValueCellToTheRight(p, m) is { } target)
             {
                 bool printed = m.Groups["location"].Success || m.Groups["organization"].Success || m.Groups["notes"].Success;
                 if (printed && !IsBlank(CellText(target))) continue;
@@ -299,9 +313,15 @@ public static partial class HandoverTemplateAutoTagger
         return false;
     }
 
-    /// <summary>Signature and note rows below the equipment often share its columns; they start with their label.</summary>
-    private static bool StartsWithLabel(XElement row) =>
-        IsLabel(row.Elements(W + "tc").Select(c => Fold(CellText(c)).Trim()).FirstOrDefault(t => t.Length > 0) ?? string.Empty);
+    /// <summary>
+    /// Signature and note rows below the equipment often share its columns; they start with their label. Without a colon
+    /// only words that cannot be equipment count, because "Telefon" may be a phone that was handed over.
+    /// </summary>
+    private static bool StartsWithLabel(XElement row)
+    {
+        string first = row.Elements(W + "tc").Select(c => Fold(CellText(c)).Trim()).FirstOrDefault(t => t.Length > 0) ?? string.Empty;
+        return first is "NOT" or "NOTLAR" or "ACIKLAMA" or "ACIKLAMALAR" or "NOTES" or "ONAY" || IsLabel(first);
+    }
 
     private static bool IsLabel(string folded) =>
         folded.StartsWith("IMZA", StringComparison.Ordinal) || folded.StartsWith("SIGNATURE", StringComparison.Ordinal) ||
@@ -329,15 +349,70 @@ public static partial class HandoverTemplateAutoTagger
     /// The next cell, when it is empty or holds a short value. A filled form can be used as a template, and the name of
     /// the earlier holder must not stay on it. Another label (with or without colon) or a sentence is not a value.
     /// </summary>
-    private static XElement? ValueCellToTheRight(XElement p)
+    private static XElement? ValueCellToTheRight(XElement p, Match label)
     {
         XElement? cell = p.Ancestors(W + "tc").FirstOrDefault();
         XElement? next = cell?.ElementsAfterSelf(W + "tc").FirstOrDefault();
         if (next is null) return null;
         string text = Fold(CellText(next)).Trim();
         if (IsBlank(text)) return next;
-        bool isValue = text.Length <= MaxOldValue && !text.Contains(':') && !IsLabel(text) && !IsLabel(text + ":");
-        return isValue ? next : null;
+        if (text.Length > MaxOldValue) return null;
+
+        // The earlier holder's title can be a word that names a party elsewhere, and serial numbers are often written "S/N: …".
+        if (label.Groups["title"].Success && !text.Contains(':') && (text.StartsWith("IT SORUMLUSU", StringComparison.Ordinal) || text.StartsWith("TEKNISYEN", StringComparison.Ordinal))) return next;
+        if (label.Groups["serial"].Success && (text.StartsWith("S/N", StringComparison.Ordinal) || text.StartsWith("SN:", StringComparison.Ordinal))) return next;
+        return !text.Contains(':') && !IsLabel(text) && !IsLabel(text + ":") ? next : null;
+    }
+
+    /// <summary>
+    /// Forms often show both parties next to each other: "Teslim Eden | Teslim Alan" in one row and "Adı Soyadı:" twice in
+    /// the next one. Remembers per table which columns belong to whom.
+    /// </summary>
+    private sealed class PartyColumns(bool isReturnForm)
+    {
+        private readonly Dictionary<XElement, List<(int Column, Party Party)>> _tables = [];
+        private readonly HashSet<XElement> _rows = [];
+
+        public Party? Find(XElement p)
+        {
+            XElement? cell = p.Ancestors(W + "tc").FirstOrDefault();
+            XElement? row = cell?.Ancestors(W + "tr").FirstOrDefault();
+            XElement? table = row?.Ancestors(W + "tbl").FirstOrDefault();
+            if (cell is null || row is null || table is null) return null;
+            if (_rows.Add(row)) ReadRow(table, row);
+            if (!_tables.TryGetValue(table, out List<(int Column, Party Party)>? columns)) return null;
+
+            int column = Cells(row).First(c => c.Cell == cell).Column;
+            return columns.Where(c => c.Column <= column).Select(c => (Party?)c.Party).LastOrDefault();
+        }
+
+        private void ReadRow(XElement table, XElement row)
+        {
+            var found = new List<(int Column, Party Party)>();
+            string before = string.Empty;
+            foreach ((XElement cell, int column) in Cells(row))
+            {
+                string text = Fold(CellText(cell)).Trim();
+
+                // The cell after "Unvanı:" holds a value, even when it reads "Teknisyen".
+                if (!before.EndsWith(':') && PartyRegex().Match(text) is { Success: true, Index: 0 } m) found.Add((column, ResolveParty(m.Value, isReturnForm)));
+                before = text;
+            }
+
+            if (found.Select(f => f.Party).Distinct().Count() > 1) _tables[table] = found;
+            else if (found.Count > 0) _tables.Remove(table);
+        }
+
+        private static IEnumerable<(XElement Cell, int Column)> Cells(XElement row)
+        {
+            int column = 0;
+            foreach (XElement cell in row.Descendants(W + "tc").Where(c => c.Ancestors(W + "tr").First() == row))
+            {
+                yield return (cell, column);
+                string? span = (string?)cell.Element(W + "tcPr")?.Element(W + "gridSpan")?.Attribute(W + "val");
+                column += int.TryParse(span, NumberStyles.Integer, CultureInfo.InvariantCulture, out int width) && width is > 1 and < 100 ? width : 1;
+            }
+        }
     }
 
     private static string CellText(XElement cell) => string.Concat(cell.Descendants(W + "t").Select(t => t.Value));

@@ -65,24 +65,24 @@ public sealed class ReportArchiveService
     {
         damaged = false;
         string indexPath = GetIndexPath(archiveRoot);
-        if (!File.Exists(indexPath)) return new ReportArchiveIndex();
-
-        string json = File.ReadAllText(indexPath, Encoding.UTF8);
         ReportArchiveIndex? index = null;
-        try
+        if (File.Exists(indexPath))
         {
-            index = JsonSerializer.Deserialize<ReportArchiveIndex>(json, ReadOptions);
-        }
-        catch (JsonException)
-        {
-            // Handled below together with a file that only contains "null".
+            string json = File.ReadAllText(indexPath, Encoding.UTF8);
+            try
+            {
+                index = JsonSerializer.Deserialize<ReportArchiveIndex>(json, ReadOptions);
+            }
+            catch (JsonException)
+            {
+                // Handled below together with a file that only contains "null".
+            }
+
+            damaged = index is null;
         }
 
-        if (index is null)
-        {
-            damaged = true;
-            index = RebuildFromReportFiles(archiveRoot, forChange);
-        }
+        // A list that is gone is rebuilt like a damaged one, otherwise the next report would start an empty list.
+        index ??= RebuildFromReportFiles(archiveRoot, forChange);
 
         string normalizedRoot = Path.GetFullPath(archiveRoot);
         index.Reports = index.Reports

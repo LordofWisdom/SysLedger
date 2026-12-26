@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -46,6 +47,7 @@ public static partial class DocxTemplateEngine
     private static readonly XName P = W + "p";
     private static readonly XName T = W + "t";
     private static readonly XName Tr = W + "tr";
+    private static readonly XNamespace R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     private static readonly XName Relationship = XName.Get("Relationship", "http://schemas.openxmlformats.org/package/2006/relationships");
 
     // A DDE field makes Word start another program; a LINK field loads data from another file.
@@ -284,6 +286,9 @@ public static partial class DocxTemplateEngine
     private static readonly string[] ActiveRelationships =
         ["/oleObject", "/control", "/activeXControlBinary", "/aFChunk", "/vbaProject"];
 
+    /// <summary>Elements that open their address only after a click.</summary>
+    private static readonly string[] LinkElements = ["hyperlink", "hlinkClick", "hlinkHover", "hlinkMouseOver"];
+
     private static bool IsTemplateLink(XElement relationship) => HasType(relationship, "/attachedTemplate");
 
     private static bool HasType(XElement relationship, string ending) =>
@@ -319,8 +324,31 @@ public static partial class DocxTemplateEngine
     }
 
     /// <summary>
+    /// Embedded objects can be stored like ordinary files, so the element is checked too. A picture that borrows the
+    /// address of a hyperlink would be fetched without a click.
+    /// </summary>
+    private static string? FindUnsafeElement(ZipArchive zip, string partName, XDocument doc)
+    {
+        if (doc.Descendants().Any(e => e.Name.LocalName == "OLEObject")) return "ActiveContent";
+
+        int slash = partName.LastIndexOf('/') + 1;
+        string relsName = $"{partName[..slash]}_rels/{partName[slash..]}.rels";
+        ZipArchiveEntry? rels = zip.Entries.FirstOrDefault(e => e.FullName.Equals(relsName, StringComparison.OrdinalIgnoreCase));
+        if (rels is null) return null;
+        using Stream s = rels.Open();
+        HashSet<string> links = LoadSafe(s).Descendants(Relationship)
+            .Where(r => HasType(r, "/hyperlink"))
+            .Select(r => (string?)r.Attribute("Id") ?? string.Empty)
+            .ToHashSet(StringComparer.Ordinal);
+        bool borrowed = links.Count > 0 && doc.Descendants().Any(e =>
+            !LinkElements.Contains(e.Name.LocalName) && e.Attributes().Any(a => a.Name.Namespace == R && links.Contains(a.Value)));
+        return borrowed ? "ExternalContent" : null;
+    }
+
+    /// <summary>
     /// Reads field instructions the way Word does: from "begin" to "separate" or "end", also over several runs and
     /// paragraphs. A field whose name comes from another field is refused as well, because its name cannot be checked.
+    /// Text deleted with Track Changes is read once with and once without the deletion, since both can become the field.
     /// Returns the error code, or null when every field is harmless.
     /// </summary>
     private static string? FindUnsafeField(XDocument doc)
@@ -338,7 +366,7 @@ public static partial class DocxTemplateEngine
     private static IEnumerable<string> FieldInstructions(XDocument doc)
     {
         const string unknownName = "DDE"; // a name that cannot be read is treated like the worst one
-        var open = new Stack<StringBuilder?>(); // null: the instruction is complete, the field result follows
+        var open = new Stack<FieldText?>(); // null: the instruction is complete, the field result follows
         foreach (XElement e in doc.Descendants())
         {
             if (e.Name == W + "fldSimple")
@@ -347,7 +375,7 @@ public static partial class DocxTemplateEngine
             }
             else if (e.Name == W + "instrText" || e.Name == W + "delInstrText")
             {
-                if (open.TryPeek(out StringBuilder? instruction)) instruction?.Append(e.Value);
+                if (open.TryPeek(out FieldText? instruction)) instruction?.Append(e.Value, deleted: e.Name == W + "delInstrText");
                 else yield return e.Value;
             }
             else if (e.Name == W + "fldChar")
@@ -355,21 +383,41 @@ public static partial class DocxTemplateEngine
                 string? type = (string?)e.Attribute(W + "fldCharType");
                 if (type == "begin")
                 {
-                    if (open.TryPeek(out StringBuilder? outer) && outer is not null && string.IsNullOrWhiteSpace(outer.ToString())) yield return unknownName;
-                    open.Push(new StringBuilder());
+                    if (open.TryPeek(out FieldText? outer) && outer is { NameIsOpen: true }) yield return unknownName;
+                    open.Push(new FieldText());
                 }
-                else if (open.TryPop(out StringBuilder? finished))
+                else if (open.TryPop(out FieldText? finished))
                 {
-                    if (finished is not null) yield return finished.ToString();
+                    foreach (string text in finished?.Readings ?? []) yield return text;
                     if (type == "separate") open.Push(null);
                 }
             }
         }
 
-        foreach (StringBuilder? rest in open)
+        foreach (FieldText? rest in open)
         {
-            if (rest is not null) yield return rest.ToString();
+            foreach (string text in rest?.Readings ?? []) yield return text;
         }
+    }
+
+    /// <summary>The instruction of one field, with and without the text deleted by Track Changes.</summary>
+    private sealed class FieldText
+    {
+        private readonly StringBuilder _all = new();
+        private readonly StringBuilder _kept = new();
+
+        public string[] Readings => [_all.ToString(), _kept.ToString()];
+
+        /// <summary>True while more letters could still belong to the field name.</summary>
+        public bool NameIsOpen => IsOpen(_all.ToString()) || (_kept.Length > 0 && IsOpen(_kept.ToString()));
+
+        public void Append(string text, bool deleted)
+        {
+            _all.Append(text);
+            if (!deleted) _kept.Append(text);
+        }
+
+        private static bool IsOpen(string text) => text.TrimStart().All(char.IsAsciiLetter);
     }
 
     private static Dictionary<string, XDocument> ReadParts(byte[] bytes, DocxTemplateValidationResult result)
@@ -463,7 +511,7 @@ public static partial class DocxTemplateEngine
             }
 
             if (isPart) parts[name] = doc;
-            if (FindUnsafeField(doc) is { } fieldProblem)
+            if ((FindUnsafeElement(zip, name, doc) ?? FindUnsafeField(doc)) is { } fieldProblem)
             {
                 result.Errors.Add(fieldProblem);
                 return parts;
@@ -538,6 +586,7 @@ public static partial class DocxTemplateEngine
                 clones.Add(clone);
             }
 
+            MakeIdsUnique(doc, clones);
             row.AddAfterSelf(clones);
             row.Remove();
 
@@ -549,6 +598,24 @@ public static partial class DocxTemplateEngine
                 next.Remove();
                 toRemove--;
             }
+        }
+    }
+
+    /// <summary>
+    /// Bookmarks, content controls and pictures carry ids that may occur only once in a document. The first row keeps them.
+    /// </summary>
+    private static void MakeIdsUnique(XDocument doc, List<XElement> rows)
+    {
+        static bool IsPicture(XElement e) => e.Name.LocalName == "docPr";
+        long next = doc.Descendants().Where(IsPicture)
+            .Select(e => long.TryParse((string?)e.Attribute("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) ? id : 0)
+            .DefaultIfEmpty().Max();
+        foreach (XElement row in rows.Skip(1))
+        {
+            row.Descendants().Where(e => e.Name == W + "bookmarkStart" || e.Name == W + "bookmarkEnd" ||
+                (e.Name == W + "id" && e.Parent?.Name == W + "sdtPr")).Remove();
+            row.DescendantsAndSelf().Attributes().Where(a => a.Name.LocalName is "paraId" or "textId").Remove();
+            foreach (XElement picture in row.Descendants().Where(IsPicture)) picture.SetAttributeValue("id", ++next);
         }
     }
 
@@ -604,6 +671,7 @@ public static partial class DocxTemplateEngine
 
     private static bool IsEmptyRow(XElement row) =>
         string.IsNullOrWhiteSpace(RowText(row)) &&
+        row.Descendants(W + "bookmarkStart").Count() == row.Descendants(W + "bookmarkEnd").Count() &&
         !row.Descendants().Any(e => e.Name == W + "drawing" || e.Name == W + "pict" || e.Name == W + "object" || e.Name == W + "sym");
 
     private static bool ContainsTag(string text, string tag) =>

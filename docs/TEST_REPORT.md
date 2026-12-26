@@ -13,7 +13,7 @@
 | Check | Command / Scope | Result | Details |
 | --- | --- | :---: | --- |
 | **Clean Build (`-warnaserror`)** | `dotnet build -c Release` | **PASSED** | 0 Warnings, 0 Errors. |
-| **Automated xUnit Test Suite** | `dotnet test -c Release` | **PASSED** | **482 / 482**, including the new `HandoverReleaseReviewTests` (15 cases) and `InstalledSoftwareNoticeTests` (10 cases). |
+| **Automated xUnit Test Suite** | `dotnet test -c Release` | **PASSED** | **501 / 501**, including the new `HandoverReleaseReviewTests` (15 cases) `InstalledSoftwareNoticeTests` (10 cases) and `HandoverIndependentReviewTests` (19 cases). |
 | **New tests fail without the fixes** | 14 of the 15 cases run on the previous commit | **PASSED** | 13 failed; the other one guards behavior that must not change. The fifteenth case tests a method that did not exist before. |
 | **Vulnerable packages** | `dotnet list package --vulnerable --include-transitive` | **PASSED** | None. |
 | **Packaging** | `publish.ps1 -OutputRoot <temp>` | **PASSED** | Setup, Portable and Slim packages named `v0.9.6`, with checksums. Only the Portable program was started. |
@@ -22,7 +22,7 @@
 | **Installed applications option off** | `InstalledSoftwareNoticeTests`; masked live runs of all three report types with `--no-software`, PDF pages viewed; Standard run of the Portable package with `--software` | **PASSED (after fix)** | 8 of 10 cases failed before the change. Off: PDF, HTML and CSV (and DOCX for Standard and Advanced) state it, and the One-Page Summary stays on one page. On: 115 applications listed, no notice. |
 | **Option buttons** | Program window driven by UI Automation, both languages | **PASSED** | The text changes between On and Off with the state. |
 | **Screenshots** | Program windows captured with demo data | **PASSED** | Viewed one by one. User settings, logo and templates restored byte for byte. |
-| **Independent review by a second AI model of the archive, register and Word form code** | Google Gemini | **NOT TESTED** | The service did not answer (timeouts and overload). |
+| **Independent review of the archive, register and Word form code** (2026-12-27) | Source code read by a second AI model (Google Gemini) in five parts; every claim checked here with synthetic values | **PASSED (after fix)** | `HandoverIndependentReviewTests`: 15 of the first 17 cases failed before the fixes, the other 2 guard behavior that must not change. No defect was reported in the record and CSV code. Whether Word really runs or loads the refused constructions was not tried; they are refused as a precaution. |
 | **Automatic tagging with a real, filled Word form** | — | **NOT TESTED** | Synthetic documents only. |
 | **Setup package: installation, update from v0.9.5, removal; Slim package** | — | **NOT TESTED** | Planned with the packages built by CI. |
 | **Printing on paper, Windows 10, Entra ID-joined devices, display scaling above 100 %, screen reader, LibreOffice** | — | **NOT TESTED** | |
