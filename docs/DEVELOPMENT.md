@@ -1,9 +1,9 @@
-# Developer Guide — SysLedger v0.9.5
+# Developer Guide — SysLedger v0.9.6
 
 ## Prerequisites
 - Windows 10 / 11 (`x64`)
 - [.NET 10 SDK](https://dotnet.microsoft.com/) (verified with `10.0.405`)
-- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.5-Setup-win-x64.exe`
+- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.6-Setup-win-x64.exe`
 
 ## Build, Test & Security Audit Commands
 

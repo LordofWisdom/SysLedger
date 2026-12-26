@@ -1,10 +1,29 @@
-# Test & Verification Report — SysLedger v0.9.5
+# Test & Verification Report — SysLedger v0.9.6
 
-**Date:** 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-26 (v0.9.6 release preparation) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
+
+## 0g. `v0.9.6` Release Preparation
+
+**Date:** 2026-12-26 · Windows 11 (`x64`), `.NET 10 SDK` · branch `release/v0.9.6` · standard user. Sections 0a to 0f describe the changes that are part of this version.
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Clean Build (`-warnaserror`)** | `dotnet build -c Release` | **PASSED** | 0 Warnings, 0 Errors. |
+| **Automated xUnit Test Suite** | `dotnet test -c Release` | **PASSED** | **472 / 472**, including the new `HandoverReleaseReviewTests` (15 cases). |
+| **New tests fail without the fixes** | 14 of the 15 cases run on the previous commit | **PASSED** | 13 failed; the other one guards behavior that must not change. The fifteenth case tests a method that did not exist before. |
+| **Vulnerable packages** | `dotnet list package --vulnerable --include-transitive` | **PASSED** | None. |
+| **Packaging** | `publish.ps1 -OutputRoot <temp>` | **PASSED** | Setup, Portable and Slim packages named `v0.9.6`, with checksums. Only the Portable program was started. |
+| **Live masked run** | Portable package, `--mode Advanced --silent --mask --software --docx`; 27 real values of the computer searched in PDF text, HTML, JSON, CSV and DOCX | **PASSED** | No personal or device value found. Two matches were checked and are not leaks: the author credit in the HTML footer, and a drive label that is also the name of an installed program (the label field itself is masked). |
+| **Handover form in the program window** | Portable program with demo reports, driven by UI Automation | **PASSED** | Form, record and both CSV files created; fields locked afterwards; the window reports the file name. |
+| **Screenshots** | Program windows captured with demo data | **PASSED** | Viewed one by one. User settings, logo and templates restored byte for byte. |
+| **Independent review by a second AI model of the archive, register and Word form code** | Google Gemini | **NOT TESTED** | The service did not answer (timeouts and overload). |
+| **Automatic tagging with a real, filled Word form** | — | **NOT TESTED** | Synthetic documents only. |
+| **Setup package: installation, update from v0.9.5, removal; Slim package** | — | **NOT TESTED** | Planned with the packages built by CI. |
+| **Printing on paper, Windows 10, Entra ID-joined devices, display scaling above 100 %, screen reader, LibreOffice** | — | **NOT TESTED** | |
 
 ## 0f. Unreleased Changes (Sprint-07, after `v0.9.5`)
 

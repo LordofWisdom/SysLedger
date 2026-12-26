@@ -1012,6 +1012,7 @@
   "handover.validation.ItemsBlockNotClosedInRow": "{{#Items}} and {{/Items}} must be in the same table row.",
   "handover.validation.NoTags": "The template has no tags; the form will stay blank.",
   "handover.validation.NoItemsBlock": "The template has no item row ({{#Items}}); the equipment list will not be written.",
+  "handover.validation.StrictFormat": "The form is saved as \"Strict Open XML\". In Word choose File > Save As > Word Document (*.docx) and retry.",
   "handover.validation.ExternalContent": "The form links to a picture or file somewhere else. In Word, delete the picture, insert it again from a file and retry.",
   "handover.validation.ActiveContent": "The form holds content that can run (a control, an embedded object, or a DDE or LINK field). It is not accepted for security reasons.",
   "handover.standard.fileName": "SysLedger_Standard_Handover_Form",

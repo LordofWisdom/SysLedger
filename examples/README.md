@@ -1,6 +1,6 @@
-# Sample Reports (`SysLedger v0.9.5`)
+# Sample Reports (`SysLedger v0.9.6`)
 
-All sample files in this directory are generated directly by **SysLedger v0.9.5**'s production report generators (`PdfReportGenerator`, `HtmlReportGenerator`, `JsonReportGenerator`, `CsvReportGenerator`) using **100% synthetic demo data** (`CORP-LT-07`, `Lenovo ThinkPad X1 Carbon Gen 12`, `Contoso Enterprise IT (Demo)`, `PF4X9012-DEMO`, `10.20.4.42`, `AA:BB:CC:DD:EE:11`).
+All sample files in this directory are generated directly by **SysLedger v0.9.6**'s production report generators (`PdfReportGenerator`, `HtmlReportGenerator`, `JsonReportGenerator`, `CsvReportGenerator`) using **100% synthetic demo data** (`CORP-LT-07`, `Lenovo ThinkPad X1 Carbon Gen 12`, `Contoso Enterprise IT (Demo)`, `PF4X9012-DEMO`, `10.20.4.42`, `AA:BB:CC:DD:EE:11`).
 
 **Zero real hostnames, serial numbers, IP/MAC addresses, usernames, or local user paths are included.** The handover block uses the synthetic technician `Demo Technician` and physical condition `Good`.
 

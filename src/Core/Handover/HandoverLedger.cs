@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Security;
 
 namespace ITDeviceReporting.Core.Handover;
@@ -79,28 +80,14 @@ public static class HandoverLedger
         string path = PathSecurity.SafeCombine(directory, baseName + RecordSuffix);
 
         string json = JsonSerializer.Serialize(record, JsonOptions);
-        using (var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        {
-            try
-            {
-                fs.Write(Utf8NoBom.GetBytes(json));
-                fs.Flush();
-            }
-            catch
-            {
-                // Disk full or removed: do not leave a cut-off record behind.
-                fs.Dispose();
-                try { File.Delete(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort */ }
-                throw;
-            }
-        }
+        PathSecurity.WriteNewFile(path, stream => stream.Write(Utf8NoBom.GetBytes(json)));
 
         try
         {
             Rebuild(directory);
             csvUpdated = true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException)
         {
             csvUpdated = false;
         }
@@ -153,10 +140,20 @@ public static class HandoverLedger
     /// <summary>
     /// Regenerates handover_records.csv and handover_items.csv from the JSON records. A damaged record is left out, but a
     /// record that is only locked at the moment stops the rebuild: the old list is better than one that lost a form.
+    /// Two running copies of the program take turns, otherwise the slower one could write a list without the newest form.
     /// </summary>
     public static void Rebuild(string directory, ICollection<string>? skipped = null)
     {
         Directory.CreateDirectory(directory);
+        DirectoryLock.Run("Handover", directory, () =>
+        {
+            RebuildCore(directory, skipped);
+            return true;
+        });
+    }
+
+    private static void RebuildCore(string directory, ICollection<string>? skipped)
+    {
         List<HandoverRecord> records = LoadRecords(directory, skipped, out int inaccessible);
         if (inaccessible > 0) throw new IOException($"{inaccessible} handover record(s) cannot be read at the moment; the register was not changed.");
         PathSecurity.AtomicWriteAllText(PathSecurity.SafeCombine(directory, RecordsCsvName), BuildRecordsCsv(records), Utf8Bom);

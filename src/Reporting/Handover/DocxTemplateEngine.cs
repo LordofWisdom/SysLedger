@@ -38,6 +38,7 @@ public static partial class DocxTemplateEngine
     /// <summary>Real forms stay far below this; deeper XML would overflow the stack while rows are copied.</summary>
     private const int MaxXmlDepth = 256;
 
+    private const string StrictNamespace = "http://purl.oclc.org/ooxml/";
     private const string SettingsPart = "word/settings.xml";
     private const string SettingsRelationships = "word/_rels/settings.xml.rels";
 
@@ -50,6 +51,10 @@ public static partial class DocxTemplateEngine
     // A DDE field makes Word start another program; a LINK field loads data from another file.
     [GeneratedRegex(@"^\s*(DDE(AUTO)?|LINK)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex UnsafeFieldRegex();
+
+    // These fields read a picture, a document or a database from elsewhere when Word updates them.
+    [GeneratedRegex(@"^\s*(INCLUDE(PICTURE|TEXT)?|IMPORT|DATABASE)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ExternalFieldRegex();
 
     // Anything between {{ and }} is treated as a tag, so a mistyped or re-cased tag is reported instead of silently
     // staying on the form.
@@ -316,36 +321,55 @@ public static partial class DocxTemplateEngine
     /// <summary>
     /// Reads field instructions the way Word does: from "begin" to "separate" or "end", also over several runs and
     /// paragraphs. A field whose name comes from another field is refused as well, because its name cannot be checked.
+    /// Returns the error code, or null when every field is harmless.
     /// </summary>
-    private static bool HasUnsafeField(XDocument doc)
+    private static string? FindUnsafeField(XDocument doc)
     {
-        if (doc.Descendants(W + "fldSimple").Any(f => UnsafeFieldRegex().IsMatch((string?)f.Attribute(W + "instr") ?? string.Empty))) return true;
+        string? problem = null;
+        foreach (string instruction in FieldInstructions(doc))
+        {
+            if (UnsafeFieldRegex().IsMatch(instruction)) return "ActiveContent";
+            if (ExternalFieldRegex().IsMatch(instruction)) problem = "ExternalContent";
+        }
 
+        return problem;
+    }
+
+    private static IEnumerable<string> FieldInstructions(XDocument doc)
+    {
+        const string unknownName = "DDE"; // a name that cannot be read is treated like the worst one
         var open = new Stack<StringBuilder?>(); // null: the instruction is complete, the field result follows
         foreach (XElement e in doc.Descendants())
         {
-            if (e.Name == W + "instrText" || e.Name == W + "delInstrText")
+            if (e.Name == W + "fldSimple")
+            {
+                yield return (string?)e.Attribute(W + "instr") ?? string.Empty;
+            }
+            else if (e.Name == W + "instrText" || e.Name == W + "delInstrText")
             {
                 if (open.TryPeek(out StringBuilder? instruction)) instruction?.Append(e.Value);
-                else if (UnsafeFieldRegex().IsMatch(e.Value)) return true;
+                else yield return e.Value;
             }
             else if (e.Name == W + "fldChar")
             {
                 string? type = (string?)e.Attribute(W + "fldCharType");
                 if (type == "begin")
                 {
-                    if (open.TryPeek(out StringBuilder? outer) && outer is not null && string.IsNullOrWhiteSpace(outer.ToString())) return true;
+                    if (open.TryPeek(out StringBuilder? outer) && outer is not null && string.IsNullOrWhiteSpace(outer.ToString())) yield return unknownName;
                     open.Push(new StringBuilder());
                 }
                 else if (open.TryPop(out StringBuilder? finished))
                 {
-                    if (finished is not null && UnsafeFieldRegex().IsMatch(finished.ToString())) return true;
+                    if (finished is not null) yield return finished.ToString();
                     if (type == "separate") open.Push(null);
                 }
             }
         }
 
-        return open.Any(rest => rest is not null && UnsafeFieldRegex().IsMatch(rest.ToString()));
+        foreach (StringBuilder? rest in open)
+        {
+            if (rest is not null) yield return rest.ToString();
+        }
     }
 
     private static Dictionary<string, XDocument> ReadParts(byte[] bytes, DocxTemplateValidationResult result)
@@ -387,11 +411,23 @@ public static partial class DocxTemplateEngine
         ZipArchiveEntry? contentTypes = zip.Entries.FirstOrDefault(e => e.FullName.Equals("[Content_Types].xml", StringComparison.OrdinalIgnoreCase));
         if (contentTypes is not null)
         {
-            using var reader = new StreamReader(contentTypes.Open(), Encoding.UTF8);
-            if (reader.ReadToEnd().Contains("macroEnabled", StringComparison.OrdinalIgnoreCase))
+            using Stream types = contentTypes.Open();
+            foreach (XElement e in LoadSafe(types).Descendants())
             {
-                result.Errors.Add("MacroEnabled");
-                return parts;
+                string type = (string?)e.Attribute("ContentType") ?? string.Empty;
+                if (type.Contains("macroEnabled", StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Errors.Add("MacroEnabled");
+                    return parts;
+                }
+
+                // Word always names these parts .xml. Under another name the checks below would not look inside.
+                string part = (string?)e.Attribute("PartName") ?? "." + (string?)e.Attribute("Extension");
+                if (type.Contains("wordprocessingml", StringComparison.OrdinalIgnoreCase) && !part.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Errors.Add("NotDocx");
+                    return parts;
+                }
             }
         }
 
@@ -418,10 +454,18 @@ public static partial class DocxTemplateEngine
             // Footnotes, comments and other parts are not filled in, but their fields run as well.
             using Stream s = e.Open();
             XDocument doc = LoadSafe(s);
-            if (isPart) parts[name] = doc;
-            if (HasUnsafeField(doc))
+
+            // "Strict Open XML" uses other names for everything: no tag would be found and no field checked.
+            if (doc.Root!.DescendantsAndSelf().Any(e => e.Name.NamespaceName.StartsWith(StrictNamespace, StringComparison.OrdinalIgnoreCase)))
             {
-                result.Errors.Add("ActiveContent");
+                result.Errors.Add("StrictFormat");
+                return parts;
+            }
+
+            if (isPart) parts[name] = doc;
+            if (FindUnsafeField(doc) is { } fieldProblem)
+            {
+                result.Errors.Add(fieldProblem);
                 return parts;
             }
         }

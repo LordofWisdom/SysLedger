@@ -39,8 +39,7 @@ public static class HandoverTemplateStore
             target = PathSecurity.SafeCombine(dir, $"{stem}_{i}.docx");
         }
 
-        using var fs = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        fs.Write(template);
+        PathSecurity.WriteNewFile(target, stream => stream.Write(template));
         return target;
     }
 

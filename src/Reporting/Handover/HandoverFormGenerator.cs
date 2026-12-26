@@ -115,10 +115,7 @@ public static class HandoverFormGenerator
         string baseName = HandoverLedger.BuildUniqueBaseName(handoverDirectory, record);
         string docxPath = PathSecurity.SafeCombine(handoverDirectory, baseName + ".docx");
 
-        using (var fs = new FileStream(docxPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        {
-            fs.Write(filled);
-        }
+        PathSecurity.WriteNewFile(docxPath, stream => stream.Write(filled));
 
         string recordPath;
         bool registerUpdated;
@@ -129,7 +126,7 @@ public static class HandoverFormGenerator
         catch
         {
             // A form without its record would be invisible to analytics; do not leave half a result behind.
-            try { File.Delete(docxPath); } catch (IOException) { /* best effort */ }
+            try { File.Delete(docxPath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort */ }
             throw;
         }
 

@@ -4,7 +4,7 @@
 
 **SysLedger** *(formerly previewed as SysBrief)* is engineered as a local, strictly **read-only**, offline-first Windows diagnostics and IT inventory reporting tool.
 
-### Implemented Controls (`v0.9.5`)
+### Implemented Controls (`v0.9.6`)
 
 1. **Read-Only Local Data Collection & Strictly Offline Default**
    - Uses read-only WMI/CIM, Win32 (`CfgMgr32`, `User32`, `Shell32`, `Propsys`), Registry, Event Log (`EventLogReader`), and strictly offline Windows Update Agent (`Online = false`, timeout-guarded, COM-released) APIs.
@@ -18,7 +18,7 @@
 3. **Browser-Independent Native PDF Generation**
    - `PdfReportGenerator` renders A4 PDFs directly in-process via MIT-licensed `PDFsharp 6.2.4` and local TrueType system fonts — zero external browser execution, zero temporary browser profiles, and zero `--no-sandbox` exposure.
 4. **Least-Privilege Startup, Safe Process Runner & Hardened UAC Relaunch**
-   - Application manifest requests `asInvoker` (no UAC elevation on startup); `SysLedger-v0.9.5-Setup-win-x64.exe` defaults to per-user least-privilege (`PrivilegesRequired=lowest`).
+   - Application manifest requests `asInvoker` (no UAC elevation on startup); `SysLedger-v0.9.6-Setup-win-x64.exe` defaults to per-user least-privilege (`PrivilegesRequired=lowest`).
    - Helper executables (`nvidia-smi.exe`, `dsregcmd.exe`) are executed exclusively through `SafeProcessRunner`, which enforces protected `System32` / `Program Files` path validation (`PathSecurity.IsTrustedProtectedExecutable`), asynchronous stdout/stderr draining prior to `WaitForExit`, and process-tree termination on timeout.
    - Optional UAC elevation arguments are whitelisted by `CommandLineGuard` (including `--no-software`, `--no-mask`, `--no-net-probe`) and escaped with Win32 `CommandLineToArgvW` backslash rules (`SafeProcessRunner.EscapeWindowsArgument`).
 5. **Path Containment, Symlink/Junction Protection & Archive Integrity**
@@ -45,7 +45,7 @@
    - Dependabot proposes NuGet and GitHub Actions updates weekly. PDFsharp `>= 6.5.0` is ignored because those versions are AGPL / commercial with a runtime license check; `DependencyLicenseTests` fails the build if PDFsharp is raised to 6.5.0 or later.
 
 11. **Handover Templates and Local Files as Untrusted Input** *(unreleased)*
-   - `DocxTemplateEngine` refuses macro files, DTDs, oversized or extremely nested XML, linked outside content, ActiveX controls, embedded binary objects and DDE fields, and removes the link to an attached `.dotx`. A logo is redrawn, so nothing but its pixels reaches the form.
+   - `DocxTemplateEngine` refuses macro files, DTDs, oversized or extremely nested XML, linked outside content, ActiveX controls, embedded binary objects, DDE and LINK fields, fields that load another file (`INCLUDEPICTURE`, `INCLUDETEXT`, `DATABASE`), Word parts under an unusual file name and the *Strict Open XML* format, and removes the link to an attached `.dotx`. A logo is redrawn, so nothing but its pixels reaches the form.
    - A damaged `Reports_Index.json` or `preferences.json` is kept as a copy and replaced by a rebuilt list or the defaults; a locked index is never overwritten.
    - Native Windows libraries are resolved only from `System32` (`DefaultDllImportSearchPaths`), and Windows Explorer is started by its full path.
 
@@ -53,7 +53,7 @@
 
 - An elevated run uses the same `%LocalAppData%` profile folder as a normal run of the same user. A program that already runs under that account can change the settings or the report list there. File paths from both are validated, but the folder itself is not a security boundary.
 - The archive lock covers one Windows session. Two people signed in at the same time who write to the same report folder are not synchronized with each other.
-- Distributed binaries (`SysLedger-v0.9.5-Setup-win-x64.exe`, `SysLedger-v0.9.5-Portable-win-x64.exe` and the Slim ZIP) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
+- Distributed binaries (`SysLedger-v0.9.6-Setup-win-x64.exe`, `SysLedger-v0.9.6-Portable-win-x64.exe` and the Slim ZIP) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
 - Crash dump files are inspected for metadata only; deep faulting-driver symbol analysis requires local WinDbg.
 
 ### Reporting a Vulnerability
