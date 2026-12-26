@@ -297,6 +297,11 @@ public sealed class DocxReportGenerator : IReportGenerator
                 loc.Get("software.col.arch"),
                 loc.Get("software.col.scope")], swRows));
         }
+        else
+        {
+            body.AppendLine(MakeHeading(loc.Get("nav.section.software"), "22", "1E3A5F"));
+            body.AppendLine(MakeParagraph(loc.Get(report.HasSoftwareInventory ? "software.empty" : "software.notIncluded"), "475569", 18));
+        }
 
         // Warnings
         if (report.Warnings.Count > 0)

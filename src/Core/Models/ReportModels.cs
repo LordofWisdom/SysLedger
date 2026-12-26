@@ -132,6 +132,10 @@ public sealed class FullDeviceReport
     public string AppVersion { get; set; } = ITDeviceReporting.Core.AppInfo.Version;
     public bool IsMasked { get; set; }
     public bool SoftwareScanEnabled { get; set; }
+
+    /// <summary>False when the report was made with the installed applications option off; reports then say so.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasSoftwareInventory => SoftwareScanEnabled || Core.InstalledSoftware.Count > 0;
     public ReportMode Mode { get; set; } = ReportMode.Standard;
     public string LanguageCode { get; set; } = "tr-TR";
     public DateTimeOffset GeneratedAt { get; set; } = DateTimeOffset.Now;

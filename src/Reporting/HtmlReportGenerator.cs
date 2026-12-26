@@ -97,7 +97,6 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         // Sticky Navigation Bar
         sb.AppendLine("  <nav class=\"sticky-nav no-print\" aria-label=\"Report Sections\">");
         sb.AppendLine("    <div class=\"nav-inner\">");
-        bool showSoftware = report.Core.InstalledSoftware.Count > 0 || report.SoftwareScanEnabled;
         AppendNavLink(sb, "overview", loc.Get("nav.section.overview"), true);
         AppendNavLink(sb, "device", loc.Get("nav.section.device"));
         AppendNavLink(sb, "os", loc.Get("nav.section.os"));
@@ -109,7 +108,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         AppendNavLink(sb, "network", loc.Get("nav.section.network"));
         if (adv && report.Health is not null) AppendNavLink(sb, "findings", loc.Get("nav.section.findings"));
         if (adv && report.Health is not null) AppendNavLink(sb, "recommendations", loc.Get("nav.section.recommendations"));
-        if (showSoftware) AppendNavLink(sb, "software", loc.Get("nav.section.software"));
+        AppendNavLink(sb, "software", loc.Get("nav.section.software"));
         sb.AppendLine("    </div>");
         sb.AppendLine("  </nav>");
         sb.AppendLine("</header>");
@@ -158,11 +157,8 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             AppendRecommendationsSection(sb, report.Health, loc);
         }
 
-        // 11. INSTALLED SOFTWARE (Optional appendix when enabled or populated)
-        if (showSoftware)
-        {
-            AppendInstalledSoftwareSection(sb, report.Core.InstalledSoftware, loc);
-        }
+        // 11. INSTALLED SOFTWARE (appendix; says so when the option was off)
+        AppendInstalledSoftwareSection(sb, report, loc);
 
         // Warnings & Standards Disclaimer Footer
         AppendWarningsAndFooter(sb, report, loc);
@@ -794,18 +790,20 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
         sb.AppendLine("</section>");
     }
 
-    private static void AppendInstalledSoftwareSection(StringBuilder sb, List<InstalledSoftwareInfo> software, ILocalizer loc)
+    private static void AppendInstalledSoftwareSection(StringBuilder sb, FullDeviceReport report, ILocalizer loc)
     {
+        List<InstalledSoftwareInfo> software = report.Core.InstalledSoftware;
         static string H(string? v) => SafeTextEncoder.HtmlEncode(v ?? string.Empty);
         static string PublisherKey(string? publisher) =>
             string.IsNullOrWhiteSpace(publisher) ? "__none__" : publisher.Trim().ToLowerInvariant();
 
         sb.AppendLine("<section id=\"software\" class=\"section\">");
-        sb.AppendLine($"  <h2 class=\"section-title\">{H(loc.Get("nav.section.software"))} ({software.Count})</h2>");
+        string countSuffix = report.HasSoftwareInventory ? $" ({software.Count})" : string.Empty;
+        sb.AppendLine($"  <h2 class=\"section-title\">{H(loc.Get("nav.section.software"))}{countSuffix}</h2>");
 
         if (software.Count == 0)
         {
-            sb.AppendLine($"  <p class=\"muted\">{H(loc.Get("software.empty"))}</p>");
+            sb.AppendLine($"  <p class=\"muted\">{H(loc.Get(report.HasSoftwareInventory ? "software.empty" : "software.notIncluded"))}</p>");
             sb.AppendLine("</section>");
             return;
         }

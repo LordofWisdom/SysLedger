@@ -13,12 +13,14 @@
 | Check | Command / Scope | Result | Details |
 | --- | --- | :---: | --- |
 | **Clean Build (`-warnaserror`)** | `dotnet build -c Release` | **PASSED** | 0 Warnings, 0 Errors. |
-| **Automated xUnit Test Suite** | `dotnet test -c Release` | **PASSED** | **472 / 472**, including the new `HandoverReleaseReviewTests` (15 cases). |
+| **Automated xUnit Test Suite** | `dotnet test -c Release` | **PASSED** | **482 / 482**, including the new `HandoverReleaseReviewTests` (15 cases) and `InstalledSoftwareNoticeTests` (10 cases). |
 | **New tests fail without the fixes** | 14 of the 15 cases run on the previous commit | **PASSED** | 13 failed; the other one guards behavior that must not change. The fifteenth case tests a method that did not exist before. |
 | **Vulnerable packages** | `dotnet list package --vulnerable --include-transitive` | **PASSED** | None. |
 | **Packaging** | `publish.ps1 -OutputRoot <temp>` | **PASSED** | Setup, Portable and Slim packages named `v0.9.6`, with checksums. Only the Portable program was started. |
 | **Live masked run** | Portable package, `--mode Advanced --silent --mask --software --docx`; 27 real values of the computer searched in PDF text, HTML, JSON, CSV and DOCX | **PASSED** | No personal or device value found. Two matches were checked and are not leaks: the author credit in the HTML footer, and a drive label that is also the name of an installed program (the label field itself is masked). |
 | **Handover form in the program window** | Portable program with demo reports, driven by UI Automation | **PASSED** | Form, record and both CSV files created; fields locked afterwards; the window reports the file name. |
+| **Installed applications option off** | `InstalledSoftwareNoticeTests`; masked live runs of all three report types with `--no-software`, PDF pages viewed; Standard run of the Portable package with `--software` | **PASSED (after fix)** | 8 of 10 cases failed before the change. Off: PDF, HTML and CSV (and DOCX for Standard and Advanced) state it, and the One-Page Summary stays on one page. On: 115 applications listed, no notice. |
+| **Option buttons** | Program window driven by UI Automation, both languages | **PASSED** | The text changes between On and Off with the state. |
 | **Screenshots** | Program windows captured with demo data | **PASSED** | Viewed one by one. User settings, logo and templates restored byte for byte. |
 | **Independent review by a second AI model of the archive, register and Word form code** | Google Gemini | **NOT TESTED** | The service did not answer (timeouts and overload). |
 | **Automatic tagging with a real, filled Word form** | — | **NOT TESTED** | Synthetic documents only. |

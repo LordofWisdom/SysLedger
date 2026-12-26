@@ -367,10 +367,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         }
 
         // 10. Installed Applications Appendix
-        if (report.SoftwareScanEnabled || c.InstalledSoftware.Count > 0)
-        {
-            RenderInstalledSoftwareSection(ctx, c.InstalledSoftware, loc);
-        }
+        RenderInstalledSoftwareSection(ctx, report, loc);
 
         // 11. Collection Warnings & Standards Disclaimer
         ctx.EnsureSpace(58);
@@ -671,8 +668,16 @@ public sealed partial class PdfReportGenerator : IReportGenerator
             severityColumnIndex: 0);
     }
 
-    private static void RenderInstalledSoftwareSection(PdfFlowContext ctx, List<InstalledSoftwareInfo> software, ILocalizer loc)
+    private static void RenderInstalledSoftwareSection(PdfFlowContext ctx, FullDeviceReport report, ILocalizer loc)
     {
+        List<InstalledSoftwareInfo> software = report.Core.InstalledSoftware;
+        if (!report.HasSoftwareInventory)
+        {
+            ctx.DrawSectionHeading(loc.Get("nav.section.software"));
+            ctx.DrawParagraph(loc.Get("software.notIncluded"), MutedColor);
+            return;
+        }
+
         ctx.DrawSectionHeading($"{loc.Get("nav.section.software")} ({software.Count})");
         if (software.Count == 0)
         {

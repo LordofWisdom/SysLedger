@@ -215,10 +215,7 @@ public sealed partial class HtmlReportGenerator
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.osInstallDate"))}</th><td>{eOpt(c.OsInstallDate)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.lastBoot"))}</th><td>{eOpt(c.LastBootText)}</td></tr>");
         sb.AppendLine($"        <tr><th>{e(loc.Get("field.uptime"))}</th><td>{eOpt(c.UptimeText)}</td></tr>");
-        if (c.InstalledSoftware.Count > 0)
-        {
-            sb.AppendLine($"        <tr><th>{e(loc.Get("nav.section.software"))}</th><td>{c.InstalledSoftware.Count}</td></tr>");
-        }
+        sb.AppendLine($"        <tr><th>{e(loc.Get("nav.section.software"))}</th><td>{(report.HasSoftwareInventory ? c.InstalledSoftware.Count : e(loc.Get("software.notIncludedShort")))}</td></tr>");
         sb.AppendLine("      </table>");
         sb.AppendLine("    </section>");
 

@@ -205,7 +205,7 @@ SysLedger/
 ├── build/               # publish.ps1 (build/test/audit/package) & installer.iss (Inno Setup 6)
 ├── docs/                # Architecture, Code Review, Patch, Test & Enterprise Field Test Scenarios
 ├── examples/            # 100% synthetic sample PDF, HTML, JSON, and CSV outputs (CORP-LT-07)
-├── tests/               # Automated xUnit suite (472 tests)
+├── tests/               # Automated xUnit suite (482 tests)
 ├── llms.txt             # Structured product metadata for AI assistants and search discoverability
 ├── PRIVACY.md           # Data inventory: collected fields, masking status, local data flow
 ├── SysLedger.sln        # Visual Studio / .NET 10 solution
@@ -269,7 +269,7 @@ How releases are built and signed:
 ## 15. Testing
 
 - **Release Build (`-warnaserror`):** Passing (**0 Warnings, 0 Errors**)
-- **Automated xUnit Test Suite:** Passing (**472 / 472** tests, including masked-output coverage (no host / domain / tenant / account names in content, file names or the archive index), single version source, dependency license guard, software categorization, multi-source serial verification, network adapter classification, 1-page technician sign-off PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, report-diff trend analysis, handover fields in every format, localization key coverage, and reproducible synthetic samples)
+- **Automated xUnit Test Suite:** Passing (**482 / 482** tests, including masked-output coverage (no host / domain / tenant / account names in content, file names or the archive index), single version source, dependency license guard, software categorization, multi-source serial verification, network adapter classification, 1-page technician sign-off PDF, secret redaction, masked Diagnostic ZIP exports across Entra ID, Domain, and Workgroup scenarios, report-diff trend analysis, handover fields in every format, localization key coverage, and reproducible synthetic samples)
 - **NuGet Vulnerability Scan:** **0 vulnerable packages** across all 7 projects
 - **Live Windows 11 (x64) `--silent --mask` run:** Passing on `v0.9.6` (`Advanced`; 27 real values of the computer searched in PDF, HTML, JSON, CSV and DOCX, no personal or device value left)
 
@@ -298,7 +298,7 @@ See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## 18. Version History
 
-- **`v0.9.6`:** Masking gaps closed (account names without domain, e-mail addresses, notes, drive labels, share paths, short serial numbers, job titles); handover forms with logo or your own Word form and a register for Excel / Power BI; offline Snipe-IT inventory export; simpler home, result and Report Center screens; NVMe disk serial numbers; 472 xUnit tests.
+- **`v0.9.6`:** Masking gaps closed (account names without domain, e-mail addresses, notes, drive labels, share paths, short serial numbers, job titles); handover forms with logo or your own Word form and a register for Excel / Power BI; offline Snipe-IT inventory export; simpler home, result and Report Center screens; NVMe disk serial numbers; 482 xUnit tests.
 - **`v0.9.5` (2026-12-20):** Masked reports hide the computer name (keyed `HOST-xxxxxx` alias in content, file names and the archive index), domain, Entra tenant and account prefixes; update check off by default for new installations; single version source; PDFsharp kept on the MIT 6.2.x line; test and CI dependency updates; 203 xUnit tests.
 - **`v0.9.4` (2026-12-16, updated 2026-12-19):** Developer Mode & Diagnostic Export Center, multi-source serial verification, categorized software and multi-adapter network inventory, Report Center checkbox comparison with trend analysis and Markdown export, technician & handover details in every output format, SysBrief → SysLedger installer migration, 188 xUnit tests.
 - **`v0.9.3` (2026-12-15):** Rebrand to `SysLedger`, P0–P3 security & data-accuracy hardening (22 findings resolved), opt-in network probe, SHA-256 HTML CSP, 109 xUnit tests, bilingual docs & AI transparency disclosure.

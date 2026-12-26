@@ -182,11 +182,8 @@ public partial class GenerateReportView : UserControl, IDisposable
         BtnCopyFolderPath.Content = _loc.Get("result.copyPath");
         BtnNewReport.Content = _loc.Get("result.newReport");
         TxtQuickOptionsLabel.Text = _loc.Get("home.optionsLabel");
-        TglIncludeSoftware.Content = _loc.Get("home.toggle.software");
         TglIncludeSoftware.ToolTip = _loc.Get("home.toggle.softwareTip");
-        TglMaskSensitive.Content = _loc.Get("home.toggle.masked");
         TglMaskSensitive.ToolTip = _loc.Get("home.toggle.maskedTip");
-        TglIncludeDocx.Content = _loc.Get("home.toggle.docx");
         TglIncludeDocx.ToolTip = _loc.Get("home.toggle.docxTip");
         TglHandoverDetails.Content = _loc.Get("home.toggle.handover");
         TglHandoverDetails.ToolTip = _loc.Get("home.toggle.handoverTip");
@@ -235,10 +232,21 @@ public partial class GenerateReportView : UserControl, IDisposable
         {
             _syncingOptionToggles = false;
         }
+        ShowOptionState(TglIncludeSoftware, "home.toggle.software");
+        ShowOptionState(TglMaskSensitive, "home.toggle.masked");
+        ShowOptionState(TglIncludeDocx, "home.toggle.docx");
         string docxSuffix = _prefs.IncludeDocx ? " · DOCX" : string.Empty;
         TxtOnePageOutputs.Text = "PDF · HTML · JSON · CSV";
         TxtStandardOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
         TxtAdvancedOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
+    }
+
+    /// <summary>Writes On / Off on the button, so the state does not depend on its color. Screen readers announce the state themselves.</summary>
+    private void ShowOptionState(System.Windows.Controls.Primitives.ToggleButton option, string labelKey)
+    {
+        string label = _loc!.Get(labelKey);
+        option.Content = _loc.Format(option.IsChecked == true ? "home.toggle.on" : "home.toggle.off", label);
+        System.Windows.Automation.AutomationProperties.SetName(option, label);
     }
 
     private void OnQuickOptionToggled(object sender, RoutedEventArgs e)

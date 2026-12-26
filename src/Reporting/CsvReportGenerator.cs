@@ -226,6 +226,14 @@ public sealed class CsvReportGenerator : IReportGenerator
                 ]));
             }
         }
+        else
+        {
+            sb.AppendLine();
+            sb.AppendLine(string.Join(sep, [
+                SafeTextEncoder.CsvEscape(loc.Get("nav.section.software")),
+                SafeTextEncoder.CsvEscape(loc.Get(report.HasSoftwareInventory ? "software.empty" : "software.notIncluded"))
+            ]));
+        }
 
         return sb.ToString();
     }

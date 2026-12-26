@@ -252,10 +252,7 @@ public sealed partial class PdfReportGenerator
             (loc.Get("field.uptime"), OrDash(c.UptimeText)),
             (loc.Get("component.privilege"), report.IsAdministrator ? loc.Get("home.privilegeAdmin") : loc.Get("home.privilegeStandard"))
         };
-        if (report.SoftwareScanEnabled || c.InstalledSoftware.Count > 0)
-        {
-            sysRows.Add((loc.Get("nav.section.software"), $"{c.InstalledSoftware.Count}"));
-        }
+        sysRows.Add((loc.Get("nav.section.software"), report.HasSoftwareInventory ? $"{c.InstalledSoftware.Count}" : loc.Get("software.notIncludedShort")));
         cards.Add(new(loc.Get("group.system"), sysRows));
         return cards;
     }

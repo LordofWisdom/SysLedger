@@ -29,6 +29,8 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 ### Changed
 - **Clearer description of the program:** README, the About window and the file details now say that SysLedger creates both system reports and handover forms.
 - **Simpler home screen:** the report types come first with short descriptions and one highlighted button; options and folder are below. The three-step guide is shown only until the first report exists, afterwards the last report is one click away.
+- **Report options show their state in words:** the buttons on the home screen read *Installed Apps: On* or *Installed Apps: Off* instead of differing by color only.
+- **Reports say when installed applications were left out:** with the option off, the section disappeared without a word. HTML, PDF, DOCX and CSV reports and the One-Page Summary now state that the option was off.
 - **Result screen:** *Open Report* is the main button, with health score, data coverage and collection warnings at a glance.
 - **Report Center:** *Open Report*, *Handover Form* and *Compare* stay visible; the other actions are in *More* and in the right-click menu. Enter, F2, Delete and double click work in the list, names use two lines, and bulk buttons appear only while reports are ticked.
 - **Messages use themed windows** with buttons named after the action. When something would be lost, the focus is on *Cancel*. The administrator question can be switched off until the program closes.
