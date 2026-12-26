@@ -24,7 +24,7 @@ public static class MaskAliasKeyStore
         try
         {
             string dir = string.IsNullOrWhiteSpace(directory)
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ITDeviceReporting")
+                ? UserDataFolder.Root
                 : directory;
             string path = Path.Combine(dir, KeyFileName);
 

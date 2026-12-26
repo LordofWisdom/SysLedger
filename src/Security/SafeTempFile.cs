@@ -50,10 +50,7 @@ public sealed class SafeTempFile : IDisposable
             }
 
             // Clean up stale fallback WebView2 session profiles older than 24 hours to prevent unbounded disk growth
-            string webViewSessionRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ITDeviceReporting",
-                "WebView2-Session");
+            string webViewSessionRoot = Path.Combine(UserDataFolder.Root, "WebView2-Session");
             if (Directory.Exists(webViewSessionRoot))
             {
                 DateTime sessionCutoffUtc = DateTime.UtcNow - TimeSpan.FromHours(24);

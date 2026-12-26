@@ -27,7 +27,7 @@ public static class HandoverBrandingStore
     private static ReadOnlySpan<byte> PngSignature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     public static string DefaultDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ITDeviceReporting", "Branding");
+        Path.Combine(UserDataFolder.Root, "Branding");
 
     public static void Save(byte[] logoPng, string? directory = null)
     {

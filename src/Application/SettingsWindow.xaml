@@ -21,14 +21,9 @@
                 BorderThickness="0,0,0,1"
                 Padding="22,15">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="36" Height="36" CornerRadius="9" Background="{DynamicResource BadgeBlueBgBrush}" Margin="0,0,12,0">
-                    <Viewbox Width="18" Height="18">
-                        <Path Fill="{DynamicResource PrimaryBrush}" Data="M19.14,12.94a7.43,7.43 0 0,0 .05-.94a7.43,7.43 0 0,0 -.05-.94l2.03-1.58a.5.5 0 0,0 .12-.64l-1.92-3.32a.5.5 0 0,0 -.6-.22l-2.39.96a7.06,7.06 0 0,0 -1.62-.94l-.36-2.54a.48.48 0 0,0 -.48-.41h-3.84a.48.48 0 0,0 -.48.41l-.36,2.54a7.06,7.06 0 0,0 -1.62.94l-2.39-.96a.5.5 0 0,0 -.6.22L2.71,8.84a.5.5 0 0,0 .12.64l2.03,1.58a7.43,7.43 0 0,0 -.05.94a7.43,7.43 0 0,0 .05.94l-2.03,1.58a.5.5 0 0,0 -.12.64l1.92,3.32a.5.5 0 0,0 .6.22l2.39-.96a7.06,7.06 0 0,0 1.62.94l.36,2.54a.48.48 0 0,0 .48.41h3.84a.48.48 0 0,0 .48-.41l.36-2.54a7.06,7.06 0 0,0 1.62-.94l2.39.96a.5.5 0 0,0 .6-.22l1.92-3.32a.5.5 0 0,0 -.12-.64ZM12,15.6A3.6,3.6 0 1,1 15.6,12A3.6,3.6 0 0,1 12,15.6Z"/>
-                    </Viewbox>
-                </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtHeaderTitle" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}"/>
-                    <TextBlock x:Name="TxtHeaderSubtitle" FontSize="11.8" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtHeaderTitle" Style="{StaticResource PageTitle}" FontSize="22"/>
+                    <TextBlock x:Name="TxtHeaderSubtitle" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -51,19 +46,19 @@
                                     Margin="10,0,0,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse x:Name="DotFolderStatus" Width="6.5" Height="6.5" Fill="{DynamicResource BadgeGreenFgBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="TxtFolderStatus" FontSize="10.8" FontWeight="Bold" Foreground="{DynamicResource BadgeGreenFgBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtFolderStatus" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadgeGreenFgBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                    <Path Fill="{DynamicResource PrimaryBrush}" Data="M10,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8A2,2 0 0,0 20,6H12L10,4Z"/>
+                                    <Path Fill="{DynamicResource TextSecondaryBrush}" Data="M10,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8A2,2 0 0,0 20,6H12L10,4Z"/>
                                 </Viewbox>
-                                <TextBlock x:Name="TxtOutputLabel" FontSize="13.8" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtOutputLabel" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </DockPanel>
 
-                        <TextBlock x:Name="TxtOutputHint" FontSize="11.8" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" LineHeight="17"/>
+                        <TextBlock x:Name="TxtOutputHint" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" LineHeight="17"/>
 
                         <!-- DPI-Safe Full-Width Path Input (Never Vertically Clipped!) -->
                         <TextBox x:Name="TxtFolder" AutomationProperties.LabeledBy="{Binding ElementName=TxtOutputLabel}"
@@ -87,7 +82,7 @@
                                 CornerRadius="7"
                                 Padding="10,7"
                                 Margin="0,6,0,0">
-                            <TextBlock x:Name="TxtFolderFeedback" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TxtFolderFeedback" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                         </Border>
                     </StackPanel>
                 </Border>
@@ -97,9 +92,9 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                             <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <Path Fill="{DynamicResource PrimaryBrush}" Data="M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12Z"/>
+                                <Path Fill="{DynamicResource TextSecondaryBrush}" Data="M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12Z"/>
                             </Viewbox>
-                            <TextBlock x:Name="TxtAppearanceSection" FontSize="13.8" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtAppearanceSection" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <Grid>
@@ -131,7 +126,7 @@
 
                             <!-- Row 2: Subtle Note Spanning Full Width Underneath -->
                             <TextBlock x:Name="TxtThemePrintNote" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
-                                       FontSize="11.2" Foreground="{DynamicResource TextMutedBrush}"
+                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
                                        Margin="0,8,0,0" TextWrapping="Wrap"/>
                         </Grid>
                     </StackPanel>
@@ -142,9 +137,9 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <Path Fill="{DynamicResource PrimaryBrush}" Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2ZM13,9V3.5L18.5,9H13ZM8,13H16V15H8V13ZM8,17H13V19H8V17Z"/>
+                                <Path Fill="{DynamicResource TextSecondaryBrush}" Data="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2ZM13,9V3.5L18.5,9H13ZM8,13H16V15H8V13ZM8,17H13V19H8V17Z"/>
                             </Viewbox>
-                            <TextBlock x:Name="TxtOptionsLabel" FontSize="13.8" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtOptionsLabel" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <!-- Toggle Row 1: Installed Software -->
@@ -155,7 +150,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                 <TextBlock x:Name="TxtSwTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock x:Name="TxtSwDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtSwDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkIncludeSoftware" AutomationProperties.LabeledBy="{Binding ElementName=TxtSwTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
@@ -170,7 +165,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                 <TextBlock x:Name="TxtMaskTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock x:Name="TxtMaskDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtMaskDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkMaskSensitive" AutomationProperties.LabeledBy="{Binding ElementName=TxtMaskTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
@@ -185,7 +180,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                 <TextBlock x:Name="TxtDocxTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock x:Name="TxtDocxDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtDocxDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkIncludeDocx" AutomationProperties.LabeledBy="{Binding ElementName=TxtDocxTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
@@ -197,9 +192,9 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <Path Fill="{DynamicResource PrimaryBrush}" Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1ZM11,7H13V13H11V7ZM11,15H13V17H11V15Z"/>
+                                <Path Fill="{DynamicResource TextSecondaryBrush}" Data="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1ZM11,7H13V13H11V7ZM11,15H13V17H11V15Z"/>
                             </Viewbox>
-                            <TextBlock x:Name="TxtUpdateSection" FontSize="13.8" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtUpdateSection" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <Grid Margin="0,2,0,11">
@@ -209,7 +204,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                 <TextBlock x:Name="TxtUpdateTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock x:Name="TxtUpdateDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtUpdateDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkCheckUpdates" AutomationProperties.LabeledBy="{Binding ElementName=TxtUpdateTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
@@ -223,7 +218,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                 <TextBlock x:Name="TxtNetProbeTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock x:Name="TxtNetProbeDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtNetProbeDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkEnableNetworkProbe" AutomationProperties.LabeledBy="{Binding ElementName=TxtNetProbeTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                         </Grid>
@@ -235,9 +230,9 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                <Path Fill="{DynamicResource PrimaryBrush}" Data="M8,3A2,2 0 0,0 6,5V9A2,2 0 0,1 4,11H3V13H4A2,2 0 0,1 6,15V19A2,2 0 0,0 8,21H10V19H8V14A2,2 0 0,0 6,12A2,2 0 0,0 8,10V5H10V3M16,3A2,2 0 0,1 18,5V9A2,2 0 0,0 20,11H21V13H20A2,2 0 0,0 18,15V19A2,2 0 0,1 16,21H14V19H16V14A2,2 0 0,1 18,12A2,2 0 0,1 16,10V5H14V3H16Z"/>
+                                <Path Fill="{DynamicResource TextSecondaryBrush}" Data="M8,3A2,2 0 0,0 6,5V9A2,2 0 0,1 4,11H3V13H4A2,2 0 0,1 6,15V19A2,2 0 0,0 8,21H10V19H8V14A2,2 0 0,0 6,12A2,2 0 0,0 8,10V5H10V3M16,3A2,2 0 0,1 18,5V9A2,2 0 0,0 20,11H21V13H20A2,2 0 0,0 18,15V19A2,2 0 0,1 16,21H14V19H16V14A2,2 0 0,1 18,12A2,2 0 0,1 16,10V5H14V3H16Z"/>
                             </Viewbox>
-                            <TextBlock x:Name="TxtDevSection" FontSize="13.8" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtDevSection" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
 
                         <Grid Margin="0,2,0,6">
@@ -247,7 +242,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                 <TextBlock x:Name="TxtDevModeTitle" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                <TextBlock x:Name="TxtDevModeDesc" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="TxtDevModeDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             </StackPanel>
                             <CheckBox x:Name="ChkDeveloperMode" AutomationProperties.LabeledBy="{Binding ElementName=TxtDevModeTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}" Checked="OnDeveloperModeToggled" Unchecked="OnDeveloperModeToggled"/>
                         </Grid>
@@ -263,7 +258,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                     <TextBlock x:Name="TxtVerboseLogTitle" FontSize="12.4" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                    <TextBlock x:Name="TxtVerboseLogDesc" FontSize="11.3" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="TxtVerboseLogDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                 </StackPanel>
                                 <CheckBox x:Name="ChkVerboseLogging" AutomationProperties.LabeledBy="{Binding ElementName=TxtVerboseLogTitle}" Grid.Column="1" Style="{StaticResource ToggleSwitchCheckBox}"/>
                             </Grid>
@@ -271,17 +266,17 @@
                             <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,0,0,10"/>
 
                             <!-- Diagnostic Export Center -->
-                            <TextBlock x:Name="TxtDiagExportTitle" FontSize="12.6" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" Margin="0,0,0,4"/>
-                            <TextBlock x:Name="TxtDiagExportDesc" FontSize="11.4" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="TxtDiagExportTitle" FontSize="12.6" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtDiagExportDesc" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
                             <CheckBox x:Name="ChkDiagRedact" IsChecked="True" Margin="0,0,0,8">
-                                <TextBlock x:Name="TxtDiagRedactLabel" FontSize="11.8" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TxtDiagRedactLabel" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                             </CheckBox>
 
                             <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="7" Padding="10,8" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock x:Name="TxtDiagContentsLabel" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="TxtDiagContentsList" FontSize="10.8" FontFamily="Consolas" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" LineHeight="15"/>
+                                    <TextBlock x:Name="TxtDiagContentsLabel" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="TxtDiagContentsList" FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" LineHeight="15"/>
                                 </StackPanel>
                             </Border>
 
@@ -292,7 +287,7 @@
                             </WrapPanel>
 
                             <Border x:Name="PanelDiagFeedback" Visibility="Collapsed" CornerRadius="7" Padding="10,7" Margin="0,6,0,0">
-                                <TextBlock x:Name="TxtDiagFeedback" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TxtDiagFeedback" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             </Border>
                         </StackPanel>
                     </StackPanel>

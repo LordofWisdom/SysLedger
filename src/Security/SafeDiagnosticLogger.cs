@@ -86,10 +86,7 @@ public sealed partial class SafeDiagnosticLogger
     {
         _logDirectory = !string.IsNullOrWhiteSpace(customDirectory)
             ? customDirectory
-            : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ITDeviceReporting",
-                "logs");
+            : Path.Combine(UserDataFolder.Root, "logs");
 
         _logFilePath = Path.Combine(_logDirectory, "app.log");
         _eventsFilePath = Path.Combine(_logDirectory, "app.events.jsonl");

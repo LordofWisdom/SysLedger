@@ -36,10 +36,7 @@ public sealed class UserPreferences
     public string? HandoverCommitmentText { get; set; }
     public string? LastInventoryExportFolder { get; set; }
 
-    private static string PreferencesFilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ITDeviceReporting",
-        "preferences.json");
+    private static string PreferencesFilePath => Path.Combine(UserDataFolder.Root, "preferences.json");
 
     public static UserPreferences Load()
     {

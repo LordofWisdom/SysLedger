@@ -20,7 +20,11 @@ public sealed class ThemeContrastTests
     [
         .. from text in Texts from surface in Surfaces select (text, surface),
         .. from color in new[] { "Blue", "Green", "Purple", "Amber", "Red" } select ($"Badge{color}FgBrush", $"Badge{color}BgBrush"),
-        (White, "PrimaryButtonBrush"), (White, "PrimaryHoverBrush"), (White, "HeaderTabActiveBrush"),
+        (White, "PrimaryButtonBrush"), (White, "PrimaryHoverBrush"), (White, "PrimaryPressedBrush"),
+        ("HeaderTabActiveFgBrush", "HeaderTabActiveBrush"), ("HeaderTitleBrush", "HeaderBgBrush"),
+        ("HeaderSubtitleBrush", "HeaderBgBrush"), ("HeaderSubtitleBrush", "HeaderTrackBrush"), ("HeaderSubtitleBrush", "HeaderButtonHoverBrush"),
+        ("HeaderSubtitleBrush", "SurfaceElevatedBrush"), ("PrimaryBrush", "SurfaceBrush"), ("TextMutedBrush", "SurfaceElevatedBrush"),
+        ("SecondaryBtnFgBrush", "SecondaryBtnHoverBrush"), ("DangerFgBrush", "DangerHoverBrush"),
         (White, "DangerSolidBrush"), (White, "DangerSolidHoverBrush"),
         ("DangerFgBrush", "DangerBgBrush"), ("DangerTextBrush", "SurfaceBrush"),
         ("SecondaryBtnFgBrush", "SecondaryBtnBgBrush"), ("FormatPillFgBrush", "FormatPillBgBrush"),
@@ -36,6 +40,7 @@ public sealed class ThemeContrastTests
         List<string> tooWeak = TextPairs.Select(p => (p.Text, p.Background, Minimum: 4.5))
             .Append(("InputBorderBrush", "InputBgBrush", 3.0))
             .Append(("InputBorderBrush", "SurfaceBrush", 3.0))
+            .Append(("PrimaryButtonBrush", "SurfaceBrush", 3.0))
             .Concat(FocusSurfaces.Select(surface => ("FocusRingBrush", surface, 3.0)))
             .Select(p => (p.Item1, p.Item2, p.Item3, Ratio: Contrast(Resolve(p.Item1), Resolve(p.Item2))))
             .Where(p => p.Ratio < p.Item3)

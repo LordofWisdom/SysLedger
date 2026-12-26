@@ -3,83 +3,84 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!-- Surfaces & Backgrounds -->
-    <SolidColorBrush x:Key="AppBgBrush" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="AppBgBrush" Color="#F5F5F7"/>
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F8FAFC"/>
-    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#F1F5F9"/>
-    <SolidColorBrush x:Key="RowHoverBrush" Color="#EFF6FF"/>
-    <SolidColorBrush x:Key="RowSelectedBrush" Color="#DBEAFE"/>
-    <SolidColorBrush x:Key="FooterBgBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#FAFAFB"/>
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#EDEDF0"/>
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#F2F4F7"/>
+    <SolidColorBrush x:Key="RowSelectedBrush" Color="#E2ECF4"/>
+    <SolidColorBrush x:Key="FooterBgBrush" Color="#F5F5F7"/>
 
     <!-- Top Header -->
-    <SolidColorBrush x:Key="HeaderBgBrush" Color="#0F2942"/>
-    <SolidColorBrush x:Key="HeaderLogoBgBrush" Color="#163654"/>
-    <SolidColorBrush x:Key="HeaderButtonBgBrush" Color="#1E3A5F"/>
-    <SolidColorBrush x:Key="HeaderButtonHoverBrush" Color="#2A4D7A"/>
-    <SolidColorBrush x:Key="HeaderTabActiveBrush" Color="#1D4ED8"/>
-    <SolidColorBrush x:Key="HeaderTitleBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="HeaderSubtitleBrush" Color="#CBD5E1"/>
-    <SolidColorBrush x:Key="DevBadgeBgBrush" Color="#164E63"/>
-    <SolidColorBrush x:Key="DevBadgeFgBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="HeaderBgBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderTrackBrush" Color="#EAEAEE"/>
+    <SolidColorBrush x:Key="HeaderButtonBgBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderButtonHoverBrush" Color="#EFEFF2"/>
+    <SolidColorBrush x:Key="HeaderTabActiveBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderTabActiveFgBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="HeaderTitleBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="HeaderSubtitleBrush" Color="#5C5C64"/>
+    <SolidColorBrush x:Key="DevBadgeBgBrush" Color="#EDEDF0"/>
+    <SolidColorBrush x:Key="DevBadgeFgBrush" Color="#47474C"/>
 
     <!-- Borders -->
-    <SolidColorBrush x:Key="BorderBrushMain" Color="#DCE4EE"/>
-    <SolidColorBrush x:Key="BorderBrushStrong" Color="#B8C7D9"/>
+    <SolidColorBrush x:Key="BorderBrushMain" Color="#E3E3E8"/>
+    <SolidColorBrush x:Key="BorderBrushStrong" Color="#CDCDD4"/>
 
     <!-- Typography (High Contrast Light Palette) -->
-    <SolidColorBrush x:Key="TextHeadingBrush" Color="#0F2942"/>
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A"/>
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#334155"/>
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#52647A"/>
+    <SolidColorBrush x:Key="TextHeadingBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#47474C"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#5C5C64"/>
 
     <!-- Brand & Actions -->
-    <SolidColorBrush x:Key="PrimaryBrush" Color="#1D4ED8"/>
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#035E93"/>
     <!-- Under white button text: at least 4.5:1 -->
-    <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#1D4ED8"/>
-    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#1E40AF"/>
-    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#1E3A8A"/>
+    <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#0F3560"/>
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#17497F"/>
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#0C2340"/>
 
     <!-- Secondary / Danger Controls -->
     <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#F1F5F9"/>
-    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#0F2942"/>
-    <SolidColorBrush x:Key="DangerBgBrush" Color="#FEF2F2"/>
-    <SolidColorBrush x:Key="DangerHoverBrush" Color="#FEE2E2"/>
-    <SolidColorBrush x:Key="DangerBorderBrush" Color="#FCA5A5"/>
-    <SolidColorBrush x:Key="DangerFgBrush" Color="#B91C1C"/>
-    <SolidColorBrush x:Key="DangerSolidBrush" Color="#B91C1C"/>
-    <SolidColorBrush x:Key="DangerSolidHoverBrush" Color="#991B1B"/>
+    <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#F0F0F3"/>
+    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="DangerBgBrush" Color="#FDF1F0"/>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#FAE3E1"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#E9B4AF"/>
+    <SolidColorBrush x:Key="DangerFgBrush" Color="#A3231B"/>
+    <SolidColorBrush x:Key="DangerSolidBrush" Color="#B3261E"/>
+    <SolidColorBrush x:Key="DangerSolidHoverBrush" Color="#8F1D16"/>
 
     <!-- Format Pills & Semantic Badges -->
-    <SolidColorBrush x:Key="FormatPillBgBrush" Color="#EFF6FF"/>
-    <SolidColorBrush x:Key="FormatPillFgBrush" Color="#1D4ED8"/>
-    <SolidColorBrush x:Key="BadgeBlueBgBrush" Color="#E0F2FE"/>
-    <SolidColorBrush x:Key="BadgeBlueFgBrush" Color="#0369A1"/>
-    <SolidColorBrush x:Key="BadgeGreenBgBrush" Color="#DCFCE7"/>
-    <SolidColorBrush x:Key="BadgeGreenFgBrush" Color="#166534"/>
-    <SolidColorBrush x:Key="BadgePurpleBgBrush" Color="#EDE9FE"/>
-    <SolidColorBrush x:Key="BadgePurpleFgBrush" Color="#5B21B6"/>
-    <SolidColorBrush x:Key="BadgeAmberBgBrush" Color="#FEF3C7"/>
-    <SolidColorBrush x:Key="BadgeAmberFgBrush" Color="#92400E"/>
-    <SolidColorBrush x:Key="BadgeRedBgBrush" Color="#FEE2E2"/>
-    <SolidColorBrush x:Key="BadgeRedFgBrush" Color="#991B1B"/>
+    <SolidColorBrush x:Key="FormatPillBgBrush" Color="#EDEDF0"/>
+    <SolidColorBrush x:Key="FormatPillFgBrush" Color="#47474C"/>
+    <SolidColorBrush x:Key="BadgeBlueBgBrush" Color="#D2E3F0"/>
+    <SolidColorBrush x:Key="BadgeBlueFgBrush" Color="#0B4F7D"/>
+    <SolidColorBrush x:Key="BadgeGreenBgBrush" Color="#E2F2E9"/>
+    <SolidColorBrush x:Key="BadgeGreenFgBrush" Color="#145A38"/>
+    <SolidColorBrush x:Key="BadgePurpleBgBrush" Color="#ECEBF2"/>
+    <SolidColorBrush x:Key="BadgePurpleFgBrush" Color="#48416E"/>
+    <SolidColorBrush x:Key="BadgeAmberBgBrush" Color="#FAF0DB"/>
+    <SolidColorBrush x:Key="BadgeAmberFgBrush" Color="#764705"/>
+    <SolidColorBrush x:Key="BadgeRedBgBrush" Color="#FAE7E5"/>
+    <SolidColorBrush x:Key="BadgeRedFgBrush" Color="#941E17"/>
 
-    <SolidColorBrush x:Key="SuccessBrush" Color="#15803D"/>
-    <SolidColorBrush x:Key="WarningBrush" Color="#B45309"/>
-    <SolidColorBrush x:Key="DangerTextBrush" Color="#DC2626"/>
-    <SolidColorBrush x:Key="InfoBoxBgBrush" Color="#F0F9FF"/>
-    <SolidColorBrush x:Key="InfoBoxBorderBrush" Color="#BAE6FD"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#0B7A4B"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#9A5B00"/>
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#B3261E"/>
+    <SolidColorBrush x:Key="InfoBoxBgBrush" Color="#F3F6F9"/>
+    <SolidColorBrush x:Key="InfoBoxBorderBrush" Color="#D5E0E9"/>
 
     <!-- Inputs & Icons -->
     <SolidColorBrush x:Key="InputBgBrush" Color="#FFFFFF"/>
     <!-- Outline of inputs and check boxes: at least 3:1 -->
-    <SolidColorBrush x:Key="InputBorderBrush" Color="#7488A0"/>
-    <SolidColorBrush x:Key="FocusRingBrush" Color="#3478EC"/>
-    <SolidColorBrush x:Key="InputFgBrush" Color="#0F172A"/>
-    <SolidColorBrush x:Key="GitHubIconBrush" Color="#0F172A"/>
+    <SolidColorBrush x:Key="InputBorderBrush" Color="#83838C"/>
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#0369A1"/>
+    <SolidColorBrush x:Key="InputFgBrush" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="GitHubIconBrush" Color="#47474C"/>
 
     <!-- Theme-aware Logo Resource -->
     <BitmapImage x:Key="BrandLogoLightBg" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui.png"/>
-    <BitmapImage x:Key="BrandLogoHeader" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui-dark.png"/>
+    <BitmapImage x:Key="BrandLogoHeader" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui.png"/>
     <sys:String x:Key="ThemeName">Light</sys:String>
 </ResourceDictionary>

@@ -8,7 +8,7 @@
         Background="{DynamicResource AppBgBrush}">
     <StackPanel Margin="20">
         <TextBlock x:Name="TxtPrompt" FontSize="12.2" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14" LineHeight="18"/>
-        <TextBlock x:Name="TxtFormatLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+        <TextBlock x:Name="TxtFormatLabel" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
         <RadioButton x:Name="RdoBoth" GroupName="Format" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,5" IsChecked="True"/>
         <RadioButton x:Name="RdoSnipeIt" GroupName="Format" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,5"/>
         <RadioButton x:Name="RdoJson" GroupName="Format" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,16"/>

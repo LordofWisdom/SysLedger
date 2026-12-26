@@ -3,14 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
              SizeChanged="OnViewSizeChanged">
-    <Grid Margin="18,14">
+    <Grid Margin="28,20,28,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <!-- Adaptive Header & Search Bar -->
-        <Grid x:Name="HeaderGrid" Grid.Row="0" Margin="0,0,0,12">
+        <Grid x:Name="HeaderGrid" Grid.Row="0" Margin="0,4,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ColHeaderTitle" Width="*"/>
                 <ColumnDefinition x:Name="ColHeaderSearch" Width="Auto"/>
@@ -21,8 +21,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel x:Name="PanelHeaderTitle" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                <TextBlock x:Name="TxtCenterTitle" AutomationProperties.HeadingLevel="Level1" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}"/>
-                <TextBlock x:Name="TxtCenterSubtitle" FontSize="12.2" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                <TextBlock x:Name="TxtCenterTitle" AutomationProperties.HeadingLevel="Level1" Style="{StaticResource PageTitle}"/>
+                <TextBlock x:Name="TxtCenterSubtitle" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
             </StackPanel>
 
             <DockPanel x:Name="PanelHeaderSearch" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
@@ -58,8 +58,8 @@
                             Background="Transparent"
                             BorderThickness="0"
                             Foreground="{DynamicResource TextMutedBrush}"
-                            FontSize="11"
-                            FontWeight="Bold"
+                            FontSize="12"
+                            FontWeight="SemiBold"
                             Cursor="Hand"
                             Content="✕"
                             Focusable="False"
@@ -71,7 +71,7 @@
         <!-- Adaptive Master-Detail Split (Side-by-Side >= 880px, Stacked Vertical < 880px) -->
         <Grid x:Name="SplitGrid" Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="ColLeftList" Width="345" MinWidth="250"/>
+                <ColumnDefinition x:Name="ColLeftList" Width="372" MinWidth="250"/>
                 <ColumnDefinition x:Name="ColSplitter" Width="10"/>
                 <ColumnDefinition x:Name="ColRightPreview" Width="*"/>
             </Grid.ColumnDefinitions>
@@ -138,8 +138,8 @@
                                     VerticalAlignment="Center"
                                     Visibility="Collapsed">
                                 <TextBlock x:Name="TxtSelectedCount"
-                                           FontSize="11"
-                                           FontWeight="Bold"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
                                            Foreground="{DynamicResource BadgeBlueFgBrush}"/>
                             </Border>
 
@@ -152,21 +152,21 @@
                                 <Button x:Name="BtnBulkCompare"
                                         Style="{StaticResource PrimaryButton}"
                                         Padding="9,5"
-                                        FontSize="11.2"
+                                        FontSize="12"
                                         Margin="0,0,6,6"
                                         Visibility="Collapsed"
                                         Click="OnBulkCompare"/>
                                 <Button x:Name="BtnBulkInventory"
                                         Style="{StaticResource SecondaryButton}"
                                         Padding="9,5"
-                                        FontSize="11.2"
+                                        FontSize="12"
                                         Margin="0,0,6,6"
                                         Click="OnBulkInventoryExport"
                                         IsEnabled="False"/>
                                 <Button x:Name="BtnBulkDelete"
                                         Style="{StaticResource DangerButton}"
                                         Padding="9,5"
-                                        FontSize="11.2"
+                                        FontSize="12"
                                         Margin="0,0,0,6"
                                         Click="OnBulkDelete"
                                         IsEnabled="False"/>
@@ -189,7 +189,7 @@
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
                                 <Setter Property="Padding" Value="0"/>
-                                <Setter Property="Margin" Value="0,0,0,6"/>
+                                <Setter Property="Margin" Value="0,0,0,2"/>
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
                                 <EventSetter Event="MouseDoubleClick" Handler="OnReportDoubleClick"/>
@@ -197,30 +197,17 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
                                             <Border x:Name="itemBorder"
-                                                    Background="{DynamicResource SurfaceAltBrush}"
-                                                    BorderBrush="{DynamicResource BorderBrushMain}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="9"
-                                                    ClipToBounds="True"
+                                                    Background="Transparent"
+                                                    CornerRadius="8"
                                                     Cursor="Hand">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="3.5"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <Rectangle x:Name="accentBar" Grid.Column="0" Fill="Transparent"/>
-                                                    <ContentPresenter Grid.Column="1" Margin="10,9,11,9"/>
-                                                </Grid>
+                                                <ContentPresenter Margin="12,10"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
-                                                    <Setter TargetName="itemBorder" Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsSelected" Value="True">
                                                     <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource RowSelectedBrush}"/>
-                                                    <Setter TargetName="itemBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-                                                    <Setter TargetName="accentBar" Property="Fill" Value="{DynamicResource PrimaryBrush}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -248,18 +235,18 @@
                                         <!-- Two lines for the name: report names start alike and differ at the end -->
                                         <DockPanel Margin="0,0,0,5">
                                             <Border DockPanel.Dock="Right" Background="{Binding StatusBg}" Visibility="{Binding StatusVisibility}" CornerRadius="9" Padding="7,2" VerticalAlignment="Top" Margin="8,0,0,0">
-                                                <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusFg}" FontSize="10.5" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusFg}" FontSize="12" FontWeight="SemiBold"/>
                                             </Border>
                                             <TextBlock Text="{Binding DisplayName}" FontSize="12.8" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="17" LineStackingStrategy="BlockLineHeight" MaxHeight="36"/>
                                         </DockPanel>
 
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DateText}" FontSize="11.2" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DateText}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                             <DockPanel VerticalAlignment="Center">
-                                                <Border DockPanel.Dock="Left" Background="{Binding ModeBg}" CornerRadius="5" Padding="6,1.5" Margin="0,0,7,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding ModeLabel}" Foreground="{Binding ModeFg}" FontSize="10.5" FontWeight="SemiBold"/>
+                                                <Border DockPanel.Dock="Left" Background="{Binding ModeBg}" CornerRadius="5" Padding="6,2" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding ModeLabel}" Foreground="{Binding ModeFg}" FontSize="12" FontWeight="SemiBold"/>
                                                 </Border>
-                                                <TextBlock Text="{Binding DeviceName}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding DeviceName}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                             </DockPanel>
                                         </DockPanel>
                                     </StackPanel>
@@ -275,7 +262,7 @@
                                 <Path Fill="{DynamicResource TextMutedBrush}" Data="M20,6H12L10,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8A2,2 0 0,0 20,6ZM20,18H4V8H20V18Z"/>
                             </Viewbox>
                         </Border>
-                        <TextBlock x:Name="TxtArchiveEmptyTitle" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TxtArchiveEmptyTitle" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
                         <TextBlock x:Name="TxtArchiveEmptyDesc" FontSize="12.2" Foreground="{DynamicResource TextMutedBrush}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="18"/>
                         <Button x:Name="BtnEmptyNewReport" Style="{StaticResource PrimaryButton}" Padding="14,7" FontSize="12" Margin="0,14,0,0" HorizontalAlignment="Center" Click="OnEmptyNewReportClicked"/>
                     </StackPanel>
@@ -303,7 +290,7 @@
                     <!-- Row 0: Selected Report Title & Metadata (Full Width, Never Clipped by Buttons) -->
                     <StackPanel Grid.Row="0" Margin="0,0,0,8">
                         <TextBlock x:Name="TxtSelectedReportName" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="TxtSelectedReportMeta" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="TxtSelectedReportMeta" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                     </StackPanel>
 
                     <!-- Row 1: one main action, the frequent ones beside it, the rest in a menu -->
@@ -331,21 +318,23 @@
                         </Button>
                     </WrapPanel>
 
-                    <!-- Row 2: Preview Mode (PDF/HTML Active Pill) & Zoom Bar -->
-                    <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="0,0,0,8">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="BtnZoomOut" Style="{StaticResource SecondaryButton}" Content="−" Padding="9,3" Click="OnZoomOut" Margin="0,0,4,0"/>
-                                <Button x:Name="BtnZoomReset" Style="{StaticResource SecondaryButton}" Content="100%" Padding="9,3" Click="OnZoomReset" Margin="0,0,4,0"/>
-                                <Button x:Name="BtnZoomIn" Style="{StaticResource SecondaryButton}" Content="+" Padding="9,3" Click="OnZoomIn"/>
-                            </StackPanel>
-                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="BtnPreviewPdf" Style="{StaticResource SecondaryButton}" Padding="10,4" Click="OnPreviewPdfMode" Margin="0,0,6,0" IsEnabled="False"/>
-                                <Button x:Name="BtnPreviewHtml" Style="{StaticResource SecondaryButton}" Padding="10,4" Click="OnPreviewHtmlMode" IsEnabled="False"/>
-                                <TextBlock x:Name="TxtPreviewLoading" Visibility="Collapsed" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                            </WrapPanel>
-                        </DockPanel>
-                    </Border>
+                    <!-- Row 2: what the preview shows, and its zoom -->
+                    <DockPanel Grid.Row="2" Margin="0,2,0,10">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnZoomOut" Style="{StaticResource TopBarButton}" Content="−" Padding="9,4" Click="OnZoomOut"/>
+                            <Button x:Name="BtnZoomReset" Style="{StaticResource TopBarButton}" Content="100%" Padding="7,4" Click="OnZoomReset"/>
+                            <Button x:Name="BtnZoomIn" Style="{StaticResource TopBarButton}" Content="+" Padding="9,4" Click="OnZoomIn"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="{DynamicResource SurfaceElevatedBrush}" CornerRadius="9" Padding="2">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="BtnPreviewPdf" Style="{StaticResource NavTabButton}" Padding="12,4" Click="OnPreviewPdfMode" Margin="0,0,2,0" IsEnabled="False"/>
+                                    <Button x:Name="BtnPreviewHtml" Style="{StaticResource NavTabButton}" Padding="12,4" Click="OnPreviewHtmlMode" IsEnabled="False"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="TxtPreviewLoading" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
 
                     <!-- Row 3: In-App Preview Surface -->
                     <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource SurfaceAltBrush}" MinHeight="200">

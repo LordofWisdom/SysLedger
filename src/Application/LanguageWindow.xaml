@@ -21,25 +21,21 @@
                    HorizontalAlignment="Center"
                    Margin="0,0,0,10"
                    RenderOptions.BitmapScalingMode="HighQuality"/>
-            <TextBlock Text="SysLedger" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center"/>
+            <TextBlock Text="SysLedger" Style="{StaticResource PageTitle}" HorizontalAlignment="Center"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,8">
-                <TextBlock x:Name="TxtProductVersion" Text="SysLedger" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center"/>
-                <Border Background="{DynamicResource BadgeBlueBgBrush}" CornerRadius="10" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="Active Development" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeBlueFgBrush}"/>
-                </Border>
+                <TextBlock x:Name="TxtProductVersion" Text="SysLedger" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
             </StackPanel>
             <TextBlock Text="Dil Seçimi / Language Selection" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
         </StackPanel>
 
         <!-- Two Language Cards -->
         <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,18">
-            <Button x:Name="BtnTurkish" Click="OnSelectTurkish" Margin="0,0,8,0" Cursor="Hand" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1.5">
+            <Button x:Name="BtnTurkish" Click="OnSelectTurkish" Margin="0,0,8,0" Cursor="Hand" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="card" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="18">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="TR" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="Türkçe" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" Margin="0,8,0,6"/>
+                                <TextBlock Text="Türkçe" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                                 <TextBlock Text="Arayüz, mesajlar ve tüm raporlar Türkçe oluşturulur." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
                             </StackPanel>
                         </Border>
@@ -53,13 +49,12 @@
                 </Button.Template>
             </Button>
 
-            <Button x:Name="BtnEnglish" Click="OnSelectEnglish" Margin="8,0,0,0" Cursor="Hand" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1.5">
+            <Button x:Name="BtnEnglish" Click="OnSelectEnglish" Margin="8,0,0,0" Cursor="Hand" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushStrong}" BorderThickness="1">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="card" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="18">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="EN" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
-                                <TextBlock Text="English" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" Margin="0,8,0,6"/>
+                                <TextBlock Text="English" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
                                 <TextBlock Text="All interface text, messages, and reports are generated in English." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
                             </StackPanel>
                         </Border>
@@ -77,9 +72,9 @@
         <!-- Footer Note -->
         <StackPanel Grid.Row="2" HorizontalAlignment="Center">
             <TextBlock Text="Read-only · No UAC requested at language selection / Bu aşamada yönetici yetkisi istenmez"
-                       FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
             <TextBlock Text="Hazırlayan: Mustafa Gültekin"
-                       FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                       FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
         </StackPanel>
     </Grid>
 </Window>

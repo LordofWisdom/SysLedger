@@ -9,7 +9,7 @@ namespace ITDeviceReporting.Reporting.Handover;
 public static class HandoverTemplateStore
 {
     public static string DefaultDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ITDeviceReporting", "Templates");
+        Path.Combine(UserDataFolder.Root, "Templates");
 
     /// <summary>Validates and copies a template; returns the stored path. Throws <see cref="HandoverTemplateException"/> when invalid.</summary>
     public static string Import(string sourcePath, string? targetDirectory = null)

@@ -552,7 +552,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         else
         {
             ColLeftList.MinWidth = 250;
-            ColLeftList.Width = new GridLength(Math.Min(360, Math.Max(280, w * 0.30)), GridUnitType.Pixel);
+            ColLeftList.Width = new GridLength(Math.Min(372, Math.Max(280, w * 0.30)), GridUnitType.Pixel);
             ColSplitter.Width = new GridLength(10, GridUnitType.Pixel);
             ColRightPreview.Width = new GridLength(1, GridUnitType.Star);
             VerticalSplitter.Visibility = Visibility.Visible;
@@ -632,18 +632,9 @@ public partial class ReportCenterView : UserControl, IDisposable
 
     private void UpdatePreviewModeButtons()
     {
-        Brush activeBg = (TryFindResource("PrimaryButtonBrush") as Brush) ?? Brushes.RoyalBlue;
-        Brush normalBg = (TryFindResource("SecondaryBtnBgBrush") as Brush) ?? Brushes.White;
-        Brush normalFg = (TryFindResource("SecondaryBtnFgBrush") as Brush) ?? Brushes.Black;
-
         bool pdfActive = _previewPreferPdf && BtnPreviewPdf.IsEnabled;
-        bool htmlActive = !pdfActive && BtnPreviewHtml.IsEnabled;
-
-        BtnPreviewPdf.Background = pdfActive ? activeBg : normalBg;
-        BtnPreviewPdf.Foreground = pdfActive ? Brushes.White : normalFg;
-
-        BtnPreviewHtml.Background = htmlActive ? activeBg : normalBg;
-        BtnPreviewHtml.Foreground = htmlActive ? Brushes.White : normalFg;
+        SegmentedControl.Mark(BtnPreviewPdf, pdfActive, _loc);
+        SegmentedControl.Mark(BtnPreviewHtml, !pdfActive && BtnPreviewHtml.IsEnabled, _loc);
     }
 
     private Task EnsureWebViewInitializedAsync()
@@ -663,10 +654,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             // Isolate WebView2 user-data directory by elevation level to avoid 0x8007139F
             // (ERROR_INVALID_STATE) when switching between Standard and Administrator sessions.
             string profileSubdir = ElevationHelper.IsAdministrator() ? "WebView2-Admin" : "WebView2-User";
-            string userDataDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ITDeviceReporting",
-                profileSubdir);
+            string userDataDir = Path.Combine(UserDataFolder.Root, profileSubdir);
             Directory.CreateDirectory(userDataDir);
 
             CoreWebView2Environment env;
@@ -679,8 +667,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             {
                 App.Logger.Warning("ReportCenter", $"Primary WebView2 profile failed ({primaryEx.GetType().Name}); retrying with isolated session folder.");
                 string fallbackDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ITDeviceReporting",
+                    UserDataFolder.Root,
                     "WebView2-Session",
                     $"p-{Environment.ProcessId}");
                 Directory.CreateDirectory(fallbackDir);

@@ -187,8 +187,7 @@ public partial class MainWindow : Window, IDisposable
         Title = _loc.Get("app.fullTitle");
         TxtAppTitle.Text = _loc.Get("app.name");
         TxtVersion.Text = $"v{CurrentAppVersion}";
-        TxtDevBadge.Text = _loc.Get("devStatus.badge");
-        TxtSubtitle.Text = _loc.Get("app.subtitle");
+        BrandPanel.ToolTip = _loc.Get("app.subtitle");
 
         if (_availableUpdate is not null)
         {
@@ -222,9 +221,9 @@ public partial class MainWindow : Window, IDisposable
         bool isDark = ThemeManager.CurrentTheme == AppTheme.Dark;
         TxtToggleTheme.Text = isDark ? _loc.Get("theme.light") : _loc.Get("theme.dark");
         IconThemePath.Data = isDark ? SunIcon : MoonIcon;
-        IconThemePath.Stroke = isDark ? Brushes.Gold : null;
-        IconThemePath.StrokeThickness = isDark ? 1.8 : 0;
-        IconThemePath.Fill = isDark ? Brushes.Gold : new SolidColorBrush(Color.FromRgb(226, 232, 240));
+        IconThemePath.SetResourceReference(isDark ? System.Windows.Shapes.Shape.StrokeProperty : System.Windows.Shapes.Shape.FillProperty, "HeaderSubtitleBrush");
+        if (isDark) IconThemePath.Fill = null;
+        else IconThemePath.Stroke = null;
         BtnToggleTheme.ToolTip = _loc.Get("theme.toggleTooltip") + " (Ctrl+T)";
         AutomationProperties.SetName(BtnToggleTheme, _loc.Get("theme.toggleTooltip"));
     }
@@ -241,16 +240,8 @@ public partial class MainWindow : Window, IDisposable
 
     private void UpdateActiveTabStyles()
     {
-        Brush activeBg = (TryFindResource("HeaderTabActiveBrush") as Brush) ?? Brushes.RoyalBlue;
-        Brush transparent = Brushes.Transparent;
-        Brush white = Brushes.White;
-        Brush muted = new SolidColorBrush(Color.FromRgb(203, 213, 225));
-
-        BtnTabGenerate.Background = _isReportCenterActive ? transparent : activeBg;
-        BtnTabGenerate.Foreground = _isReportCenterActive ? muted : white;
-
-        BtnTabReportCenter.Background = _isReportCenterActive ? activeBg : transparent;
-        BtnTabReportCenter.Foreground = _isReportCenterActive ? white : muted;
+        SegmentedControl.Mark(BtnTabGenerate, !_isReportCenterActive, _loc);
+        SegmentedControl.Mark(BtnTabReportCenter, _isReportCenterActive, _loc);
     }
 
     private void OnToggleTheme(object sender, RoutedEventArgs e)
@@ -366,48 +357,28 @@ public partial class MainWindow : Window, IDisposable
 
     private void UpdateResponsiveHeader(double width)
     {
-        // Prevent any header element overlap across full-screen, half-screen, and compact windows
-        bool compactNav = width < 1080;
-        bool hideSubtitle = width < 920;
-        bool compactUtilityButtons = width < 780;
-        bool hideDevBadge = width < 720;
+        // Nothing in the toolbar may overlap, from a full screen down to a quarter of it
+        bool compactNav = width < 1000;
+        Visibility utilityText = width < 780 ? Visibility.Collapsed : Visibility.Visible;
+        TxtToggleTheme.Visibility = utilityText;
+        TxtSettingsBtn.Visibility = utilityText;
+        TxtAboutBtn.Visibility = utilityText;
 
-        TxtSubtitle.Visibility = hideSubtitle ? Visibility.Collapsed : Visibility.Visible;
-        BadgeDevStatus.Visibility = hideDevBadge ? Visibility.Collapsed : Visibility.Visible;
-
-        Visibility utilTextVis = compactUtilityButtons ? Visibility.Collapsed : Visibility.Visible;
-        TxtToggleTheme.Visibility = utilTextVis;
-        TxtSettingsBtn.Visibility = utilTextVis;
-        TxtAboutBtn.Visibility = utilTextVis;
-
+        if (compactNav == (CompactNavRow.Child == NavTabsHost)) return;
         if (compactNav)
         {
-            if (NavTabsHost.Parent is System.Windows.Controls.Grid parentGrid)
-            {
-                parentGrid.Children.Remove(NavTabsHost);
-                NavTabsHost.Margin = new Thickness(0);
-                NavTabsHost.HorizontalAlignment = HorizontalAlignment.Left;
-                CompactNavRow.Child = NavTabsHost;
-                CompactNavRow.Visibility = Visibility.Visible;
-            }
+            HeaderRow.Children.Remove(NavTabsHost);
+            NavTabsHost.Margin = new Thickness(0);
+            CompactNavRow.Child = NavTabsHost;
         }
         else
         {
-            if (CompactNavRow.Child == NavTabsHost)
-            {
-                CompactNavRow.Child = null;
-                CompactNavRow.Visibility = Visibility.Collapsed;
-                if (TxtSubtitle.Parent is FrameworkElement &&
-                    CompactNavRow.Parent is System.Windows.Controls.Grid headerOuter &&
-                    headerOuter.Children[0] is System.Windows.Controls.Grid topRowGrid)
-                {
-                    NavTabsHost.Margin = new Thickness(10, 0, 10, 0);
-                    NavTabsHost.HorizontalAlignment = HorizontalAlignment.Left;
-                    System.Windows.Controls.Grid.SetColumn(NavTabsHost, 1);
-                    topRowGrid.Children.Add(NavTabsHost);
-                }
-            }
+            CompactNavRow.Child = null;
+            NavTabsHost.Margin = new Thickness(16, 0, 16, 0);
+            HeaderRow.Children.Add(NavTabsHost);
         }
+        CompactNavRow.Visibility = compactNav ? Visibility.Visible : Visibility.Collapsed;
+        NavTabsHost.HorizontalAlignment = compactNav ? HorizontalAlignment.Left : HorizontalAlignment.Center;
     }
 
     private async void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)

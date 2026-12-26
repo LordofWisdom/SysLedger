@@ -78,11 +78,21 @@ public partial class GenerateReportView : UserControl, IDisposable
     {
         double w = e.NewSize.Width;
 
-        // Responsive mode card columns: 3 wide, 2 medium/half-screen, 1 narrow
+        // Reports: 3 beside each other, 2 on half a screen, 1 on narrow windows
         int cols = w >= 940 ? 3 : (w >= 650 ? 2 : 1);
         if (GridModeCards.Columns != cols)
         {
             GridModeCards.Columns = cols;
+            for (int i = 0; i < GridModeCards.Children.Count; i++)
+            {
+                ((Border)GridModeCards.Children[i]).BorderThickness = new Thickness(i % cols == 0 ? 0 : 1, i < cols ? 0 : 1, 0, 0);
+            }
+        }
+
+        int optionCols = w >= 1040 ? 4 : (w >= 560 ? 2 : 1);
+        if (GridOptions.Columns != optionCols)
+        {
+            GridOptions.Columns = optionCols;
         }
 
         // Responsive output path max width

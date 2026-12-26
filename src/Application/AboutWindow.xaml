@@ -22,14 +22,11 @@
                        VerticalAlignment="Center"
                        RenderOptions.BitmapScalingMode="HighQuality"/>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtAppTitle" Text="IT Device Reporting – Professional Edition" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtAppTitle" Style="{StaticResource PageTitle}" FontSize="22" TextWrapping="Wrap"/>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock x:Name="TxtVersion" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center"/>
-                        <Border Background="{DynamicResource BadgeBlueBgBrush}" CornerRadius="10" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="TxtDevBadge" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource BadgeBlueFgBrush}"/>
-                        </Border>
+                        <TextBlock x:Name="TxtVersion" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock x:Name="TxtCreatedBy" Text="Hazırlayan: Mustafa Gültekin" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="TxtCreatedBy" Text="Hazırlayan: Mustafa Gültekin" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
 
@@ -38,7 +35,7 @@
                 <StackPanel>
                     <TextBlock x:Name="TxtDesc" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                     <Border Background="{DynamicResource InfoBoxBgBrush}" BorderBrush="{DynamicResource InfoBoxBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,0,10">
-                        <TextBlock x:Name="TxtDevStatus" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TxtDevStatus" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap"/>
                     </Border>
                     <TextBlock x:Name="TxtLicense" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" Margin="0,0,0,4"/>
                     <TextBlock x:Name="TxtPrivacy" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
@@ -46,7 +43,7 @@
             </Border>
 
             <!-- Developer Links (GitHub & LinkedIn with Official Vector Icons) -->
-            <TextBlock x:Name="TxtLinksTitle" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
+            <TextBlock x:Name="TxtLinksTitle" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
             <UniformGrid Columns="2" Margin="0,0,0,18">
                 <Button x:Name="BtnGitHub" Click="OnOpenGitHub" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" ToolTip="https://github.com/LordofWisdom">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -60,7 +57,7 @@
                 <Button x:Name="BtnLinkedIn" Click="OnOpenLinkedIn" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" ToolTip="https://www.linkedin.com/in/mustafa1gultekin/">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Viewbox Width="16" Height="16" Margin="0,0,8,0">
-                            <Path Fill="#0A66C2" Data="M20.447,20.452h-3.554v-5.569c0-1.328-0.027-3.037-1.852-3.037c-1.853,0-2.136,1.445-2.136,2.939v5.667H9.351V9h3.414v1.561h0.046c0.477-0.9,1.637-1.85,3.37-1.85c3.601,0,4.267,2.37,4.267,5.455v6.286z M5.337,7.433c-1.144,0-2.063-0.926-2.063-2.065c0-1.138,0.92-2.063,2.063-2.063c1.14,0,2.064,0.925,2.064,2.063c0,1.139-0.925,2.065-2.064,2.065z M7.119,20.452H3.555V9h3.564v11.452z M22.225,0H1.771C0.792,0,0,0.774,0,1.729v20.542C0,23.227,0.792,24,1.771,24h20.451C23.2,24,24,23.227,24,22.271V1.729C24,0.774,23.2,0,22.222,0h0.003z"/>
+                            <Path Fill="{DynamicResource GitHubIconBrush}" Data="M20.447,20.452h-3.554v-5.569c0-1.328-0.027-3.037-1.852-3.037c-1.853,0-2.136,1.445-2.136,2.939v5.667H9.351V9h3.414v1.561h0.046c0.477-0.9,1.637-1.85,3.37-1.85c3.601,0,4.267,2.37,4.267,5.455v6.286z M5.337,7.433c-1.144,0-2.063-0.926-2.063-2.065c0-1.138,0.92-2.063,2.063-2.063c1.14,0,2.064,0.925,2.064,2.063c0,1.139-0.925,2.065-2.064,2.065z M7.119,20.452H3.555V9h3.564v11.452z M22.225,0H1.771C0.792,0,0,0.774,0,1.729v20.542C0,23.227,0.792,24,1.771,24h20.451C23.2,24,24,23.227,24,22.271V1.729C24,0.774,23.2,0,22.222,0h0.003z"/>
                         </Viewbox>
                         <TextBlock x:Name="TxtLinkedInBtn" Text="LinkedIn" VerticalAlignment="Center"/>
                     </StackPanel>

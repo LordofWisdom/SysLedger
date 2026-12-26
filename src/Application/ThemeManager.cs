@@ -20,6 +20,7 @@ public static partial class ThemeManager
     private const string LightUri = "pack://application:,,,/SysLedger;component/Themes/LightTheme.xaml";
     private const string DarkUri = "pack://application:,,,/SysLedger;component/Themes/DarkTheme.xaml";
     private const int DwmwaUseImmersiveDarkMode = 20;
+    private const int DwmwaCaptionColor = 35;
     private const int DwmwaUseImmersiveDarkModeLegacy = 19;
 
     public static AppTheme CurrentTheme { get; private set; } = AppTheme.Light;
@@ -103,6 +104,13 @@ public static partial class ThemeManager
             if (hr != 0)
             {
                 _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkModeLegacy, ref useDark, sizeof(int));
+            }
+
+            // Windows 11: the title bar continues the toolbar below it. Windows 10 ignores this attribute.
+            if (window.TryFindResource("HeaderBgBrush") is System.Windows.Media.SolidColorBrush header)
+            {
+                int captionColor = header.Color.R | (header.Color.G << 8) | (header.Color.B << 16);
+                _ = DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref captionColor, sizeof(int));
             }
         }
         catch

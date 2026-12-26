@@ -18,8 +18,8 @@
 
         <!-- Row 0: Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock x:Name="TxtDiffTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}"/>
-            <TextBlock x:Name="TxtDiffSubtitle" FontSize="11.8" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+            <TextBlock x:Name="TxtDiffTitle" Style="{StaticResource PageTitle}" FontSize="22"/>
+            <TextBlock x:Name="TxtDiffSubtitle" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
         <!-- Row 1: Dual Report Pickers (Baseline vs Target) -->
@@ -32,17 +32,17 @@
 
             <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="9" Padding="12,9">
                 <StackPanel>
-                    <TextBlock x:Name="TxtBaselineLabel" FontSize="10.8" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="TxtBaselineLabel" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
                     <ComboBox x:Name="CmbPrimaryReport" FontSize="12" MinHeight="34" SelectionChanged="OnSelectionChanged"/>
-                    <TextBlock x:Name="TxtBaselineValue" FontSize="11.2" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
+                    <TextBlock x:Name="TxtBaselineValue" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
                 </StackPanel>
             </Border>
 
             <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1" CornerRadius="9" Padding="12,9">
                 <StackPanel>
-                    <TextBlock x:Name="TxtCurrentLabel" FontSize="10.8" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="TxtCurrentLabel" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,4"/>
                     <ComboBox x:Name="CmbCompareTarget" FontSize="12" MinHeight="34" SelectionChanged="OnSelectionChanged"/>
-                    <TextBlock x:Name="TxtCurrentValue" FontSize="11.2" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
+                    <TextBlock x:Name="TxtCurrentValue" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -52,17 +52,17 @@
             <StackPanel>
                 <DockPanel Margin="0,0,0,5">
                     <Border x:Name="BadgeTrend" DockPanel.Dock="Right" Background="{DynamicResource BadgeBlueBgBrush}" CornerRadius="10" Padding="9,2.5" VerticalAlignment="Center" Margin="10,0,0,0">
-                        <TextBlock x:Name="TxtTrendLabel" FontSize="10.8" FontWeight="Bold" Foreground="{DynamicResource BadgeBlueFgBrush}"/>
+                        <TextBlock x:Name="TxtTrendLabel" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadgeBlueFgBrush}"/>
                     </Border>
-                    <TextBlock x:Name="TxtAnalysisHeadline" FontSize="12.6" FontWeight="Bold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtAnalysisHeadline" FontSize="12.6" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                 </DockPanel>
-                <TextBlock x:Name="TxtSummaryStrip" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="TxtSummaryStrip" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                 <ItemsControl x:Name="ListAnalysisHighlights" Margin="0,6,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="0,1.5,0,0">
-                                <TextBlock Text="•" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"/>
-                                <TextBlock Text="{Binding}" FontSize="11.6" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="•" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"/>
+                                <TextBlock Text="{Binding}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -74,7 +74,7 @@
         <DockPanel Grid.Row="3" Margin="0,0,0,8">
             <Grid DockPanel.Dock="Right" Width="220" Margin="10,0,0,0">
                 <TextBox x:Name="TxtDiffSearch" Style="{StaticResource ThemedTextBox}" MinHeight="32" FontSize="12" Padding="10,4,10,4" TextChanged="OnFilterChanged"/>
-                <TextBlock x:Name="TxtDiffSearchPlaceholder" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Opacity="0.8" VerticalAlignment="Center" Margin="12,0,10,0" IsHitTestVisible="False"/>
+                <TextBlock x:Name="TxtDiffSearchPlaceholder" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Opacity="0.8" VerticalAlignment="Center" Margin="12,0,10,0" IsHitTestVisible="False"/>
             </Grid>
             <WrapPanel VerticalAlignment="Center">
                 <WrapPanel.Resources>
@@ -125,7 +125,7 @@
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{Binding BadgeBg}" CornerRadius="8" Padding="7,2" HorizontalAlignment="Left">
-                                            <TextBlock Text="{Binding DeltaText}" Foreground="{Binding BadgeFg}" FontSize="11" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding DeltaText}" Foreground="{Binding BadgeFg}" FontSize="12" FontWeight="SemiBold"/>
                                         </Border>
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
@@ -144,7 +144,7 @@
                 <Button x:Name="BtnCopyAnalysis" Style="{StaticResource SecondaryButton}" Padding="14,8" Margin="0,0,8,0" Click="OnCopyAnalysis"/>
                 <Button x:Name="BtnClose" Style="{StaticResource PrimaryButton}" IsCancel="True" Padding="18,8" Click="OnClose"/>
             </StackPanel>
-            <TextBlock x:Name="TxtDiffFooterHint" FontSize="11.2" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="TxtDiffFooterHint" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
         </DockPanel>
     </Grid>
 </Window>
