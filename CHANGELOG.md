@@ -4,11 +4,14 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
-Report quality and privacy transparency (Sprint-02), CI-built releases with code-signing preparation (Sprint-03), the handover form engine, handover register and offline inventory export (Sprint-04), and the in-app handover form screen and inventory export button (Sprint-05), the built-in standard handover form with a simpler window (Sprint-06), and a hardening pass with a simpler interface (Sprint-07) of the Phase-2 engineering plan.
+## [0.9.6] - release date pending (Masking Fixes, Handover Forms & Simpler Interface · Active Development)
+
+Masking gaps closed, handover forms with a register, offline inventory export, a simpler interface and CI-built release packages (Sprint-02 to Sprint-07 of the Phase-2 plan).
 
 ### Security
 - **Handover forms from outside are checked more strictly:** a Word form with linked outside pictures or objects, ActiveX controls, embedded binary objects or DDE fields is refused with an explanation. A link to the template the form was made from is removed, because Word would contact that address whenever the finished form is opened. Extremely nested XML is refused instead of ending the program.
 - **The same check could be bypassed:** a DDE field was missed when another field stood before it, when it was spread over two paragraphs or when it was in a footnote, and embedded objects were found only by their folder name. Fields are now read the way Word reads them, in every part of the file, and embedded objects are recognized by their type. `LINK` fields and files with two parts of the same name are refused as well.
+- **Fields that load another file are refused in Word forms** (`INCLUDEPICTURE`, `INCLUDETEXT`, `DATABASE`, `IMPORT`), and so are Word parts stored under an unusual file name and macro types written in a disguised way.
 - **Masked reports cover more fields:** serial numbers with spaces, handover notes, drive labels, network adapter and Bluetooth names, monitor and peripheral identifiers and `\\server\share` paths.
 - **Names and addresses in running text are masked more completely:** an account name without its domain, e-mail addresses, profile paths written with `/`, with doubled backslashes or as `\Device\…\Users\<name>` (also in the diagnostic log), and shares addressed by IP (`\\10.50.4.42\Share`). Identifiers shorter than 8 characters are now hidden completely, because showing both ends of `10452` left ten possibilities.
 - **Error text of a failed PDF export is masked:** the message was added after masking, so a masked report could show the path of the file and with it the user name.
@@ -41,6 +44,11 @@ Report quality and privacy transparency (Sprint-02), CI-built releases with code
 - `AI_DISCLOSURE.md` describes the human approval gates and who ran which live checks.
 
 ### Fixed
+- **Old names no longer stay on forms made from a filled one:** when an own form without tags had the earlier holder's name, title or serial number in the cell next to its label, that text stayed on every new form beside the new value. It is replaced now; printed organization names, addresses and notes stay.
+- **Word forms saved as *Strict Open XML*** were accepted but left unfilled. They are refused with an explanation now.
+- **Report list repair with a locked file:** when the damaged list was rebuilt while a report file was open in another program, that report was missing from then on. The change is stopped now and works again when the file is free.
+- **Two running copies of the program** could leave the newest form out of the register's CSV files until the next form. They take turns now.
+- **A form that could not be written in full** (disk full) is removed instead of leaving a cut-off Word file.
 - **A damaged `Reports_Index.json` no longer empties the report list:** the list is rebuilt from the report files and the damaged file is kept as a copy. An index that is locked by another program is never overwritten.
 - **Reports whose files are open elsewhere** stay in the list when deleting, and the program says so, instead of disappearing while their files remain on disk.
 - **A handover register that is open in Excel** no longer makes creating a form fail; the CSV files are brought up to date by the next form.
@@ -70,7 +78,7 @@ Report quality and privacy transparency (Sprint-02), CI-built releases with code
 ### Added
 - **Screen reader names** for icon buttons, list entries and input fields (not yet tested with a screen reader).
 - **`docs/UI_DESIGN.md`** and a rewritten `docs/TECHNICAL_ARCHITECTURE.md` with diagrams of the layers, score, archive repair, handover forms and trust boundaries.
-- `Sprint07HardeningTests`, `Sprint07MaskingGapTests`, `ThemeContrastTests`, `HandoverArchiveReviewTests`, `MaskingFieldInventoryTests`.
+- `Sprint07HardeningTests`, `Sprint07MaskingGapTests`, `ThemeContrastTests`, `HandoverArchiveReviewTests`, `MaskingFieldInventoryTests`, `HandoverReleaseReviewTests`.
 - **SysLedger Standard Form:** a handover form can now be created without preparing any template. One A4 page with the organization's name or logo, a strip with form number / date / reference (and asset tag when there is one), a card for each party, device details, an equipment table with its printed total and no blank rows, numbered commitment clauses and three dated signature boxes, for all six form types in Turkish and English. Values that could not be read are printed as `Doğrulanamadı` / `Unverified`.
 - **Readable device details on handover forms:** storage is written with its label size, bus, maker and model (`2 TB M.2 NVMe SSD, KIOXIA KXG70DEMO2T0` instead of `1908 GB SSD`), memory with its modules (`32 GB DDR5 5600 MHz (2 × 16 GB, Micron)`). `M.2` is printed only for model series whose maker documents that shape, because Windows normally reports only the bus.
 - **Connected equipment on handover forms:** external keyboards, mice and docks are now listed next to external monitors. When the report has no peripheral data, the handover window reads what is connected at that moment (same computer only) and offers *Scan Again*. Built-in keyboards and touchpads, remote-desktop devices, printers, cameras and USB disks are left out; a wireless USB receiver is mentioned but not listed, because it does not tell which keyboard or mouse is behind it.

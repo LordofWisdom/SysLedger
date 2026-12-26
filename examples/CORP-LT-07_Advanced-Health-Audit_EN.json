@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "exportedAt": "2026-12-20T02:32:18.9951848+02:00",
+  "exportedAt": "2026-12-26T14:43:11.8740855+02:00",
   "report": {
-    "appVersion": "0.9.5",
+    "appVersion": "0.9.6",
     "isMasked": false,
     "softwareScanEnabled": true,
     "mode": "Advanced",
@@ -17,6 +17,9 @@
       "assetTag": "AST-2026-0042",
       "assignedTo": "Alex Rivera (Demo)",
       "technicianName": "Demo Technician",
+      "deliveryLocation": "",
+      "recipientTitle": "",
+      "technicianTitle": "",
       "physicalCondition": "Good",
       "notes": "",
       "hasAnyValue": true

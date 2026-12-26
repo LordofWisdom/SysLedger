@@ -2,7 +2,7 @@
 
 > SysLedger reads the hardware, software and health of a Windows 10/11 computer and turns them into a system report and a ready-to-sign equipment handover form. Open source, offline, no server, and it changes no setting on the computer.
 
-- **Current Version:** v0.9.5 (Active Development)
+- **Current Version:** v0.9.6 (Active Development)
 - **License:** MIT License (Free & Open Source)
 - **Author:** Mustafa Gültekin
 - **Repository:** https://github.com/LordofWisdom/SysLedger
@@ -16,7 +16,7 @@
 
 SysLedger is a lightweight, zero-telemetry, strictly read-only Windows system information and IT asset inventory utility designed for system administrators, helpdesk teams, MSPs, and air-gapped enterprise environments. It requires no server, no database, no agent installation, no internet connection, and no installed web browser to generate print-ready A4 PDF reports.
 
-## Verified Core Capabilities (v0.9.5)
+## Verified Core Capabilities (v0.9.6)
 
 - **Three Reporting Modes:**
   - **One-Page Summary Report:** Strict single-page A4 PDF and HTML executive sheet with structured physical condition checkboxes and technician name/signature/date sign-off.
@@ -44,4 +44,4 @@ SysLedger is a lightweight, zero-telemetry, strictly read-only Windows system in
 - [Known Limitations](docs/KNOWN_LIMITATIONS.md): Honest boundaries, unsigned binary status, and untested environments.
 - [Security Policy](SECURITY.md): Offline-first threat model, masking rules, and vulnerability reporting.
 - [AI Development Disclosure](AI_DISCLOSURE.md): Transparent record of AI tools and human engineering oversight.
-- [Changelog](CHANGELOG.md): Full version history from v0.9.0 to v0.9.5.
+- [Changelog](CHANGELOG.md): Full version history from v0.9.0 to v0.9.6.

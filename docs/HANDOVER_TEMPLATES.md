@@ -41,6 +41,7 @@ and adds the tags to a **copy**. Your original file is not changed. Rules:
 - Only the first date is filled; dates next to signatures are left for handwriting, and so is the approver.
 - Text you printed on purpose, such as a fixed delivery location, is kept.
 - Rows below the equipment header are emptied, so a form that was filled earlier does not carry old equipment over.
+- An old value in the cell next to a known label (name, title, serial number and so on) is replaced by the tag. Printed organization names, addresses and notes stay.
   **Other text in a previously filled form is not removed; start from a blank form.**
 - The window shows how many fields were recognized and which parts of a traceable handover form seem to be missing.
   It never blocks your form. Check the first result before it is signed.
@@ -123,7 +124,7 @@ Item row tags (only inside the `{{#Items}}` row):
   `%LocalAppData%\ITDeviceReporting\Branding`; forms and records under the reports folder in
   `Handover\`. Nothing is uploaded.
 - Limits: template up to 10 MB; XML DTDs and external entities are refused.
-- Forms with linked (not inserted) pictures or objects, ActiveX controls, embedded binary objects, DDE or LINK fields are refused. In Word, delete the picture and insert it from a file without a link. Ordinary hyperlinks are fine.
+- Forms with linked (not inserted) pictures or objects, ActiveX controls, embedded binary objects, DDE or LINK fields, or fields that load another file (`INCLUDEPICTURE`, `INCLUDETEXT`, `DATABASE`) are refused. *Strict Open XML* files are refused too; save them as *Word Document (\*.docx)*. In Word, delete the picture and insert it from a file without a link. Ordinary hyperlinks are fine.
 - The link to the `.dotx` a form was made from is removed from the finished form.
 - Output is `.docx` only. Print or export to PDF from Word.
 - **Return / temporary return forms** list the open handovers (assignment, additional, temporary) of the same form

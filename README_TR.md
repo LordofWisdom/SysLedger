@@ -38,7 +38,7 @@ Merkezi envanter sistemi olmayan küçük ve orta boy kurumların IT çalışanl
 
 ## Ekran Görüntüleri
 
-> Tüm görüntüler **SysLedger v0.9.5** arayüzünden %100 sentetik demo verisiyle (`CORP-LT-07`) alınmıştır; gerçek cihaz, seri numarası, ağ adresi veya kişisel veri içermez.
+> Tüm görüntüler **SysLedger v0.9.6** arayüzünden %100 sentetik demo verisiyle (`CORP-LT-07`) alınmıştır; gerçek cihaz, seri numarası, ağ adresi veya kişisel veri içermez.
 
 | Ana Pencere — Açık Tema | Ana Pencere — Koyu Tema |
 | :---: | :---: |
@@ -48,11 +48,15 @@ Merkezi envanter sistemi olmayan küçük ve orta boy kurumların IT çalışanl
 | :---: | :---: |
 | ![Rapor Merkezi](docs/screenshots/04-report-center.png) | ![Rapor Karşılaştırma](docs/screenshots/07-report-diff.png) |
 
+| Zimmet Formu — Canlı Önizleme |
+| :---: |
+| ![Zimmet Formu](docs/screenshots/08-handover-form.png) |
+
 Daha fazlası için [İngilizce README](README.md#2-screenshots) bölümüne bakın.
 
 ---
 
-## 2. Temel Özellikler (`v0.9.5`)
+## 2. Temel Özellikler (`v0.9.6`)
 
 - **Üç Raporlama Modu:**
   1. **Tek Sayfalık Özet Rapor:** Kesin 1 A4 sayfasına sığan yönetici/zimmet özeti (PDF, HTML, JSON, CSV) ile yapılandırılmış **Fiziksel Durum** (`İyi / Hafif İz / Hasarlı`), **Not**, **Teknisyen Adı**, **İmza** ve **Tarih** alanı. Teknisyen adı, demirbaş no, zimmetli kullanıcı, fiziksel durum ve notlar **Teknisyen ve Teslim** panelinden bir kez girilir; PDF, HTML, DOCX, CSV ve JSON çıktılarının hepsinde görünür.
@@ -68,7 +72,7 @@ Daha fazlası için [İngilizce README](README.md#2-screenshots) bölümüne bak
 - **Açık/Koyu Tema (`Ctrl+T`) ve Çift Dil (`tr-TR`/`en-US`).**
 
 ### Örnek Çıktılar (`%100` Sentetik Veri — `CORP-LT-07`)
-Kişisel veri içermeyen gerçek `SysLedger v0.9.5` çıktıları (`ExampleReportsTests` ile yeniden üretilebilir) [examples/](examples/README.md) klasöründe incelenebilir:
+Kişisel veri içermeyen gerçek `SysLedger v0.9.6` çıktıları (`ExampleReportsTests` ile yeniden üretilebilir) [examples/](examples/README.md) klasöründe incelenebilir:
 - **Tek Sayfa A4 PDF:** [Türkçe PDF](examples/CORP-LT-07_TekSayfa-Ozet_TR.pdf) · [İngilizce PDF](examples/CORP-LT-07_OnePage-Summary_EN.pdf) · [Çevrimdışı HTML](examples/CORP-LT-07_OnePage-Summary_EN.html)
 - **Gelişmiş Sağlık & Envanter Raporu:** [4 Sayfalık A4 PDF](examples/CORP-LT-07_Advanced-Health-Audit_EN.pdf) · [Etkileşimli HTML](examples/CORP-LT-07_Advanced-Health-Audit_EN.html) · [JSON](examples/CORP-LT-07_Advanced-Health-Audit_EN.json) · [CSV](examples/CORP-LT-07_Advanced-Health-Audit_EN.csv)
 
@@ -77,10 +81,10 @@ Kişisel veri içermeyen gerçek `SysLedger v0.9.5` çıktıları (`ExampleRepor
 ## 3. Kurulum ve Çalıştırma
 
 ### Hazır Dağıtım Paketleri
-- **Kurulum Sihirbazı (Önerilen):** `SysLedger-v0.9.5-Setup-win-x64.exe` (Türkçe/İngilizce, standart kullanıcı dostu kurulum, ayar ve rapor arşivini korur).
+- **Kurulum Sihirbazı (Önerilen):** `SysLedger-v0.9.6-Setup-win-x64.exe` (Türkçe/İngilizce, standart kullanıcı dostu kurulum, ayar ve rapor arşivini korur).
 - **SysBrief (v0.9.0 – v0.9.2) Üzerine Yükseltme:** Kurulum sihirbazı eski SysBrief kurulumunu algılar, sessizce kaldırır (masaüstü kısayolu, Başlat menüsü grubu, eski `SysBrief.exe`) ve uygulamayı SysLedger adıyla kurar. `%LocalAppData%\ITDeviceReporting` altındaki ayarlarınız ve arşivlenmiş raporlarınız korunur.
-- **Taşınabilir Tek Dosya EXE:** `SysLedger-v0.9.5-Portable-win-x64.exe` (kurulum ve harici `.NET` gerektirmez).
-- **Slim ZIP:** `SysLedger-v0.9.5-Slim-win-x64.zip` (`.NET 10 Desktop Runtime x64` gerektirir).
+- **Taşınabilir Tek Dosya EXE:** `SysLedger-v0.9.6-Portable-win-x64.exe` (kurulum ve harici `.NET` gerektirmez).
+- **Slim ZIP:** `SysLedger-v0.9.6-Slim-win-x64.zip` (`.NET 10 Desktop Runtime x64` gerektirir).
 
 ### Kaynak Koddan Derleme ve Test
 ```powershell
@@ -107,9 +111,9 @@ dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release
 
 - **Güvenlik Sertleştirmeleri (`v0.9.3`):** Kurcalanmış `Reports_Index.json` engellemesi, sıkılaştırılmış WebView2 önizleme sandbox'ı (`WebResourceRequested` + frame/indirme/izin bloklama), deterministik `script-src 'sha256-...'` HTML CSP, OneDrive `ReparsePoint` uyumu, `SafeProcessRunner` asenkron timeout/kill ve OWASP CSV formül koruması. Ayrıntılar: [SECURITY.md](SECURITY.md) ve [docs/CODE_REVIEW_FINDINGS.md](docs/CODE_REVIEW_FINDINGS.md).
 - **Gizlilik ve Veri Envanteri:** SysLedger telemetri, analiz veya otomatik hata gönderimi içermez; raporlar yalnızca yerelde üretilir. İsteğe bağlı iki ağ özelliği vardır, ikisi de varsayılan olarak kapalıdır: GitHub sürüm kontrolü ve Gelişmiş modda yerel ağ geçidi / DNS yoklaması. Raporu kullanan kurum, raporlardaki veriden sorumludur; geliştiriciye veri gitmez. Toplanan alanlar, `--mask` ile hangilerinin gizlendiği (ve hangilerinin **görünür kaldığı**: ör. donanım, yazılım adları, birim etiketleri; teslim panelindeki kurum / departman `--mask` açıkken gizlenir), yerelde saklanan dosyalar ve OneDrive uyarısı için: [PRIVACY.md](PRIVACY.md). Bu belge bir KVKK / GDPR uyumluluk beyanı değildir; kurumun kendi değerlendirmesi için olguları verir.
-- **Test Durumu (Dürüst Özet):** Windows 11 (x64) üzerinde `-warnaserror` Release derleme (0 uyarı), **203 / 203** xUnit testi (maskeli çıktı kapsamı, tek sürüm kaynağı, bağımlılık lisansı koruması, yazılım kategorileme, çok kaynaklı seri doğrulama, ağ sınıflandırma, 1 sayfalık teknisyen imza PDF'i, gizli anahtar maskeleme, Entra ID/Domain/Workgroup Diagnostic ZIP, rapor karşılaştırma eğilim analizi, tüm formatlarda teslim bilgileri ve yerelleştirme anahtarı kapsamı testleri dahil), 0 NuGet zafiyeti ve sıfır-ağ sandbox içinde canlı `--silent --mask` CLI testleri **BAŞARILI** oldu. Fiziksel Windows 10 22H2 / LTSC, fiziksel `%125`/`%150` OS DPI, GPO kısıtlı AD domain, ARM64 ve Authenticode imzalı çalıştırma henüz **GERÇEK CİHAZLARDA TEST EDİLMEDİ**. Ayrıntılar: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) ve [docs/TESTING_ENTERPRISE_SCENARIOS.md](docs/TESTING_ENTERPRISE_SCENARIOS.md).
+- **Test Durumu (Dürüst Özet):** Windows 11 (x64) üzerinde `-warnaserror` Release derleme (0 uyarı), **472 / 472** xUnit testi (maskeli çıktı kapsamı, tek sürüm kaynağı, bağımlılık lisansı koruması, yazılım kategorileme, çok kaynaklı seri doğrulama, ağ sınıflandırma, 1 sayfalık teknisyen imza PDF'i, gizli anahtar maskeleme, Entra ID/Domain/Workgroup Diagnostic ZIP, rapor karşılaştırma eğilim analizi, tüm formatlarda teslim bilgileri ve yerelleştirme anahtarı kapsamı testleri dahil), 0 NuGet zafiyeti ve sıfır-ağ sandbox içinde canlı `--silent --mask` CLI testleri **BAŞARILI** oldu. Fiziksel Windows 10 22H2 / LTSC, fiziksel `%125`/`%150` OS DPI, GPO kısıtlı AD domain, ARM64 ve Authenticode imzalı çalıştırma henüz **GERÇEK CİHAZLARDA TEST EDİLMEDİ**. Ayrıntılar: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) ve [docs/TESTING_ENTERPRISE_SCENARIOS.md](docs/TESTING_ENTERPRISE_SCENARIOS.md).
 - **Kod imzalama politikası (Code signing policy):** SysLedger, [SignPath Foundation](https://signpath.org)'ın ücretsiz açık kaynak kod imzalama programına başvuru aşamasındadır. Başvuru kabul edilene kadar sürüm paketleri **imzasızdır** ve Windows SmartScreen uyarı verebilir; her indirmeyi `SHA256SUMS.txt` ile doğrulayın. Sürüm paketleri yalnızca bu depodaki herkese açık GitHub Actions iş akışıyla, GitHub'ın sunucularında derlenir ve **taslak** Release olarak oluşturulur; yayımlamayı proje sahibi elle yapar. İmza etkinleştiğinde yalnızca SysLedger'in kendi dosyaları imzalanır ve her imza isteği elle onaylanır. Roller (tek bakımcı): Yazar, İnceleyici ve Onaylayıcı **Mustafa Gültekin**. Program, kullanıcı açıkça istemedikçe ağdaki başka sistemlere bilgi göndermez. Ayrıntılar: [README → Code signing policy](README.md#code-signing-policy).
-- **Yapay Zekâ ve Araç Şeffaflığı:** Projenin sahibi ve karar vericisi **Mustafa Gültekin**'dir. Geliştirme ve inceleme sürecinde kullanılan araç ve modeller (`ChatGPT Free`, `Claude Code` + `DeepSeek-V4.1-Flash`, `Claude` statik inceleme ve `Antigravity` / `Gemini 4 Neon`) v0.9.4 tamamlama turunda ve v0.9.5 Faz-2 planı / Sprint-01'de `Claude Code` (Claude Opus 5.5) rolleriyle birlikte [AI_DISCLOSURE.md](AI_DISCLOSURE.md) dosyasında açıkça belgelenmiştir.
+- **Yapay Zekâ ve Araç Şeffaflığı:** Projenin sahibi ve karar vericisi **Mustafa Gültekin**'dir. Geliştirme ve inceleme sürecinde kullanılan araç ve modeller (`ChatGPT Free`, `Claude Code` + `DeepSeek-V4.1-Flash`, `Claude` statik inceleme ve `Antigravity` / `Gemini 4 Neon`) v0.9.4 tamamlama turunda ve v0.9.5 Faz-2 planı / Sprint-01'de `Claude Code` (Claude Opus 5.5), v0.9.6'da `Claude Code` (Claude Opus 5.5 ve 5.6) ve maskeleme incelemesinde `Google Gemini 4 Hydrogen` rolleriyle birlikte [AI_DISCLOSURE.md](AI_DISCLOSURE.md) dosyasında açıkça belgelenmiştir.
 
 ---
 

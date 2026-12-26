@@ -6,7 +6,7 @@
     <Product>SysLedger</Product>
     <Description>Reads the hardware, software and health of a Windows 10/11 computer and creates system reports and equipment handover forms. Works offline.</Description>
     <RepositoryUrl>https://github.com/LordofWisdom/SysLedger</RepositoryUrl>
-    <Version>0.9.5</Version>
+    <Version>0.9.6</Version>
     <!-- Single version source: change only <Version>. Assembly/file versions, publish.ps1 and installer.iss derive from it. -->
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>

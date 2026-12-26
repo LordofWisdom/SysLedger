@@ -1,4 +1,4 @@
-# Technical Architecture — SysLedger v0.9.5
+# Technical Architecture — SysLedger v0.9.6
 
 **SysLedger** *(formerly previewed as SysBrief)* is a modular `.NET 10 LTS` solution with strict separation between UI, orchestration, read-only Windows data collection, reporting engines, localization, and security controls.
 
@@ -183,7 +183,7 @@ flowchart LR
     REC --> CSV["handover_records.csv<br/>handover_items.csv (rebuilt)"]
 ```
 
-**Template safety.** A `.docx` is untrusted input. Refused: macro files, DTDs, more than 10 MB (200 MB unpacked, 2,000 entries), XML deeper than 256 levels, linked pictures or objects, ActiveX, embedded objects (by relationship type), DDE and LINK fields in any part, two parts with one name. A link to the `.dotx` the form was made from is removed, because Word would contact that address whenever the form is opened. Ordinary hyperlinks stay.
+**Template safety.** A `.docx` is untrusted input. Refused: macro files, DTDs, more than 10 MB (200 MB unpacked, 2,000 entries), XML deeper than 256 levels, linked pictures or objects, ActiveX, embedded objects (by relationship type), DDE, LINK and file-loading fields in any part, two parts with one name, Word parts not named `.xml`, *Strict Open XML*. A link to the `.dotx` the form was made from is removed, because Word would contact that address whenever the form is opened. Ordinary hyperlinks stay.
 
 **Recognizing an untagged form.** Paragraph text is folded (upper case, Turkish letters to ASCII, same length), then matched against a fixed list of Turkish and English labels. A *party* state (recipient, technician, approver) carries over from paragraph to paragraph, so a plain “Name:” goes to the right person. Only the first date becomes the form date; dates beside signatures stay empty for handwriting. The value goes into the text after the label or into the empty cell on its right. Anything not recognized with certainty is left alone, and the original file is never changed.
 
