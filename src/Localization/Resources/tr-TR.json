@@ -1012,6 +1012,7 @@
   "handover.validation.ItemsBlockNotClosedInRow": "{{#Items}} ile {{/Items}} aynı tablo satırında olmalı.",
   "handover.validation.NoTags": "Şablonda hiç etiket yok; form boş doldurulur.",
   "handover.validation.NoItemsBlock": "Şablonda ekipman satırı ({{#Items}}) yok; ekipman listesi forma yazılmaz.",
+  "handover.validation.StrictFormat": "Form \"Strict Open XML\" biçiminde kaydedilmiş. Word'de Dosya > Farklı Kaydet > Word Belgesi (*.docx) seçip tekrar deneyin.",
   "handover.validation.ExternalContent": "Form dışarıdaki bir resme veya dosyaya bağlı. Word'de resmi silip dosyadan yeniden ekleyin, sonra tekrar deneyin.",
   "handover.validation.ActiveContent": "Form çalıştırılabilir içerik (denetim, gömülü nesne, DDE veya LINK alanı) barındırıyor. Güvenlik nedeniyle kabul edilmez.",
   "handover.standard.fileName": "SysLedger_Standart_Zimmet_Formu",

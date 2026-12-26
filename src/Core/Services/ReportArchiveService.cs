@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using ITDeviceReporting.Core.Models;
@@ -38,7 +37,7 @@ public sealed class ReportArchiveService
     {
         try
         {
-            return string.IsNullOrWhiteSpace(archiveRoot) ? new ReportArchiveIndex() : ReadIndex(archiveRoot, out _);
+            return string.IsNullOrWhiteSpace(archiveRoot) ? new ReportArchiveIndex() : ReadIndex(archiveRoot, forChange: false, out _);
         }
         catch
         {
@@ -52,7 +51,7 @@ public sealed class ReportArchiveService
     /// </summary>
     private static ReportArchiveIndex LoadIndexForChange(string archiveRoot)
     {
-        ReportArchiveIndex index = ReadIndex(archiveRoot, out bool damaged);
+        ReportArchiveIndex index = ReadIndex(archiveRoot, forChange: true, out bool damaged);
         if (damaged)
         {
             string copy = PathSecurity.SafeCombine(archiveRoot, $"Reports_Index.damaged-{DateTime.Now:yyyyMMdd-HHmmss-fff}.json");
@@ -62,7 +61,7 @@ public sealed class ReportArchiveService
         return index;
     }
 
-    private static ReportArchiveIndex ReadIndex(string archiveRoot, out bool damaged)
+    private static ReportArchiveIndex ReadIndex(string archiveRoot, bool forChange, out bool damaged)
     {
         damaged = false;
         string indexPath = GetIndexPath(archiveRoot);
@@ -82,7 +81,7 @@ public sealed class ReportArchiveService
         if (index is null)
         {
             damaged = true;
-            index = RebuildFromReportFiles(archiveRoot);
+            index = RebuildFromReportFiles(archiveRoot, forChange);
         }
 
         string normalizedRoot = Path.GetFullPath(archiveRoot);
@@ -94,8 +93,11 @@ public sealed class ReportArchiveService
         return index;
     }
 
-    /// <summary>Every report has a JSON file with its id, date and mode; the other formats share its file name.</summary>
-    private static ReportArchiveIndex RebuildFromReportFiles(string archiveRoot)
+    /// <summary>
+    /// Every report has a JSON file with its id, date and mode; the other formats share its file name. When the result will
+    /// be saved, a file that is only locked at the moment stops the change: its report would be missing from then on.
+    /// </summary>
+    private static ReportArchiveIndex RebuildFromReportFiles(string archiveRoot, bool forChange)
     {
         var index = new ReportArchiveIndex();
         string archive = GetArchiveDirectory(archiveRoot);
@@ -103,6 +105,7 @@ public sealed class ReportArchiveService
 
         foreach (string jsonPath in Directory.EnumerateFiles(archive, "*.json", SearchOption.TopDirectoryOnly))
         {
+            if (forChange) File.OpenRead(jsonPath).Dispose();
             if (ReportDiffService.TryLoadJsonReport(jsonPath) is not { } report || string.IsNullOrWhiteSpace(report.Files.ReportId)) continue;
             string name = Path.GetFileNameWithoutExtension(jsonPath);
             string Existing(string directory, string extension)
@@ -342,40 +345,7 @@ public sealed class ReportArchiveService
         return PathSecurity.IsPathSafelyInsideRoot(archiveRoot, path) ? path : string.Empty;
     }
 
-    private static T WithArchiveLock<T>(string archiveRoot, Func<T> action)
-    {
-        string normalized = Path.GetFullPath(archiveRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).ToUpperInvariant();
-        string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)))[..16];
-        string mutexName = $"Local\\ITDeviceReporting_Archive_{hash}";
-
-        using var mutex = new Mutex(initiallyOwned: false, name: mutexName);
-        bool acquired = false;
-        try
-        {
-            try
-            {
-                acquired = mutex.WaitOne(TimeSpan.FromSeconds(10));
-            }
-            catch (AbandonedMutexException)
-            {
-                acquired = true;
-            }
-
-            if (!acquired)
-            {
-                throw new TimeoutException("Timed out waiting for exclusive access to the report archive lock.");
-            }
-
-            return action();
-        }
-        finally
-        {
-            if (acquired)
-            {
-                try { mutex.ReleaseMutex(); } catch { /* ignore */ }
-            }
-        }
-    }
+    private static T WithArchiveLock<T>(string archiveRoot, Func<T> action) => DirectoryLock.Run("Archive", archiveRoot, action);
 
     private static void SaveIndex(string archiveRoot, ReportArchiveIndex index)
     {

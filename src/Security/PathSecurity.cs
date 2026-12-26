@@ -154,6 +154,29 @@ public static class PathSecurity
     }
 
     /// <summary>
+    /// Creates a file that must not exist yet. When writing fails half way (disk full, drive removed) the cut-off file is
+    /// deleted, so it cannot be mistaken for a complete one.
+    /// </summary>
+    public static void WriteNewFile(string path, Action<Stream> write)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            using (stream)
+            {
+                write(stream);
+                stream.Flush();
+            }
+        }
+        catch
+        {
+            try { File.Delete(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort */ }
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Combines an output directory and a sanitized filename, verifying the resolved path stays inside the base directory.
     /// </summary>
     public static string SafeCombine(string baseDirectory, string fileName)

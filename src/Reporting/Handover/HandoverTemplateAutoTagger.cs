@@ -28,6 +28,7 @@ public static partial class HandoverTemplateAutoTagger
     private static readonly XNamespace Mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
     private const int MaxLabelParagraph = 400;
+    private const int MaxOldValue = 80;
 
     // A right indent this wide (twips) is used by some forms to push "Name: Title: Signature:" onto separate lines.
     private const int WrapIndent = 1000;
@@ -137,9 +138,11 @@ public static partial class HandoverTemplateAutoTagger
                 ? "{{" + HandoverTemplateTags.FormDate + "}} – {{" + HandoverTemplateTags.TemporaryUntil + "}}"
                 : "{{" + tag + "}}";
 
-            // "Label | (empty cell)": the value belongs into the empty cell on the right.
-            if (value.Length == 0 && i == labels.Count - 1 && EmptyCellToTheRight(p) is { } target)
+            // "Label | value": the cell on the right is the place for the value, also when an old one is still in it.
+            if (value.Length == 0 && i == labels.Count - 1 && ValueCellToTheRight(p) is { } target)
             {
+                bool printed = m.Groups["location"].Success || m.Groups["organization"].Success || m.Groups["notes"].Success;
+                if (printed && !IsBlank(CellText(target))) continue;
                 SetCellText(target, insert, p);
             }
             else
@@ -297,12 +300,12 @@ public static partial class HandoverTemplateAutoTagger
     }
 
     /// <summary>Signature and note rows below the equipment often share its columns; they start with their label.</summary>
-    private static bool StartsWithLabel(XElement row)
-    {
-        string first = row.Elements(W + "tc").Select(c => Fold(CellText(c)).Trim()).FirstOrDefault(t => t.Length > 0) ?? string.Empty;
-        return first.StartsWith("IMZA", StringComparison.Ordinal) || first.StartsWith("SIGNATURE", StringComparison.Ordinal) ||
-               PartyRegex().Match(first) is { Success: true, Index: 0 } || LabelRegex().Match(first) is { Success: true, Index: 0 };
-    }
+    private static bool StartsWithLabel(XElement row) =>
+        IsLabel(row.Elements(W + "tc").Select(c => Fold(CellText(c)).Trim()).FirstOrDefault(t => t.Length > 0) ?? string.Empty);
+
+    private static bool IsLabel(string folded) =>
+        folded.StartsWith("IMZA", StringComparison.Ordinal) || folded.StartsWith("SIGNATURE", StringComparison.Ordinal) ||
+        PartyRegex().Match(folded) is { Success: true, Index: 0 } || LabelRegex().Match(folded) is { Success: true, Index: 0 };
 
     private static string? ColumnTag(string header)
     {
@@ -322,11 +325,19 @@ public static partial class HandoverTemplateAutoTagger
         return Has("MODEL") ? HandoverTemplateTags.ItemModel : null;
     }
 
-    private static XElement? EmptyCellToTheRight(XElement p)
+    /// <summary>
+    /// The next cell, when it is empty or holds a short value. A filled form can be used as a template, and the name of
+    /// the earlier holder must not stay on it. Another label (with or without colon) or a sentence is not a value.
+    /// </summary>
+    private static XElement? ValueCellToTheRight(XElement p)
     {
         XElement? cell = p.Ancestors(W + "tc").FirstOrDefault();
         XElement? next = cell?.ElementsAfterSelf(W + "tc").FirstOrDefault();
-        return next is not null && IsBlank(CellText(next)) ? next : null;
+        if (next is null) return null;
+        string text = Fold(CellText(next)).Trim();
+        if (IsBlank(text)) return next;
+        bool isValue = text.Length <= MaxOldValue && !text.Contains(':') && !IsLabel(text) && !IsLabel(text + ":");
+        return isValue ? next : null;
     }
 
     private static string CellText(XElement cell) => string.Concat(cell.Descendants(W + "t").Select(t => t.Value));
