@@ -20,7 +20,7 @@
 | **Screens after the redesign** | Program windows with demo data: home (light, dark, 680 and 980 px), Report Center (light, dark, narrow), selection, comparison, handover form, settings, about, language, administrator question, delete question, progress, result | **PASSED (after fix)** | Viewed one by one; not every screen in every combination. Found and fixed: the preview covered the footer in a narrow window, and *Select all* did nothing when changed through UI Automation. |
 | **Web page** | English and Turkish in headless Edge, light and dark, 1280, 500 and 320 px | **PASSED** | No horizontal scrolling, no missing picture, no console message. Not published. |
 | **Secrets and real data in the repository** | Changes since `main` searched for keys and addresses, all tracked files for 11 real values of the computer | **PASSED** | None. |
-| **Setup: installation, update from v0.9.5, rollback, removal** | CI job `package-smoke` | **NOT TESTED** | Runs with the first version tag or manual workflow run. |
+| **Setup: installation, update from v0.9.5, rollback, removal** | CI job `package-smoke`, manual run [52100119965](https://github.com/LordofWisdom/SysLedger/actions/runs/52100119965) on `windows-2025-vs2026` (Windows Server) | **PASSED (after fix)** | Silent installation for the current user. The settings file stayed unchanged by update and rollback and was still there after removal; each installed version wrote a masked report. The first run stopped because the check counted the folder paths in `Reports_Index.json` as a leak; reports and file names had none. The windows of Setup were not clicked through. |
 | **`pages.yml`** | — | **NOT TESTED** | Needs GitHub Pages to be enabled. |
 | **Screen reader, high contrast, display scaling above 100 %, Windows 10, printing, elevated run** | — | **NOT TESTED** | |
 
@@ -42,7 +42,7 @@
 | **Screenshots** | Program windows captured with demo data | **PASSED** | Viewed one by one. User settings, logo and templates restored byte for byte. |
 | **Independent review of the archive, register and Word form code** (2026-12-27) | Source code read by a second AI model (Google Gemini) in five parts; every claim checked here with synthetic values | **PASSED (after fix)** | `HandoverIndependentReviewTests`: 15 of the first 17 cases failed before the fixes, the other 2 guard behavior that must not change. No defect was reported in the record and CSV code. Whether Word really runs or loads the refused constructions was not tried; they are refused as a precaution. |
 | **Automatic tagging with a real, filled Word form** | — | **NOT TESTED** | Synthetic documents only. |
-| **Setup package: installation, update from v0.9.5, removal; Slim package** | — | **NOT TESTED** | Planned with the packages built by CI. |
+| **Setup package: installation, update from v0.9.5, removal; Slim package** | — | **NOT TESTED** | Tested later, see 0h. |
 | **Printing on paper, Windows 10, Entra ID-joined devices, display scaling above 100 %, screen reader, LibreOffice** | — | **NOT TESTED** | |
 
 ## 0f. Unreleased Changes (Sprint-07, after `v0.9.5`)
