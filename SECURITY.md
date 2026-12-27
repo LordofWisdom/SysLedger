@@ -33,7 +33,7 @@
    - Embedded WebView2 preview restricts `NavigationStarting` strictly to `about:blank` or the exact validated local report `file:///` URI (and `#fragment` anchors), cancels `FrameNavigationStarting`, `NewWindowRequested`, and `DownloadStarting`, denies `PermissionRequested`, blocks external/outbound subresources via `WebResourceRequested`, disables DevTools/host objects/web messaging/autofill, isolates elevation profiles (`WebView2-User` vs `WebView2-Admin`), and cleans stale fallback session folders on startup.
 7. **External Link Allowlist & Privacy-Safe Logging**
    - `ExternalLinkGuard` permits opening only the author's HTTPS GitHub/LinkedIn URLs and official `https://github.com/LordofWisdom/SysLedger/releases[/tag/<semver>]` URLs.
-   - `SafeDiagnosticLogger` writes rotating local logs under `%LocalAppData%\ITDeviceReporting\logs` (512 KB cap, 3 rotating files: `app.log`, `app.1.log`, `app.2.log`), redacting user profile paths and neutralizing log-forging line breaks.
+   - `SafeDiagnosticLogger` writes rotating local logs under `%LocalAppData%\ITDeviceReporting\logs` (`app.log` up to 512 KB, `app.events.jsonl` up to 1 MB, 2 rotated copies each), redacting user profile paths and neutralizing log-forging line breaks.
 8. **Masked Diagnostic Export & Handover Data**
    - The opt-in Diagnostic Export Center (`DiagnosticPackageService`) redacts usernames, profile paths, serials, UUIDs, MACs, IPv4/IPv6, PnP IDs and credential-like tokens by default and asks for explicit confirmation before an unmasked export. Packages are written locally only; nothing is uploaded.
    - Technician names entered in the Technician & Handover panel are redacted by `--mask` / masked sharing like other personal names.

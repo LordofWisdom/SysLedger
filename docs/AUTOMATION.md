@@ -25,6 +25,8 @@ SysLedger is a window program: it prints nothing, and a shell does not wait for 
 | `--docx` / `--no-docx` | Also write a Word file (Standard and Advanced) |
 | `--net-probe` / `--no-net-probe` | Allow the optional network test. The only option that uses the network |
 
+`--mask`, `--software`, `--docx` and `--net-probe` need `--silent`. Without it the window opens and uses the saved settings, so a report made there is **not** masked just because `--mask` was given.
+
 Every pair falls back to the settings saved for the user. State the ones that matter, so that the result does not depend on the computer.
 
 ## Read the result

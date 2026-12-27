@@ -14,9 +14,9 @@ This guide provides structured test plans for validating **SysLedger v0.9.6** ac
 | **ENV-04** | Windows 11 Enterprise | Hybrid Joined (AD + Entra ID) | Admin | Dual `Hybrid Joined (domain + Entra ID)` display & diagnostic `device_identity.json` |
 | **ENV-05** | Windows 10 / 11 | Workplace Joined (Entra Registered) | Standard User | `WorkplaceJoin` tenant extraction (`TenantInfo` + `dsregcmd /status` fallback) |
 | **ENV-06** | OEM Laptop (Lenovo/Dell/HP) | Any | Admin | Multi-source serial verification (`Win32_BIOS` + `Win32_ComputerSystemProduct` -> `Verified`), Battery health/cycles, EDID internal+external monitors |
-| **ENV-07** | Custom-Built Desktop | Workgroup | Admin | OEM placeholder detection (`InvalidPlaceholder` / `Custom-Built PC`), multi-disk NVMe/SATA SMART & `[C:]` tagging |
+| **ENV-07** | Custom-Built Desktop | Workgroup | Admin | OEM placeholder detection (`InvalidPlaceholder` / `Custom-Built PC`), multi-disk NVMe/SATA SMART & `[C:]` tagging, a drive that Windows warns about or that reports a failure |
 | **ENV-08** | Virtual Machine (Hyper-V/VMware/VBox) | Any | Admin | Virtualization platform detection, virtual NIC classification (`Virtual`), graceful missing sensor handling |
-| **ENV-09** | Multi-NIC / VPN / VLAN Endpoint | Corporate | Standard / Admin | Physical (Ethernet + Wi-Fi) + VPN (Cisco/WireGuard/OpenVPN/FortiClient/GlobalProtect) + WSL/Hyper-V classification, IPv4/IPv6 + subnet masks, optional VLAN registry detection |
+| **ENV-09** | Multi-NIC / VPN / VLAN Endpoint | Corporate | Standard / Admin | Physical (Ethernet + Wi-Fi) + VPN (Cisco/WireGuard/OpenVPN/FortiClient/GlobalProtect) + WSL/Hyper-V classification, 4G/5G card as *Mobile Broadband*, IPv4/IPv6 + subnet masks, optional VLAN registry detection |
 | **ENV-10** | High-DPI Display (125% / 150%) | Windows 10 / 11 | Standard | Header responsiveness, Settings cards, Search input focus/placeholder/clear button, Report Center preview & empty-state return |
 
 ---

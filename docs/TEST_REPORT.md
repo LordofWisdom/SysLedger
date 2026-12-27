@@ -1,10 +1,26 @@
 # Test & Verification Report — SysLedger v0.9.6
 
-**Date:** 2026-12-27 (v0.9.6 release preparation) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
+
+## 0i. Unreleased Changes (after `v0.9.6`)
+
+**Date:** 2026-12-27 · Windows 11 (`x64`), `.NET 10 SDK` · `main` at `fbca235` · standard user. The changes are listed under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md).
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check`; the same steps in CI ([52126864046](https://github.com/LordofWisdom/SysLedger/actions/runs/52126864046)) | **PASSED** | 0 Warnings; **717 / 717**; no vulnerable packages. New: `GoldenReportTests`, `Sprint08ReadingRulesTests`, `Sprint09ReadingRulesTests`. |
+| **Faults in reading BitLocker, drives, network adapters, programs and the join state** | Code review, then tests with synthetic values | **PASSED (after fix)** | None of these faults was seen on a real computer. |
+| **Same values as before on a normal computer** | Masked Advanced report on one Windows 11 laptop with the code before and after the reading rules were changed | **PASSED** | BitLocker, drive, findings, 115 programs, network adapters and security fields are equal. In one run Windows gave no processor load, so the score was 81 instead of 83; it was read again in the next two runs (see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)). |
+| **Portable package without a window** | Masked run | **PASSED** | Exit code 0; PDF, HTML, JSON and CSV written; settings unchanged. |
+| **Portable package in its window** | Dark theme, tr-TR: administrator question → *Continue as Standard*, masked Advanced report, result screen, Report Center with PDF and HTML preview (WebView2 1.0.4443.33), zoom, light theme, switch to English | **PASSED** | Report in 21 s without collection warnings; no error in the log; computer name and profile path not in HTML, CSV or JSON. The settings were restored byte for byte. |
+| **`--mask` when the window is opened** | `SysLedger.exe --mask` without `--silent` | **KNOWN ISSUE** | The option has no effect there; the switch on the home screen shows the saved setting. Described in [AUTOMATION.md](AUTOMATION.md). |
+| **Search in Report Center, scrolling inside the preview** | — | **NOT TESTED** | Not possible with the automation used. |
+| **New messages after the Windows administrator prompt, elevated run** | — | **NOT TESTED** | The prompt can be answered only by a person. |
+| **Mobile broadband card, domain or Entra ID joined computer, unreadable registry keys, a failing drive or one with a Windows warning, several drives** | — | **NOT TESTED** | Synthetic values only; no such computer was available. |
 
 ## 0h. Interface, Automation and Rollback (`v0.9.6`)
 

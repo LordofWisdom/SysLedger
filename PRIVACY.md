@@ -40,13 +40,13 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 | | RAM module serials, disk serials, monitor serials | WMI | ✅ partly hidden |
 | | GPU PnP device ID | WMI | ✅ instance part hidden (`PCI\VEN_…\****`) |
 | Storage | Physical disks (model, bus, size, firmware, health), volumes (drive letter, **volume label**, file system, size) | WMI / Storage APIs | ✅ volume label `***`; the rest is not masked |
-| Network | Adapter name / type, MAC address | Windows networking APIs | ✅ MAC `AA:BB:**:**:**:FF` |
+| Network | Adapter name / type, MAC address | Windows networking APIs | ✅ MAC `AA:BB:**:**:**:FF`; ⚠️ name: pattern masking plus the identifiers of this device; type not masked |
 | | IPv4 / IPv6 addresses, default gateway, DNS servers | Windows networking APIs | ✅ first IPv4 octet / first IPv6 group only (`10.*.*.*`, `fe80:****:****`) |
 | | Subnet mask, DHCP flag, link speed, VLAN ID | Windows networking APIs | — |
 | Security posture | BitLocker, Secure Boot, TPM, antivirus / Defender, firewall profiles, UAC, Windows license status | WMI / registry / Windows APIs | — |
 | Operating system | Edition, version, build, architecture, install date, last boot, uptime, updates (KB list, pending updates, pending reboot reasons) | WMI / registry / Windows Update API | — |
 | Installed software (optional, `--software`) | Name, version, publisher, install date, scope, architecture, installer type, category, install location | Registry (uninstall keys) | ⚠️ install locations: pattern masking (`C:\Users\***`, `\\***\***`); in names and publishers only the known names of this computer, its users and the organization are replaced |
-| Peripherals | Category, manufacturer, model, connection type, status | WMI / PnP | — |
+| Peripherals | Category, manufacturer, model, connection type, status | WMI / PnP | — except the name of a Bluetooth device, which people choose themselves: ✅ `***` |
 | | Peripheral serials, PnP device IDs, container IDs | WMI / PnP | ✅ partly hidden |
 | Health (Standard / Advanced) | Disk SMART health, temperatures, critical services, event-log counters, services that stopped unexpectedly, recent important events (source, ID, short message), crash-dump metadata (count, time, size; no dump contents) | WMI / Event Log / file metadata | ⚠️ event messages: pattern masking plus the identifiers above |
 | Findings & warnings | Health findings, impact factors, collection warnings | Computed by SysLedger | ⚠️ pattern masking plus the identifiers above |
