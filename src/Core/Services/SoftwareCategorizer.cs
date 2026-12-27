@@ -153,7 +153,7 @@ public static class SoftwareCategorizer
         // 5. Database Engines & Clients
         if (ContainsAny(combined,
             "SQL Server", "PostgreSQL", "MySQL", "MariaDB", "MongoDB", "Oracle Database",
-            "SQLite", "Redis", "DBeaver", "DataGrip", "pgAdmin", "HeidiSQL", "Azure Data Studio",
+            "SQLite", "Redis", "RedisInsight", "DBeaver", "DataGrip", "pgAdmin", "HeidiSQL", "Azure Data Studio",
             "Navicat", "Toad ", "SSMS", "Management Studio", "ODBC Driver", "OLE DB Driver",
             "MySQL Workbench", "Compass", "InfluxDB", "Elasticsearch", "DuckDB"))
         {
@@ -265,7 +265,7 @@ public static class SoftwareCategorizer
     private static readonly HashSet<string> WholeWords = new(StringComparer.Ordinal)
     {
         "Word", "Excel", "Visio", "Project", "Opera", "Fing", "ESET", "Canon", "Miro", "Helm", "Rider", "ELAN",
-        "HP ", "MSI ", "Git ", "Kind "
+        "HP ", "MSI ", "Git ", "Kind ", "Redis"
     };
 
     private static bool ContainsAny(string haystack, params string[] needles)

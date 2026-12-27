@@ -1,10 +1,22 @@
 # Test & Verification Report — SysLedger v0.9.6
 
-**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i and 0j) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i and 0j to 0k) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
+
+## 0k. Program Categories and Footer (after `v0.9.6`)
+
+**Date:** 2026-12-27 · Windows 11 (`x64`, region en-US), `.NET 10 SDK` · branch `fix/turkish-report-labels` · standard user
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **774 / 774**; no vulnerable packages. New: `SoftwareCategoryTextTests` |
+| **Turkish category names** | Masked Turkish Advanced report of one laptop with HTML, PDF, Word, CSV and JSON | **PASSED (after fix)** | No English category in HTML, Word and CSV; one page of the program list in the PDF was viewed; JSON keeps the English values |
+| **Filters of the HTML report** | Stored Turkish report in a Chromium browser: category button, list, filter tag | **PASSED** | 3, 8 and 2 of 8 programs; the tag shows the Turkish name |
+| **Visual C++ Redistributable packages** | Tests; the same laptop | **PASSED (after fix)** | They were listed under *Database* |
+| **Program windows with the new footer text** | — | **NOT TESTED** | Only the text changed; the windows were not opened. |
 
 ## 0j. Open Items Before the Next Version (after `v0.9.6`)
 

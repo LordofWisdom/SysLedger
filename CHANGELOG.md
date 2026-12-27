@@ -33,7 +33,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **A computer whose domain or Entra ID state could not be read was reported as *Workgroup*, verified.** It says *Unverified* now.
 - **Mobile broadband cards** (4G/5G) with *Wireless* in their name were reported as Wi-Fi. They have their own type, *Mobile Broadband*.
 - **The connection name no longer changes what a network card is:** a built-in card whose connection is called "Office VPN" was reported as a VPN.
-- **Program categories:** short product names inside other words put programs into the wrong category, for example a fingerprint driver under *Network Tools* (`Fing`) or *Reset* tools under *Security* (`ESET`).
+- **Program categories:** short product names inside other words put programs into the wrong category, for example a fingerprint driver under *Network Tools* (`Fing`) or *Reset* tools under *Security* (`ESET`), and Visual C++ *Redistributable* packages under *Database* (`Redis`).
 - **Program list:** a program could be listed twice when one of its entries does not say its architecture, and the uninstaller of Windows in `System32` no longer counts as a sign of a 64-bit program.
 - **Unread values are visible:** program entries, restart indicators and join states that cannot be read add a collection warning. Settings that cannot be read or saved, an unusable report folder, a damaged report list and unreadable report files are written to the log.
 

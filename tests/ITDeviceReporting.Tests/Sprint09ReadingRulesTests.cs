@@ -40,7 +40,10 @@ public sealed class Sprint09ReadingRulesTests
     [InlineData("Ubuntu", "Canonical Group Limited", SoftwareCategorizer.CatOther)]
     [InlineData("Example Client", "Wilhelm Example GmbH", SoftwareCategorizer.CatOther)]
     [InlineData("Goodix Fingerprint Driver", "Goodix", SoftwareCategorizer.CatDriversUtilities)]
+    [InlineData("Microsoft Visual C++ 2012 Redistributable (x64) - 11.0.61030", "Microsoft Corporation", SoftwareCategorizer.CatDevelopment)]
     // The products themselves
+    [InlineData("Redis 7.4", "Redis Ltd.", SoftwareCategorizer.CatDatabase)]
+    [InlineData("RedisInsight", "Example Ltd", SoftwareCategorizer.CatDatabase)]
     [InlineData("Microsoft Word 2016", "Microsoft Corporation", SoftwareCategorizer.CatOffice)]
     [InlineData("Microsoft Visio Professional 2021", "Microsoft Corporation", SoftwareCategorizer.CatOffice)]
     [InlineData("Microsoft Project 2019", "Microsoft Corporation", SoftwareCategorizer.CatOffice)]
