@@ -18,9 +18,9 @@
 "Audio / Camera";"Realtek / Intel";"Integrated FHD IR Webcam + Array Mic";"";"Internal USB";"OK";"Doğrulandı"
 
 "Önem";"Bileşen";"Sorun";"Tespit Edilen Değer";"Beklenen / Referans";"Önerilen Çözüm"
-"Kritik";"Depolama (Example SSD 1000)";"Disk SMART / Sağlık Uyarısı Tespit Edildi";"Unhealthy / SMART=True";"Sağlıklı";"Kritik verilerin yedeğini derhal alın ve diskin değiştirilmesi için IT destek talebi oluşturun."
+"Kritik";"Depolama (Example SSD 1000)";"Disk SMART / Sağlık Uyarısı Tespit Edildi";"Kritik · SMART Arıza Uyarısı";"Sağlıklı";"Kritik verilerin yedeğini derhal alın ve diskin değiştirilmesi için IT destek talebi oluşturun."
 "Yüksek";"Depolama (Example SSD 1000)";"SSD Aşınma Oranı Yüksek";"91%";"< 80%";"Düzenli yedekleme doğrulaması yapın ve proaktif SSD değişimi planlayın."
-"Yüksek";"BitLocker (C:)";"Sistem Diski (C:) BitLocker ile Şifrelenmemiş";"Askıya Alınmış";"Etkin";"Kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyerek BitLocker şifrelemesini etkinleştirin."
+"Yüksek";"BitLocker (C:)";"Sistem Diski (C:) BitLocker ile Korunmuyor";"Askıya Alınmış";"Etkin";"BitLocker'ı açın veya askıya alınmışsa sürdürün; kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyin."
 "Orta";"İşletim Sistemi / Olay Günlüğü";"Beklenmeyen Kapanma / Mavi Ekran (BSOD) Kayıtları";"2 olay (BugCheck/BSOD: 1, beklenmeyen kapanma: 1)";"0";"BugCheck varsa sürücü ve BIOS/UEFI güncellemelerini kontrol edin; yalnızca beklenmeyen kapanma varsa güç kaynağını (PSU/adaptör/pil), aşırı ısınmayı ve elle kapatma alışkanlığını gözden geçirin."
 "Orta";"Windows Servisleri";"Beklenmeyen Windows Servis Sonlanmaları (30 Gün)";"3 — Example Agent (x3)";"< 3";"Listelenen servis(ler)in ait olduğu uygulamayı güncelleyin veya onarın; tek bir servis tekrar ediyorsa o bileşenin günlüklerine odaklanın."
 "Düşük";"İşletim Sistemi";"Bekleyen Sistem Yeniden Başlatması";"Windows Update";"Hayır";"Açık çalışmalarınızı kaydedip uygun bir zamanda bilgisayarı yeniden başlatın."

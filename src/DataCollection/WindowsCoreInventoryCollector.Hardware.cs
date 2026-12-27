@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
 using Microsoft.Win32;
@@ -321,7 +322,7 @@ public sealed partial class WindowsCoreInventoryCollector
                 double sizeGb = Math.Round((d.GetULong("Size") ?? 0) / (1024.0 * 1024.0 * 1024.0), 1);
                 string media = MapMediaType(d.GetInt("MediaType") ?? 0);
                 string bus = MapBusType(d.GetInt("BusType") ?? 0);
-                string health = MapDiskHealth(d.GetInt("HealthStatus") ?? -1);
+                string health = DiskHealthRules.FromStorageCode(d.GetInt("HealthStatus"));
                 string model = HardwareValueValidator.CleanOrEmpty(d.GetString("FriendlyName"));
                 if (string.IsNullOrEmpty(model)) model = HardwareValueValidator.CleanOrEmpty(d.GetString("Model"));
 
@@ -382,7 +383,7 @@ public sealed partial class WindowsCoreInventoryCollector
                     SizeGb = sizeGb,
                     SerialNumber = string.IsNullOrEmpty(serial) ? loc.Get("common.serialNotProvided") : serial,
                     FirmwareVersion = HardwareValueValidator.CleanOrEmpty(d.GetString("FirmwareRevision")),
-                    HealthStatus = d.GetString("Status"),
+                    HealthStatus = DiskHealthRules.FromWin32Status(d.GetString("Status")),
                     DeviceNumber = d.GetInt("Index"),
                     Reliability = DataReliability.Supported
                 };

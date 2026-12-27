@@ -79,7 +79,10 @@
   "uac.dontAsk": "Uygulama kapanana kadar tekrar sorma",
   "dialog.ok": "Tamam",
   "dialog.cancel": "Vazgeç",
-  "uac.deniedInfo": "Yönetici yetkisi onaylanmadı; erişilebilir verilerle rapor oluşturuluyor.",
+  "uac.declinedTitle": "Yönetici yetkisi olmadan devam ediliyor",
+  "uac.declinedInfo": "Windows'un sorusuna Hayır dediniz. Rapor yine de oluşturuluyor; yönetici yetkisi isteyen alanlar \"Doğrulanamadı\" olarak görünür.",
+  "uac.failedTitle": "Yönetici olarak başlatılamadı",
+  "uac.failedInfo": "Windows programı yönetici olarak başlatamadı. Rapor bu yetki olmadan oluşturuluyor; yetki isteyen alanlar \"Doğrulanamadı\" olarak görünür.\n\nYeniden denemek için programı kapatın, sağ tıklayıp Yönetici olarak çalıştır'ı seçin.",
 
   "progress.title": "Rapor Oluşturuluyor",
   "progress.stepCounter": "Adım {0} / {1}",
@@ -469,7 +472,7 @@
   "factor.secureBoot": "Secure Boot: Devre Dışı (-15)",
   "factor.tpmNotReady": "TPM: Hazır Değil (-15)",
   "factor.tpmMissing": "TPM: Algılanmadı (-15)",
-  "factor.bitlocker": "BitLocker (C:): Devre Dışı (-20)",
+  "factor.bitlocker": "BitLocker (C:): Korunmuyor (-20)",
   "factor.avInactive": "Antivirüs / Defender: Pasif (-35)",
   "factor.firewall": "Windows Güvenlik Duvarı: Profil Devre Dışı (-20)",
   "factor.uac": "UAC: Devre Dışı (-15)",
@@ -647,9 +650,9 @@
   "issue.sec.tpm.rec": "UEFI/BIOS ayarlarından TPM / PTT / fTPM desteğini kontrol edin; Windows 11 ve BitLocker için TPM 2.0 önerilir.",
   "issue.sec.tpm.adv": "tpm.msc üzerinden TPM üreticisi ve sürüm bilgisini doğrulayın.",
 
-  "issue.sec.bitlocker.title": "Sistem Diski (C:) BitLocker ile Şifrelenmemiş",
+  "issue.sec.bitlocker.title": "Sistem Diski (C:) BitLocker ile Korunmuyor",
   "issue.sec.bitlocker.cause": "Cihaz kaybı veya çalınması durumunda disk üzerindeki veriler fiziksel erişime karşı korumasız kalabilir.",
-  "issue.sec.bitlocker.rec": "Kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyerek BitLocker şifrelemesini etkinleştirin.",
+  "issue.sec.bitlocker.rec": "BitLocker'ı açın veya askıya alınmışsa sürdürün; kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyin.",
   "issue.sec.bitlocker.adv": "manage-bde -status C: komutu ile koruyucu ve şifreleme yöntemini doğrulayın.",
 
   "issue.sec.av.title": "Aktif Antivirüs / Defender Koruması Tespit Edilemedi",

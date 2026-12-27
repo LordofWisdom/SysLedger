@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Management;
 using System.Security.Principal;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Security;
 
 namespace ITDeviceReporting.DataCollection;
@@ -244,9 +245,9 @@ public static class ElevationHelper
 
     /// <summary>
     /// Relaunches the current executable with UAC elevation using whitelist-validated arguments.
-    /// Returns false if the user declines UAC or relaunch fails.
+    /// The result tells a "No" of the user apart from a start that failed.
     /// </summary>
-    public static bool TryRestartElevated(
+    public static ElevationResult TryRestartElevated(
         string languageCode,
         ReportMode mode,
         string outputDirectory,
@@ -259,7 +260,7 @@ public static class ElevationHelper
         string? exePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
         {
-            return false;
+            return ElevationResult.Failed;
         }
 
         IReadOnlyList<string> args = CommandLineGuard.BuildSafeArgumentList(
@@ -286,11 +287,11 @@ public static class ElevationHelper
         try
         {
             using Process? started = Process.Start(psi);
-            return started is not null;
+            return started is not null ? ElevationResult.Started : ElevationResult.Failed;
         }
-        catch
+        catch (Exception ex)
         {
-            return false;
+            return ElevationResults.FromError(ex);
         }
     }
 }

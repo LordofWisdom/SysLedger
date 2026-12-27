@@ -79,7 +79,10 @@
   "uac.dontAsk": "Do not ask again until the application closes",
   "dialog.ok": "OK",
   "dialog.cancel": "Cancel",
-  "uac.deniedInfo": "Administrator elevation was not granted; continuing with accessible data.",
+  "uac.declinedTitle": "Continuing without administrator rights",
+  "uac.declinedInfo": "You answered No to the Windows question. The report is created anyway; fields that need administrator rights show \"Unverified\".",
+  "uac.failedTitle": "Administrator start did not work",
+  "uac.failedInfo": "Windows could not start the program as administrator. The report is created without these rights; fields that need them show \"Unverified\".\n\nTo try again, close the program, right-click it and choose Run as administrator.",
 
   "progress.title": "Generating Report",
   "progress.stepCounter": "Step {0} / {1}",
@@ -469,7 +472,7 @@
   "factor.secureBoot": "Secure Boot: Disabled (-15)",
   "factor.tpmNotReady": "TPM: Not Ready (-15)",
   "factor.tpmMissing": "TPM: Missing (-15)",
-  "factor.bitlocker": "BitLocker (C:): Disabled (-20)",
+  "factor.bitlocker": "BitLocker (C:): Not protected (-20)",
   "factor.avInactive": "Antivirus / Defender: Inactive (-35)",
   "factor.firewall": "Windows Firewall: Profile Disabled (-20)",
   "factor.uac": "UAC: Disabled (-15)",
@@ -647,9 +650,9 @@
   "issue.sec.tpm.rec": "Verify TPM / PTT / fTPM settings in UEFI/BIOS; TPM 2.0 is recommended for Windows 11 and BitLocker.",
   "issue.sec.tpm.adv": "Check manufacturer and specification version via tpm.msc.",
 
-  "issue.sec.bitlocker.title": "System Drive (C:) Not Encrypted with BitLocker",
+  "issue.sec.bitlocker.title": "System Drive (C:) Not Protected by BitLocker",
   "issue.sec.bitlocker.cause": "Data on disk may be exposed to physical access if the device is lost or stolen.",
-  "issue.sec.bitlocker.rec": "Enable BitLocker encryption and back up the recovery key to Entra ID or Active Directory.",
+  "issue.sec.bitlocker.rec": "Turn on BitLocker, or resume it if it is suspended, and back up the recovery key to Entra ID or Active Directory.",
   "issue.sec.bitlocker.adv": "Verify key protectors and encryption cipher with manage-bde -status C:.",
 
   "issue.sec.av.title": "Active Antivirus / Defender Protection Not Detected",

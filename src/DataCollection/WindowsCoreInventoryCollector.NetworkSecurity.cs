@@ -444,90 +444,20 @@ public sealed partial class WindowsCoreInventoryCollector
             }
         }
 
-        // 4. BitLocker (C:) — Admin WMI primary, Shell Property System.Volume.BitLockerProtection read-only fallback
+        // 4. BitLocker (C:): WMI needs administrator rights; Windows Explorer's own property answers without them.
         WmiRow? bl = _wmi.Query(@"root\CIMV2\Security\MicrosoftVolumeEncryption", "SELECT DriveLetter, ProtectionStatus, ConversionStatus FROM Win32_EncryptableVolume WHERE DriveLetter = 'C:'", "Security", "BitLocker", warnings, false).FirstOrDefault();
-        if (bl is not null)
+        BitLockerReading? reading = BitLockerRules.FromWmi(bl?.GetInt("ProtectionStatus"), bl?.GetInt("ConversionStatus"))
+            ?? BitLockerRules.FromShell(Win32HardwareNative.QueryBitLockerShellProtection(@"C:\"));
+        if (reading is { } state)
         {
-            int prot = bl.GetInt("ProtectionStatus") ?? 0;
-            int conv = bl.GetInt("ConversionStatus") ?? 0;
-            sec.BitLockerReliability = DataReliability.Verified;
-            // Win32_EncryptableVolume:
-            // ProtectionStatus: 0=Off (unprotected/suspended), 1=On, 2=Unknown (e.g., locked volume)
-            // ConversionStatus: 0=FullyDecrypted, 1=FullyEncrypted, 2=EncryptionInProgress, 3=DecryptionInProgress, 4=EncryptionPaused, 5=DecryptionPaused
-            if (prot == 1)
-            {
-                sec.BitLockerProtected = true;
-                sec.BitLockerText = loc.Get("common.bitlockerOn");
-            }
-            else if (prot == 2)
-            {
-                sec.BitLockerProtected = null;
-                sec.BitLockerText = loc.Get("common.bitlockerLocked");
-            }
-            else if (conv == 2)
-            {
-                sec.BitLockerProtected = false;
-                sec.BitLockerText = loc.Get("common.bitlockerEncrypting");
-            }
-            else if (conv == 3)
-            {
-                sec.BitLockerProtected = false;
-                sec.BitLockerText = loc.Get("common.bitlockerDecrypting");
-            }
-            else if (conv is 1 or 4 or 5)
-            {
-                sec.BitLockerProtected = false;
-                sec.BitLockerText = loc.Get("common.bitlockerSuspended");
-            }
-            else
-            {
-                sec.BitLockerProtected = false;
-                sec.BitLockerText = loc.Get("common.bitlockerOff");
-            }
+            sec.BitLockerProtected = state.Protected;
+            sec.BitLockerText = loc.Get(state.TextKey);
+            sec.BitLockerReliability = state.Reliability;
         }
         else
         {
-            int? shellBl = Win32HardwareNative.QueryBitLockerShellProtection(@"C:\");
-            if (shellBl.HasValue && shellBl.Value is >= 1 and <= 8 and not 7)
-            {
-                sec.BitLockerReliability = DataReliability.Supported;
-                switch (shellBl.Value)
-                {
-                    case 1:
-                        sec.BitLockerProtected = true;
-                        sec.BitLockerText = loc.Get("common.bitlockerOn");
-                        break;
-                    case 2:
-                        sec.BitLockerProtected = false;
-                        sec.BitLockerText = loc.Get("common.bitlockerOff");
-                        break;
-                    case 3:
-                        sec.BitLockerProtected = false;
-                        sec.BitLockerText = loc.Get("common.bitlockerEncrypting");
-                        break;
-                    case 4:
-                        sec.BitLockerProtected = false;
-                        sec.BitLockerText = loc.Get("common.bitlockerDecrypting");
-                        break;
-                    case 5:
-                        sec.BitLockerProtected = false;
-                        sec.BitLockerText = loc.Get("common.bitlockerSuspended");
-                        break;
-                    case 6:
-                        sec.BitLockerProtected = true;
-                        sec.BitLockerText = loc.Get("common.bitlockerLocked");
-                        break;
-                    case 8:
-                        sec.BitLockerProtected = false;
-                        sec.BitLockerText = loc.Get("common.bitlockerWaiting");
-                        break;
-                }
-            }
-            else
-            {
-                sec.BitLockerReliability = DataReliability.Unavailable;
-                sec.BitLockerText = ElevationHelper.IsAdministrator() ? loc.Get("common.unavailable") : loc.Get("common.adminRequired");
-            }
+            sec.BitLockerReliability = DataReliability.Unavailable;
+            sec.BitLockerText = ElevationHelper.IsAdministrator() ? loc.Get("common.unavailable") : loc.Get("common.adminRequired");
         }
 
         // 5. Antivirus (SecurityCenter2) — validate signed executable exists so stale/uninstalled AV registrations are excluded
@@ -860,14 +790,6 @@ public sealed partial class WindowsCoreInventoryCollector
         11 => "SATA",
         17 => "NVMe",
         _ => "Other"
-    };
-
-    private static string MapDiskHealth(int code) => code switch
-    {
-        0 => "Healthy",
-        1 => "Warning",
-        2 => "Unhealthy",
-        _ => "Unknown"
     };
 
     private static string MapLicenseStatus(int code, string lang)

@@ -371,13 +371,21 @@ public partial class GenerateReportView : UserControl, IDisposable
 
             if (choice == DialogAnswer.Primary)
             {
-                if (ElevationHelper.TryRestartElevated(_loc.LanguageCode, mode, _outputDirectory, autoRun: true, includeSoftware, includeDocx, maskSensitive, enableNetProbe))
+                ElevationResult elevation = ElevationHelper.TryRestartElevated(_loc.LanguageCode, mode, _outputDirectory, autoRun: true, includeSoftware, includeDocx, maskSensitive, enableNetProbe);
+                if (elevation == ElevationResult.Started)
                 {
                     RequestHostWindowClose?.Invoke();
                     return;
                 }
 
-                AppDialog.Inform(this, _loc, _loc.Get("uac.title"), _loc.Get("uac.deniedInfo"));
+                bool declined = elevation == ElevationResult.Declined;
+                if (!declined) App.Logger.Warning("Elevation", "Windows could not start the program as administrator.");
+                AppDialog.Inform(
+                    this,
+                    _loc,
+                    _loc.Get(declined ? "uac.declinedTitle" : "uac.failedTitle"),
+                    _loc.Get(declined ? "uac.declinedInfo" : "uac.failedInfo"),
+                    declined ? DialogKind.Info : DialogKind.Warning);
             }
         }
 

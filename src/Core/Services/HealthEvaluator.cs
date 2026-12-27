@@ -303,6 +303,19 @@ public sealed class HealthEvaluator
         return Math.Clamp(score, 0, 100);
     }
 
+    /// <summary>"Critical · SMART Failure Predicted"; the second part only when the prediction is what was read.</summary>
+    private static string DescribeUnhealthyDisk(DiskHealthTelemetry disk, ILocalizer loc)
+    {
+        string prediction = disk.SmartFailurePredicted == true ? loc.Get("common.smartFailed") : string.Empty;
+        string health = disk.HealthStatus switch
+        {
+            DiskHealthRules.Unhealthy => loc.Get("common.critical"),
+            DiskHealthRules.Warning => loc.Get("common.warning"),
+            _ => string.Empty
+        };
+        return string.Join(" · ", new[] { health, prediction }.Where(t => t.Length > 0));
+    }
+
     private static int? EvaluateStorage(
         CoreInventoryData core,
         HealthTelemetryData tel,
@@ -328,7 +341,7 @@ public sealed class HealthEvaluator
                 score -= 60;
                 factors.Add(loc.Format("factor.diskSmart", disk.Model));
                 findings.Add(BuildFinding("DSK-01", "issue.disk.smart", $"{storageComp} ({disk.Model})",
-                    $"{disk.HealthStatus} / SMART={disk.SmartFailurePredicted}",
+                    DescribeUnhealthyDisk(disk, loc),
                     loc.Get("common.healthy"), FindingSeverity.Critical, StandardsCatalog.Iso27001, loc));
             }
 

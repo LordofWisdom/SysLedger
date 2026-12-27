@@ -97,8 +97,8 @@ The application UI, report metadata (`FullDeviceReport.AppVersion`) and diagnost
 Any new string key added to `src/Localization/Resources/en-US.json` must also be added to `tr-TR.json`. `LocalizationTests` verifies exact key parity automatically, and `V094CompletionTests.EveryLocalizationKeyReferencedInSourceExistsInBothLanguages` fails if code references a key that is missing from either file.
 
 ## Sample Reports
-The files in `examples/` are generated from synthetic data only. After changing a report generator, regenerate them with:
+The files in `examples/` are generated from synthetic data only. `GoldenReportTests` compares every report with them and with `tests/ITDeviceReporting.Tests/Golden/` (a computer with problems, in Turkish), so a changed report or report text fails the test. When the change is intended, regenerate the files and review the diff:
 
 ```powershell
-$env:SYSLEDGER_WRITE_EXAMPLES = "1"; dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --filter ExampleReportsTests; Remove-Item Env:SYSLEDGER_WRITE_EXAMPLES
+$env:SYSLEDGER_WRITE_EXAMPLES = "1"; dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --filter "ExampleReportsTests|GoldenReportTests"; Remove-Item Env:SYSLEDGER_WRITE_EXAMPLES
 ```

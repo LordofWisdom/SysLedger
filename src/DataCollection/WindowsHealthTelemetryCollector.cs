@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using Microsoft.Win32;
 
@@ -179,54 +180,26 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                 rel = relRows[0];
             }
 
-            bool? predictFail = smart?.GetBool("PredictFailure");
-            int? temp = rel?.GetInt("Temperature");
-            if (temp is <= 0 or >= 120) temp = null;
-            int? wear = rel?.GetInt("Wear");
-            long? readErr = rel?.GetLong("ReadErrorsTotal");
-            long? writeErr = rel?.GetLong("WriteErrorsTotal");
-            int? powerOn = rel?.GetInt("PowerOnHours");
-
-            bool hasAnySmart = predictFail.HasValue || temp.HasValue || wear.HasValue || readErr.HasValue || writeErr.HasValue || powerOn.HasValue;
-            DataReliability smartRel = hasAnySmart ? DataReliability.Verified : DataReliability.Unavailable;
-
-            bool diskReportedUnhealthy =
-                disk.HealthStatus.Equals("Unhealthy", StringComparison.OrdinalIgnoreCase) ||
-                disk.HealthStatus.Equals("Warning", StringComparison.OrdinalIgnoreCase);
-            bool countersIndicateStress = (temp is >= 70) || (wear is >= 90) || (readErr is > 0) || (writeErr is > 0);
-
-            string smartText;
-            if (predictFail == true)
-            {
-                smartText = loc.Get("common.smartFailed");
-            }
-            else if (hasAnySmart && (diskReportedUnhealthy || countersIndicateStress))
-            {
-                smartText = loc.Get("common.warning");
-            }
-            else if (hasAnySmart)
-            {
-                smartText = loc.Get("common.smartHealthy");
-            }
-            else
-            {
-                smartText = isAdministrator
-                    ? loc.Get("common.smartUnavailable")
-                    : loc.Get("common.smartAdminRequired");
-            }
+            DiskCounters counters = new DiskCounters(
+                smart?.GetBool("PredictFailure"),
+                rel?.GetInt("Temperature"),
+                rel?.GetInt("Wear"),
+                rel?.GetLong("ReadErrorsTotal"),
+                rel?.GetLong("WriteErrorsTotal"),
+                rel?.GetInt("PowerOnHours")).WithoutImpossibleValues();
 
             data.DiskHealth.Add(new DiskHealthTelemetry
             {
                 Model = disk.Model,
                 HealthStatus = disk.HealthStatus,
-                SmartFailurePredicted = predictFail,
-                SmartReliability = smartRel,
-                SmartStatusText = smartText,
-                TemperatureC = temp,
-                WearPercent = wear,
-                ReadErrorsTotal = readErr,
-                WriteErrorsTotal = writeErr,
-                PowerOnHours = powerOn
+                SmartFailurePredicted = counters.FailurePredicted,
+                SmartReliability = counters.AnyRead ? DataReliability.Verified : DataReliability.Unavailable,
+                SmartStatusText = loc.Get(DiskHealthRules.SmartTextKey(counters, disk.HealthStatus, isAdministrator)),
+                TemperatureC = counters.TemperatureC,
+                WearPercent = counters.WearPercent,
+                ReadErrorsTotal = counters.ReadErrors,
+                WriteErrorsTotal = counters.WriteErrors,
+                PowerOnHours = counters.PowerOnHours
             });
         }
     }
@@ -243,7 +216,7 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         if (disk.DeviceNumber.HasValue && pnpByDiskNum.TryGetValue(disk.DeviceNumber.Value, out string? pnpId) && !string.IsNullOrWhiteSpace(pnpId))
         {
             WmiRow? exactPnp = smartRows.FirstOrDefault(s =>
-                s.GetString("InstanceName").StartsWith(pnpId, StringComparison.OrdinalIgnoreCase));
+                DiskHealthRules.IsSmartRowOf(pnpId, s.GetString("InstanceName")));
             if (exactPnp is not null) return exactPnp;
         }
 

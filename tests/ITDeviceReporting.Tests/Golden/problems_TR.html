@@ -581,7 +581,7 @@ button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outl
       <li>Bekleyen yeniden başlatma (-10)</li>
       <li>Beklenmeyen kapanma / BSOD (30 gün): 2 (-20)</li>
       <li>Beklenmeyen Windows servis sonlanması (30 gün): 3 (-12)</li>
-      <li>BitLocker (C:): Devre Dışı (-20)</li>
+      <li>BitLocker (C:): Korunmuyor (-20)</li>
       <li>Kritik bulgu tavanı uygulandı (1 kritik -&gt; en fazla 59)</li>
     </ul>
   </div>
@@ -757,7 +757,7 @@ button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outl
     <td><span class="sev sev-critical">Kritik</span></td>
     <td><strong>Disk SMART / Sağlık Uyarısı Tespit Edildi</strong><div class="muted" style="font-size:12px">ISO/IEC 27001 / 27002 (Information Security Controls)</div></td>
     <td>Depolama (Example SSD 1000)</td>
-    <td><span class="val-chip">Unhealthy / SMART=True</span></td>
+    <td><span class="val-chip">Kritik · SMART Arıza Uyarısı</span></td>
     <td>Fiziksel disk üzerinde bozuk sektör, okuma/yazma hatası veya SMART eşik aşımı bildirimi mevcut.</td>
     <td>Kritik verilerin yedeğini derhal alın ve diskin değiştirilmesi için IT destek talebi oluşturun.</td>
   </tr>
@@ -771,11 +771,11 @@ button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outl
   </tr>
   <tr data-severity="high">
     <td><span class="sev sev-high">Yüksek</span></td>
-    <td><strong>Sistem Diski (C:) BitLocker ile Şifrelenmemiş</strong><div class="muted" style="font-size:12px">ISO/IEC 27001 / 27002 (Information Security Controls)</div></td>
+    <td><strong>Sistem Diski (C:) BitLocker ile Korunmuyor</strong><div class="muted" style="font-size:12px">ISO/IEC 27001 / 27002 (Information Security Controls)</div></td>
     <td>BitLocker (C:)</td>
     <td><span class="val-chip">Askıya Alınmış</span></td>
     <td>Cihaz kaybı veya çalınması durumunda disk üzerindeki veriler fiziksel erişime karşı korumasız kalabilir.</td>
-    <td>Kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyerek BitLocker şifrelemesini etkinleştirin.</td>
+    <td>BitLocker&#39;ı açın veya askıya alınmışsa sürdürün; kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyin.</td>
   </tr>
   <tr data-severity="medium">
     <td><span class="sev sev-medium">Orta</span></td>
@@ -817,8 +817,8 @@ button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outl
       <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> OEM SSD yardımcı programı ile kalan ömür (Percentage Used / Media Wearout Indicator) değerini doğrulayın.</p>
     </div>
     <div class="rec-card">
-      <div class="rec-head"><span class="sev sev-high">Yüksek</span> <strong>Sistem Diski (C:) BitLocker ile Şifrelenmemiş</strong></div>
-      <p><strong>Önerilen Eylem:</strong> Kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyerek BitLocker şifrelemesini etkinleştirin.</p>
+      <div class="rec-head"><span class="sev sev-high">Yüksek</span> <strong>Sistem Diski (C:) BitLocker ile Korunmuyor</strong></div>
+      <p><strong>Önerilen Eylem:</strong> BitLocker&#39;ı açın veya askıya alınmışsa sürdürün; kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyin.</p>
       <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> manage-bde -status C: komutu ile koruyucu ve şifreleme yöntemini doğrulayın.</p>
     </div>
     <div class="rec-card">
