@@ -58,14 +58,20 @@ function Test-Report([string]$Exe, [string]$Name, [bool]$HasResultFile = $true) 
     $private = @(@{ Label = '<computer>'; Value = $env:COMPUTERNAME }, @{ Label = '<user>'; Value = $env:USERNAME }) | Where-Object { $_.Value -and $_.Value.Length -ge 4 }
     $leaks = @(foreach ($file in Get-ChildItem -LiteralPath $out -Recurse -File) {
         $lines = if ($file.Extension -in '.html', '.json', '.csv') { @(Get-Content -LiteralPath $file.FullName -Encoding utf8) } else { @() }
-        foreach ($name in $private) {
-            if ($file.Name -like "*$($name.Value)*") { "$($file.Extension) file name contains $($name.Label)" }
-            $pattern = '(?i)(?<!\w)' + [regex]::Escape($name.Value) + '(?!\w)'
+        foreach ($secret in $private) {
+            if ($file.Name -like "*$($secret.Value)*") { "$($file.Extension) file name contains $($secret.Label)" }
+            $pattern = '(?i)(?<!\w)' + [regex]::Escape($secret.Value) + '(?!\w)'
             foreach ($line in $lines) {
                 $text = $line.Replace([Net.WebUtility]::HtmlEncode($credit), '').Replace($credit, '')
+                # The list of the program stays on the computer and holds the full path of each file (PRIVACY.md, section 5):
+                # there only the file name counts.
+                if ($file.Name -eq 'Reports_Index.json') { $text = $text -replace '^(\s*"(?:Html|Pdf|Docx|Csv|Json)Path": ")(?:[^"\\]*\\\\)+', '$1' -replace '^(\s*"OutputDirectory": ")[^"]*', '$1' }
                 $match = [regex]::Match($text, $pattern)
+                if (-not $match.Success) { continue }
                 # The place is shown, the name itself is not.
-                if ($match.Success) { "$($file.Extension): " + [regex]::Replace($text.Substring([Math]::Max(0, $match.Index - 80), [Math]::Min(160, $text.Length - [Math]::Max(0, $match.Index - 80))), $pattern, $name.Label).Trim() }
+                $start = [Math]::Max(0, $match.Index - 80)
+                $place = [regex]::Replace($text, $pattern, $secret.Label)
+                "$($file.Extension): " + $place.Substring($start, [Math]::Min(160, $place.Length - $start)).Trim()
             }
         }
     })
