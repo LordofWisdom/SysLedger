@@ -459,6 +459,7 @@
   "factor.cpuTemp": "CPU sıcaklığı: {0} °C (-{1})",
   "factor.ramUsage": "RAM kullanımı: %{0} (-{1})",
   "factor.diskSmart": "SMART/Sağlık ({0}): Sağlıksız (-60)",
+  "factor.diskWarning": "Disk sağlığı ({0}): Uyarı (-25)",
   "factor.diskWear": "SSD aşınması ({0}): %{1} (-25)",
   "factor.diskSpace": "C: boş alan: {0} GB (%{1}) (-{2})",
   "factor.diskEvents": "Depolama olay hataları (30 gün): {0} (-25)",
@@ -583,13 +584,18 @@
   "issue.disk.spaceLow.rec": "Depolama Algılayıcısı (Storage Sense) ile periyodik temizlik planlayın.",
   "issue.disk.spaceLow.adv": "Büyük klasör dağılımını salt okunur analiz aracıyla gözden geçirin.",
 
+  "issue.disk.warning.title": "Windows Bir Disk İçin Uyarı Veriyor",
+  "issue.disk.warning.cause": "Windows diski artık sağlıklı olarak değerlendirmiyor. Disk çalışıyor, ancak arızalanmaya başlamış olabilir.",
+  "issue.disk.warning.rec": "Yedeğin güncel olduğunu doğrulayın, diski üreticisinin aracıyla inceleyin ve uyarı sürerse değişim planlayın.",
+  "issue.disk.warning.adv": "Yönetici olarak Get-PhysicalDisk (HealthStatus, OperationalStatus) ile Get-StorageReliabilityCounter sonuçlarını karşılaştırın.",
+
   "issue.disk.wearHigh.title": "SSD Aşınma Oranı Yüksek",
   "issue.disk.wearHigh.cause": "SSD yazma ömrü (TBW) önemli ölçüde tüketilmiş.",
   "issue.disk.wearHigh.rec": "Düzenli yedekleme doğrulaması yapın ve proaktif SSD değişimi planlayın.",
   "issue.disk.wearHigh.adv": "OEM SSD yardımcı programı ile kalan ömür (Percentage Used / Media Wearout Indicator) değerini doğrulayın.",
 
   "issue.disk.events.title": "Olay Günlüğünde Disk / Depolama Hataları",
-  "issue.disk.events.cause": "Son 14 günde disk, NTFS veya depolama denetleyicisi kaynaklı hata kayıtları oluşmuş.",
+  "issue.disk.events.cause": "Son 30 günde disk, NTFS veya depolama denetleyicisi kaynaklı hata kayıtları oluşmuş.",
   "issue.disk.events.rec": "Önemli verileri yedekleyin ve planlı bakım penceresinde salt okunur disk taraması (chkdsk) planlayın.",
   "issue.disk.events.adv": "Event Viewer > System günlüğünde Event ID 7, 11, 51, 55, 129 ve 153 kayıtlarının kaynağını inceleyin.",
 

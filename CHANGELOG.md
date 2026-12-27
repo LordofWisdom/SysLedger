@@ -5,6 +5,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 ## [Unreleased]
 
 ### Changed
+- **Drives with a Windows warning:** the report showed *Warning* in the drive table only. It now adds a medium finding and lowers the storage score by 25, so scores can be lower than in v0.9.6. A drive that already has a finding for failure or wear is not counted twice.
 - **Administrator question answered with *No*:** the program says that the report continues without administrator rights. When Windows could not start it as administrator, it says that instead and how to try again.
 - **BitLocker finding:** it is now called *Not Protected by BitLocker*, because it also appears while BitLocker is suspended or still encrypting. The recommendation mentions resuming it.
 - `SHA256SUMS.txt` and the `.sha256` files use LF, so `sha256sum -c` reads them directly on Linux and macOS.
@@ -17,6 +18,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **Several drives:** the SMART state of one drive could be taken from another whose device name starts the same way.
 - **Impossible drive values** (for example 255 % wear) are left out.
 - **The finding for a failing drive** showed `Unhealthy / SMART=True` in every language. It is written in the language of the report now.
+- **The finding for storage errors in the event log** named 14 days; the program looks at 30 days.
 
 ### Added
 - `GoldenReportTests` compares whole reports with stored ones; `Sprint08ReadingRulesTests` covers the answers Windows can give about BitLocker and drives.

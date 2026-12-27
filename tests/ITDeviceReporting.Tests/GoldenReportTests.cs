@@ -67,6 +67,16 @@ public sealed class GoldenReportTests
             Model = "Example SSD 1000", HealthStatus = "Unhealthy", SmartFailurePredicted = true, WearPercent = 91,
             SmartReliability = DataReliability.Verified, SmartStatusText = tr.Get("common.smartFailed"), TemperatureC = 41, PowerOnHours = 41250
         });
+        report.Core.PhysicalDisks.Add(new PhysicalDiskInfo
+        {
+            Model = "Example SSD 500", Manufacturer = "Example", MediaType = "SSD", BusType = "SATA", SizeGb = 465.8,
+            SerialNumber = "DEMO-SSD-0002", HealthStatus = "Warning", DeviceNumber = 2, Reliability = DataReliability.Verified
+        });
+        tel.DiskHealth.Add(new DiskHealthTelemetry
+        {
+            Model = "Example SSD 500", HealthStatus = "Warning", SmartReliability = DataReliability.Unavailable,
+            SmartStatusText = tr.Get("common.smartUnavailable")
+        });
         tel.PendingReboot = true;
         tel.PendingRebootReasons = ["Windows Update"];
         tel.PendingRebootInfo = new PendingRebootDetail { IsRebootPending = true, WindowsUpdate = true, Reasons = ["Windows Update"] };

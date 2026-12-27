@@ -459,6 +459,7 @@
   "factor.cpuTemp": "CPU temperature: {0} °C (-{1})",
   "factor.ramUsage": "RAM utilization: {0}% (-{1})",
   "factor.diskSmart": "SMART/Health ({0}): Unhealthy (-60)",
+  "factor.diskWarning": "Drive health ({0}): Warning (-25)",
   "factor.diskWear": "SSD wear ({0}): {1}% (-25)",
   "factor.diskSpace": "C: free space: {0} GB ({1}%) (-{2})",
   "factor.diskEvents": "Storage event errors (30d): {0} (-25)",
@@ -583,13 +584,18 @@
   "issue.disk.spaceLow.rec": "Enable Storage Sense or schedule periodic cleanup.",
   "issue.disk.spaceLow.adv": "Review large folder distribution with a read-only disk usage analyzer.",
 
+  "issue.disk.warning.title": "Windows Reports a Warning for a Drive",
+  "issue.disk.warning.cause": "Windows no longer rates the drive as healthy. It still works, but it may be starting to fail.",
+  "issue.disk.warning.rec": "Check that the backup is current, inspect the drive with the tool of its maker and plan a replacement if the warning stays.",
+  "issue.disk.warning.adv": "Compare Get-PhysicalDisk (HealthStatus, OperationalStatus) with Get-StorageReliabilityCounter as administrator.",
+
   "issue.disk.wearHigh.title": "High SSD Wear Level",
   "issue.disk.wearHigh.cause": "SSD endurance (TBW) has been substantially consumed.",
   "issue.disk.wearHigh.rec": "Verify regular backups and plan proactive SSD replacement.",
   "issue.disk.wearHigh.adv": "Confirm Percentage Used / Media Wearout Indicator with the OEM SSD tool.",
 
   "issue.disk.events.title": "Disk / Storage Errors in System Event Log",
-  "issue.disk.events.cause": "Disk, NTFS, or storage controller errors were logged within the last 14 days.",
+  "issue.disk.events.cause": "Disk, NTFS, or storage controller errors were logged within the last 30 days.",
   "issue.disk.events.rec": "Back up important data and schedule a read-only disk check (chkdsk) during maintenance.",
   "issue.disk.events.adv": "Inspect Event IDs 7, 11, 51, 55, 129, and 153 in Event Viewer > System.",
 

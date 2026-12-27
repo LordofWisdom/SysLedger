@@ -121,7 +121,7 @@ flowchart TD
 
 | Category | Weight | Penalties |
 | --- | :---: | --- |
-| Storage | 22 | SMART failure −60 (critical) · wear ≥ 85 % −25 · C: below 10 % or 15 GB −35, below 20 % −15 · 5 or more disk errors in 30 days −25 |
+| Storage | 22 | SMART failure −60 (critical) · wear ≥ 85 % −25 · otherwise a Windows warning for the drive −25 (medium) · C: below 10 % or 15 GB −35, below 20 % −15 · 5 or more disk errors in 30 days −25 |
 | Security | 22 | no active antivirus −35 (critical) · BitLocker off −20 · a firewall profile off −20 · Secure Boot off −15 · TPM not ready −15 · UAC off −15 |
 | Operating system | 18 | WHEA errors −30 · unexpected shutdowns −20, 3 or more −35 · stopped critical services up to −30 · license −15 · 3 or more service crashes −12 · no update for 90 days −12 · pending restart −10 · uptime over 14 days −10 |
 | RAM | 12 | usage ≥ 92 % −40, ≥ 85 % −15 |

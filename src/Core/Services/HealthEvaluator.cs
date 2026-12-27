@@ -352,6 +352,14 @@ public sealed class HealthEvaluator
                 findings.Add(BuildFinding("DSK-04", "issue.disk.wearHigh", $"{storageComp} ({disk.Model})",
                     $"{disk.WearPercent}%", "< 80%", FindingSeverity.High, StandardsCatalog.Iso19770, loc));
             }
+            else if (!unhealthy && disk.HealthStatus.Equals(DiskHealthRules.Warning, StringComparison.OrdinalIgnoreCase))
+            {
+                // Windows also warns because of wear; that drive already has its finding above and is not counted twice.
+                score -= 25;
+                factors.Add(loc.Format("factor.diskWarning", disk.Model));
+                findings.Add(BuildFinding("DSK-06", "issue.disk.warning", $"{storageComp} ({disk.Model})",
+                    loc.Get("common.warning"), loc.Get("common.healthy"), FindingSeverity.Medium, StandardsCatalog.Iso27001, loc));
+            }
         }
 
         if (cDrive is not null)

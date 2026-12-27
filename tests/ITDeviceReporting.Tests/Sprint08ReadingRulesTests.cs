@@ -143,6 +143,42 @@ public sealed class Sprint08ReadingRulesTests
     }
 
     [Theory]
+    [InlineData("Healthy", null, null, 100, "")]
+    [InlineData("Unknown", null, null, 100, "")]
+    [InlineData("Warning", null, null, 75, "DSK-06")]
+    [InlineData("Warning", false, 84, 75, "DSK-06")]
+    [InlineData("Warning", null, 85, 75, "DSK-04")]
+    [InlineData("Warning", true, null, 40, "DSK-01")]
+    [InlineData("Unhealthy", null, null, 40, "DSK-01")]
+    public void DriveStateLowersTheStorageScoreOnce(string health, bool? predicted, int? wear, int score, string finding)
+    {
+        var telemetry = new HealthTelemetryData();
+        telemetry.DiskHealth.Add(new DiskHealthTelemetry { Model = "Example SSD 500", HealthStatus = health, SmartFailurePredicted = predicted, WearPercent = wear });
+
+        HealthAnalysisResult result = new HealthEvaluator().Evaluate(new CoreInventoryData(), telemetry, true, new JsonLocalizer("en-US"));
+
+        Assert.Equal(score, Assert.Single(result.Categories, c => c.Key == "storage").Score);
+        Assert.Equal(finding, string.Join(",", result.Findings.Where(f => f.Id.StartsWith("DSK-", StringComparison.Ordinal)).Select(f => f.Id)));
+    }
+
+    [Theory]
+    [InlineData("en-US", "Warning")]
+    [InlineData("tr-TR", "Uyarı")]
+    public void DriveWarningIsAMediumFinding(string language, string value)
+    {
+        var loc = new JsonLocalizer(language);
+        var telemetry = new HealthTelemetryData();
+        telemetry.DiskHealth.Add(new DiskHealthTelemetry { Model = "Example SSD 500", HealthStatus = "Warning" });
+
+        HealthFinding finding = Assert.Single(new HealthEvaluator().Evaluate(new CoreInventoryData(), telemetry, true, loc).Findings, f => f.Id == "DSK-06");
+
+        Assert.Equal(FindingSeverity.Medium, finding.Severity);
+        Assert.Equal(value, finding.CurrentValue);
+        Assert.Contains("Example SSD 500", finding.Component, StringComparison.Ordinal);
+        Assert.DoesNotContain("issue.disk", finding.Title + finding.CauseAndRisk + finding.Recommendation + finding.AdvancedInvestigation, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("en-US", "Encrypted")]
     [InlineData("tr-TR", "Şifrelenmemiş")]
     public void SuspendedBitLockerIsNotCalledUnencrypted(string language, string wrong)
