@@ -21,7 +21,7 @@ public static class HandoverLedger
     public const string RecordSuffix = ".handover.json";
 
     private const long MaxRecordBytes = 1024 * 1024;
-    private const int MaxReadAttempts = 10;
+    private const int MaxReadAttempts = 20;
     private static readonly TimeSpan ReadRetryDelay = TimeSpan.FromMilliseconds(50);
 
     public static readonly IReadOnlyList<string> RecordColumns =

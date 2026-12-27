@@ -122,19 +122,21 @@ public sealed class HandoverReleaseReviewTests : IDisposable
     }
 
     [Fact]
-    public async Task RecordThatAnotherCopyIsStillWritingIsWaitedFor()
+    public void RecordThatAnotherCopyIsStillWritingIsWaitedFor()
     {
         HandoverRecord Create() => HandoverRecordFactory.Create(CreateReport(), new HandoverFormRequest(), Loc);
         string first = HandoverLedger.SaveRecord(_dir, Create(), "form1");
 
         var busy = new FileStream(first, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        Task release = Task.Run(async () =>
+        // Own thread: the shared pool can be fully used by other tests on a computer with few cores.
+        var release = new Thread(() =>
         {
-            await Task.Delay(120);
-            await busy.DisposeAsync();
+            Thread.Sleep(120);
+            busy.Dispose();
         });
+        release.Start();
         HandoverLedger.SaveRecord(_dir, Create(), "form2", out bool updated);
-        await release;
+        release.Join();
 
         Assert.True(updated);
         Assert.Equal(3, ParseCsv(File.ReadAllText(Path.Combine(_dir, HandoverLedger.RecordsCsvName))).Count);
