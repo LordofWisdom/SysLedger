@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.Localization;
+using ITDeviceReporting.Security;
 
 namespace ITDeviceReporting.Core.Services;
 
@@ -21,7 +22,7 @@ public sealed class ReportDiffService
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public static FullDeviceReport? TryLoadJsonReport(string jsonFilePath)
+    public static FullDeviceReport? TryLoadJsonReport(string jsonFilePath, SafeDiagnosticLogger? logger = null)
     {
         if (string.IsNullOrWhiteSpace(jsonFilePath) || !File.Exists(jsonFilePath))
         {
@@ -40,8 +41,9 @@ public sealed class ReportDiffService
 
             return JsonSerializer.Deserialize<FullDeviceReport>(raw, ReadOptions);
         }
-        catch
+        catch (Exception ex)
         {
+            logger?.Error("ReportArchive", "A report file could not be read.", ex, "REPORT_JSON_UNREADABLE");
             return null;
         }
     }

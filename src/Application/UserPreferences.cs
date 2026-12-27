@@ -67,8 +67,9 @@ public sealed class UserPreferences
 
             return loaded;
         }
-        catch
+        catch (Exception ex)
         {
+            App.Logger.Error("Settings", "The settings could not be read; the defaults are used.", ex);
             return new UserPreferences();
         }
     }
@@ -98,8 +99,9 @@ public sealed class UserPreferences
         {
             return JsonSerializer.Deserialize<UserPreferences>(json);
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            App.Logger.Error("Settings", "The settings are damaged; a copy is kept and the defaults are used.", ex);
             File.Copy(path, path + ".damaged", overwrite: true);
             return null;
         }
@@ -119,9 +121,10 @@ public sealed class UserPreferences
             string json = JsonSerializer.Serialize(this, JsonOptions);
             PathSecurity.AtomicWriteAllText(path, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         }
-        catch
+        catch (Exception ex)
         {
-            // Preferences persistence is optional and must never block the UI
+            // Must never block the interface, but the person would lose the change without a trace
+            App.Logger.Error("Settings", "The settings could not be saved.", ex);
         }
     }
 }

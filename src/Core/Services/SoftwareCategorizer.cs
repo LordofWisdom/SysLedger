@@ -179,7 +179,7 @@ public static class SoftwareCategorizer
         // 9. Drivers, Firmware & System Utilities
         if (ContainsAny(combined,
             "Driver", "Graphics", "NVIDIA", "GeForce", "AMD Software", "Radeon", "Intel(R) ",
-            "Intel® ", "Realtek", "Synaptics", "ELAN", "Logitech", "Logi Options", "G HUB",
+            "Intel® ", "Realtek", "Synaptics", "ELAN", "Elantech", "Logitech", "Logi Options", "G HUB",
             "Razer ", "Corsair iCUE", "SteelSeries", "Dell Command", "Dell SupportAssist",
             "Lenovo Vantage", "Lenovo System", "HP Support Assistant", "HP ", "ASUS ", "MSI ",
             "Gigabyte", "Chipset", "Audio", "Bluetooth", "Wireless", "Wi-Fi", "Ethernet",
@@ -238,14 +238,33 @@ public static class SoftwareCategorizer
         return summary;
     }
 
+    /// <summary>Short product names that are also part of other words, for example "Word" in "Swordfish".</summary>
+    private static readonly HashSet<string> WholeWords = new(StringComparer.Ordinal)
+    {
+        "Word", "Excel", "Visio", "Project", "Opera", "Fing", "ESET", "Canon", "Miro", "Helm", "Rider", "ELAN",
+        "HP ", "MSI ", "Git ", "Kind "
+    };
+
     private static bool ContainsAny(string haystack, params string[] needles)
     {
         foreach (string needle in needles)
         {
-            if (haystack.Contains(needle, StringComparison.OrdinalIgnoreCase))
+            if (WholeWords.Contains(needle) ? ContainsWord(haystack, needle) : haystack.Contains(needle, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
+        }
+        return false;
+    }
+
+    private static bool ContainsWord(string haystack, string word)
+    {
+        for (int i = haystack.IndexOf(word, StringComparison.OrdinalIgnoreCase); i >= 0; i = haystack.IndexOf(word, i + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            int end = i + word.Length;
+            bool starts = i == 0 || !char.IsLetterOrDigit(haystack[i - 1]);
+            bool ends = word[^1] == ' ' || end == haystack.Length || !char.IsLetter(haystack[end]); // "Word2016" is Word
+            if (starts && ends) return true;
         }
         return false;
     }

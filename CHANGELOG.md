@@ -19,9 +19,15 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **Impossible drive values** (for example 255 % wear) are left out.
 - **The finding for a failing drive** showed `Unhealthy / SMART=True` in every language. It is written in the language of the report now.
 - **The finding for storage errors in the event log** named 14 days; the program looks at 30 days.
+- **A computer whose domain or Entra ID state could not be read was reported as *Workgroup*, verified.** It says *Unverified* now.
+- **Mobile broadband cards** (4G/5G) with *Wireless* in their name were reported as Wi-Fi. They have their own type, *Mobile Broadband*.
+- **The connection name no longer changes what a network card is:** a built-in card whose connection is called "Office VPN" was reported as a VPN.
+- **Program categories:** short product names inside other words put programs into the wrong category, for example a fingerprint driver under *Network Tools* (`Fing`) or *Reset* tools under *Security* (`ESET`).
+- **Program list:** a program could be listed twice when one of its entries does not say its architecture, and the uninstaller of Windows in `System32` no longer counts as a sign of a 64-bit program.
+- **Unread values are visible:** program entries, restart indicators and join states that cannot be read add a collection warning. Settings that cannot be read or saved, an unusable report folder, a damaged report list and unreadable report files are written to the log.
 
 ### Added
-- `GoldenReportTests` compares whole reports with stored ones; `Sprint08ReadingRulesTests` covers the answers Windows can give about BitLocker and drives.
+- `GoldenReportTests` compares whole reports with stored ones; `Sprint08ReadingRulesTests` covers the answers Windows can give about BitLocker and drives, `Sprint09ReadingRulesTests` those about network adapters, installed programs and the join state.
 
 ## [0.9.6] - 2026-12-27 (Masking Fixes, Handover Forms & Simpler Interface · Active Development)
 

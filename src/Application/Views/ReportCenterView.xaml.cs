@@ -1032,15 +1032,7 @@ public partial class ReportCenterView : UserControl, IDisposable
     private FullDeviceReport? LoadEntryReport(ReportArchiveEntry entry)
     {
         if (!PathSecurity.IsAllowedReportFilePath(_outputDirectory, entry.JsonPath, ".json")) return null;
-        try
-        {
-            return ReportDiffService.TryLoadJsonReport(entry.JsonPath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        {
-            App.Logger.Error("ReportCenter", "Could not read report JSON.", ex);
-            return null;
-        }
+        return ReportDiffService.TryLoadJsonReport(entry.JsonPath, App.Logger);
     }
 
     private void UpdateHandoverButton(ReportArchiveEntry? entry, bool hasJson)

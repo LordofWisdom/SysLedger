@@ -10,7 +10,7 @@ namespace ITDeviceReporting.Core.Services;
 /// with NTFS symlink/junction containment checks, cross-process Mutex concurrency locking,
 /// and atomic index persistence.
 /// </summary>
-public sealed class ReportArchiveService
+public sealed class ReportArchiveService(SafeDiagnosticLogger? logger = null)
 {
     private const string IndexFileName = "Reports_Index.json";
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -37,10 +37,15 @@ public sealed class ReportArchiveService
     {
         try
         {
-            return string.IsNullOrWhiteSpace(archiveRoot) ? new ReportArchiveIndex() : ReadIndex(archiveRoot, forChange: false, out _);
+            if (string.IsNullOrWhiteSpace(archiveRoot)) return new ReportArchiveIndex();
+            ReportArchiveIndex index = ReadIndex(archiveRoot, forChange: false, out bool damaged);
+            if (damaged) logger?.Warning("ReportArchive", "The report list is damaged; it was rebuilt from the report files.", "ARCHIVE_INDEX_DAMAGED");
+            return index;
         }
-        catch
+        catch (Exception ex)
         {
+            // The list looks empty now; the log must say why
+            logger?.Error("ReportArchive", "The report list could not be read.", ex, "ARCHIVE_INDEX_UNREADABLE");
             return new ReportArchiveIndex();
         }
     }

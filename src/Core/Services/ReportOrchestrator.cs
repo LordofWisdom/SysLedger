@@ -20,7 +20,7 @@ public sealed class ReportOrchestrator
     private readonly IReportGenerator _csvGenerator;
     private readonly IReportGenerator? _pdfGenerator;
     private readonly IReportGenerator? _jsonGenerator;
-    private readonly ReportArchiveService _archiveService = new();
+    private readonly ReportArchiveService _archiveService;
     private readonly SafeDiagnosticLogger? _logger;
 
     /// <summary>
@@ -72,6 +72,7 @@ public sealed class ReportOrchestrator
         SafeDiagnosticLogger? logger = null)
     {
         _logger = logger;
+        _archiveService = new ReportArchiveService(logger);
         _coreCollector = coreCollector;
         _peripheralCollector = peripheralCollector;
         _telemetryCollector = telemetryCollector;

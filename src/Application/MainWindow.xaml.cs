@@ -146,9 +146,10 @@ public partial class MainWindow : Window, IDisposable
                 UpdateBanner.Visibility = Visibility.Visible;
             });
         }
-        catch
+        catch (Exception ex)
         {
             // Never disrupt normal offline operation
+            App.Logger.Warning("UpdateCheck", $"The update check failed ({ex.GetType().Name}).");
         }
     }
 

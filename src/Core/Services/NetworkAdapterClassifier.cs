@@ -4,7 +4,7 @@ namespace ITDeviceReporting.Core.Services;
 
 /// <summary>
 /// Pure, testable classifier for Windows network adapters: Physical vs Virtual vs VPN,
-/// media type (Ethernet, Wi-Fi, VPN, Virtual, Bluetooth), and IPv4/IPv6 formatting.
+/// media type (Ethernet, Wi-Fi, Mobile Broadband, VPN, Virtual, Bluetooth), and IPv4/IPv6 formatting.
 /// </summary>
 public static class NetworkAdapterClassifier
 {
@@ -12,9 +12,30 @@ public static class NetworkAdapterClassifier
         string? name,
         string? description,
         NetworkInterfaceType interfaceType,
-        string? pnpDeviceId = null)
+        string? pnpDeviceId = null,
+        bool? reportedPhysical = null)
     {
-        string combined = $"{name} {description}".Trim();
+        (string category, string media, bool isVirtual, bool isVpn) = ClassifyByText(name, description, interfaceType, pnpDeviceId);
+        // Windows says "not physical" for an adapter that no name rule recognized
+        return reportedPhysical == false && !isVirtual && !isVpn
+            ? ("Virtual", media == "Other" ? "Virtual" : media, true, false)
+            : (category, media, isVirtual, isVpn);
+    }
+
+    /// <summary>Virtual adapters that are not connected only add clutter; everything else belongs in the report.</summary>
+    public static bool IsListed(bool isUp, bool isVirtual, bool isVpn) => isUp || !isVirtual || isVpn;
+
+    private static (string Category, string MediaKind, bool IsVirtual, bool IsVpn) ClassifyByText(
+        string? name,
+        string? description,
+        NetworkInterfaceType interfaceType,
+        string? pnpDeviceId)
+    {
+        // A person can call the connection of a real card "Office VPN", so the name of a PCI or USB device does not count.
+        bool isDevice = pnpDeviceId is not null &&
+                        (pnpDeviceId.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase) ||
+                         pnpDeviceId.StartsWith("USB\\", StringComparison.OrdinalIgnoreCase));
+        string combined = isDevice && !string.IsNullOrWhiteSpace(description) ? description.Trim() : $"{name} {description}".Trim();
 
         // 1. VPN / Tunnel adapters first (many VPNs present as Ethernet or Tunnel)
         bool isVpn = interfaceType == NetworkInterfaceType.Tunnel ||
@@ -42,6 +63,12 @@ public static class NetworkAdapterClassifier
                          (!string.IsNullOrWhiteSpace(pnpDeviceId) &&
                           (pnpDeviceId.StartsWith("ROOT\\", StringComparison.OrdinalIgnoreCase) ||
                            pnpDeviceId.StartsWith("SWD\\", StringComparison.OrdinalIgnoreCase)));
+
+        // Before Wi-Fi: mobile broadband cards are often called "Wireless"
+        if (!isVirtual && interfaceType is (NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2))
+        {
+            return ("Physical", "Mobile Broadband", IsVirtual: false, IsVpn: false);
+        }
 
         if (interfaceType == NetworkInterfaceType.Wireless80211 ||
             ContainsAny(combined, "Wi-Fi", "WiFi", "Wireless", "802.11", "WLAN"))

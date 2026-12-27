@@ -15,7 +15,7 @@ namespace ITDeviceReporting.App.Views;
 /// </summary>
 public sealed class ReportCenterViewModel
 {
-    private readonly ReportArchiveService _archiveService = new();
+    private readonly ReportArchiveService _archiveService = new(App.Logger);
     private List<ReportArchiveEntry> _allEntries = [];
 
     public IReadOnlyList<ReportArchiveEntry> AllEntries => _allEntries;

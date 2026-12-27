@@ -110,7 +110,7 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         CollectDiskTelemetry(core, data, options.IsAdministrator, loc, warnings);
 
         // 3. Pending Reboot checks (read-only registry: CBS, WU, UpdateExeVolatile, PendingFileRenameOperations)
-        CheckPendingReboot(data);
+        CheckPendingReboot(data, warnings);
 
         // 4. Windows Update & Patch Status (strictly local / offline: WMI QFE + Registry + offline WUA COM)
         CollectWindowsUpdateStatus(data, loc, warnings);
@@ -229,59 +229,53 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         return null;
     }
 
-    private static void CheckPendingReboot(HealthTelemetryData data)
+    private static void CheckPendingReboot(HealthTelemetryData data, IList<CollectionWarning> warnings)
     {
         var info = new PendingRebootDetail();
 
-        try
+        // Each indicator on its own. One that cannot be read must not pass as "no restart needed" without a word.
+        void Read(string indicator, string subKey, Action<RegistryKey> evaluate)
         {
-            using RegistryKey? cbs = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
-            if (cbs is not null)
+            try
             {
-                info.ComponentBasedServicing = true;
-                info.Reasons.Add("Component Based Servicing");
+                using RegistryKey? key = Registry.LocalMachine.OpenSubKey(subKey);
+                if (key is not null) evaluate(key);
+            }
+            catch (Exception ex)
+            {
+                warnings.Add(new CollectionWarning { Category = "OS", FieldName = $"PendingRestart:{indicator}", Reason = ex.Message });
             }
         }
-        catch { /* Isolated per registry indicator */ }
 
-        try
+        Read("ComponentBasedServicing", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending", _ =>
         {
-            using RegistryKey? wu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
-            if (wu is not null)
-            {
-                info.WindowsUpdate = true;
-                info.Reasons.Add("Windows Update");
-            }
-        }
-        catch { /* Isolated per registry indicator */ }
+            info.ComponentBasedServicing = true;
+            info.Reasons.Add("Component Based Servicing");
+        });
 
-        try
+        Read("WindowsUpdate", @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired", _ =>
         {
-            using RegistryKey? updates = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Updates");
-            object? volatileVal = updates?.GetValue("UpdateExeVolatile");
-            if (volatileVal is not null && int.TryParse(volatileVal.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v != 0)
+            info.WindowsUpdate = true;
+            info.Reasons.Add("Windows Update");
+        });
+
+        Read("UpdateExeVolatile", @"SOFTWARE\Microsoft\Updates", key =>
+        {
+            if (int.TryParse(key.GetValue("UpdateExeVolatile")?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v != 0)
             {
                 info.UpdateExeVolatile = true;
                 info.Reasons.Add("Windows Updates (UpdateExeVolatile)");
             }
-        }
-        catch { /* Isolated per registry indicator */ }
+        });
 
-        try
+        Read("PendingFileRename", @"SYSTEM\CurrentControlSet\Control\Session Manager", key =>
         {
-            using RegistryKey? sm = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
-            if (sm?.GetValue("PendingFileRenameOperations") is string[] pfr && pfr.Length > 0)
+            // Pairs of (source, target); shown in the report, but no reason for a lower score
+            if (key.GetValue("PendingFileRenameOperations") is string[] { Length: > 0 } renames)
             {
-                // Pairs of (source, target); count non-empty source entries transparently without falsely penalizing health score
-                int pairCount = 0;
-                for (int i = 0; i < pfr.Length; i += 2)
-                {
-                    if (!string.IsNullOrWhiteSpace(pfr[i])) pairCount++;
-                }
-                info.PendingFileRenameCount = pairCount;
+                info.PendingFileRenameCount = renames.Where((source, i) => i % 2 == 0 && !string.IsNullOrWhiteSpace(source)).Count();
             }
-        }
-        catch { /* Isolated per registry indicator */ }
+        });
 
         info.IsRebootPending = info.Reasons.Count > 0;
         data.PendingRebootInfo = info;

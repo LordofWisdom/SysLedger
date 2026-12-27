@@ -381,7 +381,7 @@ public partial class SettingsWindow : Window
                 sw.Stop();
                 App.Logger.RecordMetric("DiagnosticCollection", sw.ElapsedMilliseconds, succeeded: true);
 
-                var archiveSvc = new ReportArchiveService();
+                var archiveSvc = new ReportArchiveService(App.Logger);
                 List<ReportGenerationStatusRecord> recentStatuses = archiveSvc.LoadIndex(Path.GetDirectoryName(exportDir) ?? exportDir).Reports
                     .Take(10)
                     .Select(entry => new ReportGenerationStatusRecord

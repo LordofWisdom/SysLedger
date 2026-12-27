@@ -48,9 +48,15 @@ public sealed partial class WindowsCoreInventoryCollector
         foreach (WmiRow a in wmiAdapters)
         {
             string guid = a.GetString("GUID");
-            if (!string.IsNullOrWhiteSpace(guid)) wmiByGuid[guid] = a;
+            if (!string.IsNullOrWhiteSpace(guid))
+            {
+                wmiByGuid[guid] = a;
+                continue;
+            }
+
+            // Only for rows without GUID: two equal cards have the same description, but not the same MAC address
             string desc = a.GetString("Description");
-            if (!string.IsNullOrWhiteSpace(desc) && !wmiByDesc.ContainsKey(desc)) wmiByDesc[desc] = a;
+            if (!string.IsNullOrWhiteSpace(desc)) wmiByDesc.TryAdd(desc, a);
         }
 
         NetworkInterface[] netIfs = [];
@@ -69,7 +75,6 @@ public sealed partial class WindowsCoreInventoryCollector
         }
 
         var collected = new List<NetworkAdapterInfo>();
-        var seenGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (NetworkInterface ni in netIfs)
         {
@@ -79,8 +84,6 @@ public sealed partial class WindowsCoreInventoryCollector
             if (IsNoiseKernelAdapter(name, desc)) continue;
 
             string guid = (ni.Id ?? string.Empty).Trim();
-            if (!string.IsNullOrWhiteSpace(guid)) seenGuids.Add(guid);
-
             wmiByGuid.TryGetValue(guid, out WmiRow? wmiRow);
             if (wmiRow is null && !string.IsNullOrWhiteSpace(desc)) wmiByDesc.TryGetValue(desc, out wmiRow);
 
@@ -90,21 +93,12 @@ public sealed partial class WindowsCoreInventoryCollector
 
             string pnpId = wmiRow?.GetString("PNPDeviceID") ?? string.Empty;
             (string category, string mediaKind, bool isVirtual, bool isVpn) =
-                NetworkAdapterClassifier.Classify(name, desc, ni.NetworkInterfaceType, pnpId);
-
-            // Override Physical hint from WMI when WMI explicitly flags non-physical and classifier didn't catch it
-            if (!isVirtual && !isVpn && wmiRow?.GetBool("PhysicalAdapter") == false)
-            {
-                isVirtual = true;
-                category = "Virtual";
-                if (mediaKind == "Other") mediaKind = "Virtual";
-            }
+                NetworkAdapterClassifier.Classify(name, desc, ni.NetworkInterfaceType, pnpId, wmiRow?.GetBool("PhysicalAdapter"));
 
             bool isUp = ni.OperationalStatus == OperationalStatus.Up;
             string connStatus = NetworkAdapterClassifier.MapOperationalStatus(ni.OperationalStatus);
 
-            // Include all UP adapters (Physical/Virtual/VPN) and disconnected Physical/VPN adapters; skip disconnected virtual clutter
-            if (!isUp && isVirtual && !isVpn) continue;
+            if (!NetworkAdapterClassifier.IsListed(isUp, isVirtual, isVpn)) continue;
 
             var ipv4List = new List<string>();
             var ipv6List = new List<string>();
@@ -336,38 +330,18 @@ public sealed partial class WindowsCoreInventoryCollector
         SecuritySummary sec = data.Security;
 
         // 1. Domain / Entra ID / Workplace Join (Entra ID Registered)
-        sec.IsDomainJoined = cs?.GetBool("PartOfDomain") ?? false;
-        string domain = cs?.GetString("Domain") ?? string.Empty;
-        sec.IsEntraIdJoined = CheckEntraIdJoined();
-        (sec.IsWorkplaceJoined, sec.WorkplaceTenantName) = CheckWorkplaceJoined();
-        sec.JoinStatusReliability = DataReliability.Verified;
-
-        if (sec.IsDomainJoined && sec.IsEntraIdJoined)
-        {
-            sec.JoinStatusText = $"Hybrid Joined ({domain} + Entra ID)";
-        }
-        else if (sec.IsDomainJoined)
-        {
-            sec.JoinStatusText = $"Domain ({domain})";
-        }
-        else if (sec.IsEntraIdJoined)
-        {
-            sec.JoinStatusText = "Microsoft Entra ID";
-        }
-        else if (sec.IsWorkplaceJoined)
-        {
-            string wgLabel = string.IsNullOrWhiteSpace(domain) ? loc.Get("common.workgroup") : $"{loc.Get("common.workgroup")} ({domain})";
-            string wpLabel = string.IsNullOrWhiteSpace(sec.WorkplaceTenantName)
-                ? loc.Get("common.workplaceJoined")
-                : $"{loc.Get("common.workplaceJoined")}: {sec.WorkplaceTenantName}";
-            sec.JoinStatusText = $"{wgLabel} | {wpLabel}";
-        }
-        else
-        {
-            sec.JoinStatusText = string.IsNullOrWhiteSpace(domain)
-                ? loc.Get("common.workgroup")
-                : $"{loc.Get("common.workgroup")} ({domain})";
-        }
+        (bool? workplaceJoined, string tenantName) = CheckWorkplaceJoined(warnings);
+        var join = new JoinReading(
+            cs?.GetBool("PartOfDomain"),
+            CheckEntraIdJoined(warnings),
+            workplaceJoined,
+            cs?.GetString("Domain") ?? string.Empty,
+            tenantName);
+        sec.IsDomainJoined = join.DomainJoined == true;
+        sec.IsEntraIdJoined = join.EntraJoined == true;
+        sec.IsWorkplaceJoined = join.WorkplaceJoined == true;
+        sec.WorkplaceTenantName = tenantName;
+        (sec.JoinStatusText, sec.JoinStatusReliability) = JoinStateRules.Describe(join, loc);
 
         // 2. Secure Boot (Registry — readable without admin)
         sec.FirmwareType = Win32HardwareNative.GetBootFirmwareType();
@@ -609,20 +583,21 @@ public sealed partial class WindowsCoreInventoryCollector
         return false;
     }
 
-    private static bool CheckEntraIdJoined()
+    private static bool? CheckEntraIdJoined(IList<CollectionWarning> warnings)
     {
         try
         {
             using RegistryKey? key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CloudDomainJoin\JoinInfo");
             return key is not null && key.GetSubKeyNames().Length > 0;
         }
-        catch
+        catch (Exception ex)
         {
-            return false;
+            warnings.Add(new CollectionWarning { Category = "Security", FieldName = "EntraJoin", Reason = ex.Message });
+            return null;
         }
     }
 
-    private static (bool Joined, string TenantName) CheckWorkplaceJoined()
+    private static (bool? Joined, string TenantName) CheckWorkplaceJoined(IList<CollectionWarning> warnings)
     {
         try
         {
@@ -657,9 +632,10 @@ public sealed partial class WindowsCoreInventoryCollector
 
             return (true, tenantName);
         }
-        catch
+        catch (Exception ex)
         {
-            return (false, string.Empty);
+            warnings.Add(new CollectionWarning { Category = "Security", FieldName = "WorkplaceJoin", Reason = ex.Message });
+            return (null, string.Empty);
         }
     }
 

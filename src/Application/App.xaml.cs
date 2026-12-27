@@ -283,9 +283,9 @@ public partial class App : System.Windows.Application
             {
                 return PathSecurity.ValidateOutputDirectory(savedOut);
             }
-            catch
+            catch (Exception ex)
             {
-                // Saved folder no longer exists or is not writable; fall back to default Reports archive
+                Logger.Error("AppLifecycle", "The saved report folder cannot be used; the default folder is used.", ex);
             }
         }
 
