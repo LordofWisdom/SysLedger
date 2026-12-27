@@ -12,7 +12,7 @@
 
 | Check | Command / Scope | Result | Details |
 | --- | --- | :---: | --- |
-| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **567 / 567**; no vulnerable packages. New: `InterfaceRulesTests`, `RunResultTests`, `SettingsBackupTests`, `WebPageTests`. |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **568 / 568**; no vulnerable packages. New: `InterfaceRulesTests`, `RunResultTests`, `SettingsBackupTests`, `WebPageTests`. |
 | **Finished packages** | `build/package-smoke.ps1` on the Portable and Slim packages | **PASSED (after fix)** | Checksums, exit code, result file, four formats. The first run reported the author credit in the HTML footer as a name of the computer's user; the script now leaves out exactly that line. |
 | **Live masked run** | Portable package, `--mode Advanced --mask --software --docx`, tr-TR; 25 real values of the computer searched in PDF text, HTML, JSON, CSV and DOCX | **PASSED** | No personal or device value found. The only match was the author credit in the HTML footer. |
 | **Real start of the Portable package** | Window opened and closed; settings compared before and after | **PASSED** | The two settings files were copied to `Backups\before-0.9.6` unchanged. The settings of the computer were restored byte for byte afterwards. |

@@ -21,6 +21,8 @@ public static class HandoverLedger
     public const string RecordSuffix = ".handover.json";
 
     private const long MaxRecordBytes = 1024 * 1024;
+    private const int MaxReadAttempts = 10;
+    private static readonly TimeSpan ReadRetryDelay = TimeSpan.FromMilliseconds(50);
 
     public static readonly IReadOnlyList<string> RecordColumns =
     [
@@ -154,7 +156,19 @@ public static class HandoverLedger
 
     private static void RebuildCore(string directory, ICollection<string>? skipped)
     {
-        List<HandoverRecord> records = LoadRecords(directory, skipped, out int inaccessible);
+        // Another copy may be writing its own record at this moment, which takes milliseconds.
+        List<HandoverRecord> records;
+        List<string> unread;
+        int inaccessible;
+        for (int attempt = 1; ; attempt++)
+        {
+            unread = [];
+            records = LoadRecords(directory, unread, out inaccessible);
+            if (inaccessible == 0 || attempt == MaxReadAttempts) break;
+            Thread.Sleep(ReadRetryDelay);
+        }
+
+        foreach (string file in unread) skipped?.Add(file);
         if (inaccessible > 0) throw new IOException($"{inaccessible} handover record(s) cannot be read at the moment; the register was not changed.");
         PathSecurity.AtomicWriteAllText(PathSecurity.SafeCombine(directory, RecordsCsvName), BuildRecordsCsv(records), Utf8Bom);
         PathSecurity.AtomicWriteAllText(PathSecurity.SafeCombine(directory, ItemsCsvName), BuildItemsCsv(records), Utf8Bom);

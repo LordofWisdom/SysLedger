@@ -60,7 +60,7 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - **Old names no longer stay on forms made from a filled one:** when an own form without tags had the earlier holder's name, title or serial number in the cell next to its label, that text stayed on every new form beside the new value. It is replaced now; printed organization names, addresses and notes stay.
 - **Word forms saved as *Strict Open XML*** were accepted but left unfilled. They are refused with an explanation now.
 - **Report list repair with a locked file:** when the damaged list was rebuilt while a report file was open in another program, that report was missing from then on. The change is stopped now and works again when the file is free.
-- **Two running copies of the program** could leave the newest form out of the register's CSV files until the next form. They take turns now.
+- **Two running copies of the program** could leave the newest form out of the register's CSV files until the next form. They take turns now, and a copy waits for a record the other one is still writing instead of reporting that the list could not be updated.
 - **A form that could not be written in full** (disk full) is removed instead of leaving a cut-off Word file.
 - **A damaged `Reports_Index.json` no longer empties the report list:** the list is rebuilt from the report files and the damaged file is kept as a copy. An index that is locked by another program is never overwritten.
 - **Reports whose files are open elsewhere** stay in the list when deleting, and the program says so, instead of disappearing while their files remain on disk.
