@@ -840,6 +840,6 @@ public sealed partial class WindowsCoreInventoryCollector
     [GeneratedRegex(@"\s+")]
     private static partial Regex MultiSpaceRegex();
 
-    [GeneratedRegex(@"VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PciVenDevRegex();
 }

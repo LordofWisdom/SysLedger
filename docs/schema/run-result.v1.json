@@ -10,7 +10,7 @@
     "FinishedAt": { "type": "string", "format": "date-time" },
     "Action": { "enum": ["report", "inventory-export"] },
     "Succeeded": { "type": "boolean" },
-    "ExitCode": { "enum": [0, 1] },
+    "ExitCode": { "enum": [0, 1, 2, 3], "description": "0 done, 1 failed, 2 a path in the arguments cannot be used, 3 a folder or file could not be read or written. Up to version 0.9.6 every failure was 1." },
     "Error": { "type": "string", "description": "Kind of failure. Only present when Succeeded is false; details are in the application log." },
     "Mode": { "enum": ["Standard", "Advanced", "OnePageSummary"] },
     "ReportId": { "type": "string" },

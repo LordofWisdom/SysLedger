@@ -608,7 +608,7 @@ public sealed partial class WindowsPeripheralCollector : IPeripheralCollector
         foreach (string v in known)
         {
             // Strict word-boundary match so "HP" never matches inside "Touchpad"
-            if (Regex.IsMatch(model, $@"\b{Regex.Escape(v)}\b", RegexOptions.IgnoreCase))
+            if (Regex.IsMatch(model, $@"\b{Regex.Escape(v)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
                 return v == "ROG" ? "ASUS" : v;
             }
@@ -627,7 +627,7 @@ public sealed partial class WindowsPeripheralCollector : IPeripheralCollector
         ];
         foreach (string v in known)
         {
-            if (Regex.IsMatch(combined, $@"\b{Regex.Escape(v)}\b", RegexOptions.IgnoreCase))
+            if (Regex.IsMatch(combined, $@"\b{Regex.Escape(v)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
                 return v.Equals("Hewlett-Packard", StringComparison.OrdinalIgnoreCase) ? "HP" : v;
             }
@@ -684,13 +684,13 @@ public sealed partial class WindowsPeripheralCollector : IPeripheralCollector
         }
     }
 
-    [GeneratedRegex(@"(?i)\b(dock|docking|thunderbolt\s+dock|usb-c\s+hub|wd19|wd22|tb16|thinkpad\s+.*dock|hp\s+.*dock)\b")]
+    [GeneratedRegex(@"(?i)\b(dock|docking|thunderbolt\s+dock|usb-c\s+hub|wd19|wd22|tb16|thinkpad\s+.*dock|hp\s+.*dock)\b", RegexOptions.CultureInvariant)]
     private static partial Regex DockNameRegex();
 
-    [GeneratedRegex(@"(?i)(Microsoft Print to PDF|Microsoft XPS|OneNote|Fax|Root Print Queue|RustDesk|AnyDesk|TeamViewer|Adobe PDF|Foxit|CutePDF|PDFCreator|Bullzip|Send To)")]
+    [GeneratedRegex(@"(?i)(Microsoft Print to PDF|Microsoft XPS|OneNote|Fax|Root Print Queue|RustDesk|AnyDesk|TeamViewer|Adobe PDF|Foxit|CutePDF|PDFCreator|Bullzip|Send To)", RegexOptions.CultureInvariant)]
     private static partial Regex VirtualPrinterRegex();
 
-    [GeneratedRegex(@"(?i)^(nul:|PORTPROMPT:|AD_Port|RustDesk\s*Printer|SHRFAX:)")]
+    [GeneratedRegex(@"(?i)^(nul:|PORTPROMPT:|AD_Port|RustDesk\s*Printer|SHRFAX:)", RegexOptions.CultureInvariant)]
     private static partial Regex VirtualPortRegex();
 
     [GeneratedRegex(@"\s+")]

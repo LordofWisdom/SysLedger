@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
 
@@ -17,6 +18,7 @@ public sealed class CsvReportGenerator : IReportGenerator
 
     public string Generate(FullDeviceReport report, ILocalizer loc, string outputFilePath)
     {
+        using IDisposable culture = ReportCulture.Use(loc);
         string csv = BuildCsv(report, loc);
         PathSecurity.AtomicWriteAllText(outputFilePath, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
         return outputFilePath;

@@ -13,4 +13,4 @@
 11. **Connected Equipment:** a wireless USB receiver does not tell which keyboard or mouse is behind it, so it is mentioned but not listed on a handover form.
 12. **Forms Filled Earlier as Templates:** old values next to a known label are replaced, but text without a label (for example a name in the row below a heading) stays. Check such a form for old names before you use it as a template.
 13. **Options When the Window Is Opened (`v0.9.6`, corrected for the next version):** without `--silent`, `--mask` and the other report options have no effect and the saved settings are used. Check the masking switch before you create a report to share.
-14. **Processor Load:** Windows sometimes does not give the processor load while the computer is busy. The value then leaves the health score, which can move it by a few points between two reports.
+14. **Processor Load:** Windows sometimes does not give the processor load while the computer is busy. The value then leaves the health score, which can move it by a few points between two reports. After `v0.9.6` it is read a second time, which makes this less likely but not impossible.

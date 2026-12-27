@@ -385,12 +385,12 @@ public sealed partial class SafeDiagnosticLogger
     [GeneratedRegex(@"((?:[A-Za-z]:[\\/]+|\\)Users[\\/]+)[^\\/:*?""<>|\r\n]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex GenericUserPathRegex();
 
-    [GeneratedRegex(@"Bearer\s+[A-Za-z0-9\-._~+/]+=*", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"Bearer\s+[A-Za-z0-9\-._~+/]+=*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BearerTokenRegex();
 
     [GeneratedRegex(@"\b(?:ghp|gho|ghu|ghs|ghr|github_pat|sk|AIza)[A-Za-z0-9_\-]{12,}\b")]
     private static partial Regex KnownTokenPrefixRegex();
 
-    [GeneratedRegex(@"\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|authorization)\s*[:=]\s*[^\s;,&""']+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|authorization)\s*[:=]\s*[^\s;,&""']+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex KeyValueSecretRegex();
 }

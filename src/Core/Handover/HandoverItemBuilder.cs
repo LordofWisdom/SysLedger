@@ -187,6 +187,6 @@ public static partial class HandoverItemBuilder
 
     private static string Clean(string? value) => HandoverSpecText.Clean(value);
 
-    [GeneratedRegex(@"(?i)\b(receiver|unifying|bolt|dongle|2\.4\s?g(hz)?)\b")]
+    [GeneratedRegex(@"(?i)\b(receiver|unifying|bolt|dongle|2\.4\s?g(hz)?)\b", RegexOptions.CultureInvariant)]
     private static partial Regex ReceiverRegex();
 }

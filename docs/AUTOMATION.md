@@ -31,7 +31,16 @@ Every pair falls back to the settings saved for the user. State the ones that ma
 
 ## Read the result
 
-Exit code `0` means the reports were written, `1` means they were not. The result file follows [`run-result.v1.json`](schema/run-result.v1.json):
+| Exit code | Meaning | What to do |
+| --- | --- | --- |
+| `0` | The files were written | Read the result file |
+| `1` | The run failed for another reason | See `app.log` |
+| `2` | A path in the arguments cannot be used, for example a source folder that does not exist | Correct the call; repeating it does not help |
+| `3` | A folder or file could not be read or written: no permission, disk full, or open in another program | Correct the cause and repeat |
+
+Up to version 0.9.6 every failure was `1`, so test for "not `0`". Values that the computer did not give are no failure: the exit code stays `0` and `WarningCount` counts them.
+
+The result file follows [`run-result.v1.json`](schema/run-result.v1.json):
 
 - `Files` lists format and path relative to `--out`.
 - `Elevated: false` means that TPM, BitLocker and drive health could not be read completely. Start the shell as administrator to include them.

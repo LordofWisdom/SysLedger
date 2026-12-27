@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace ITDeviceReporting.Security;
@@ -214,7 +215,7 @@ public static class PathSecurity
     {
         string safeHost = SanitizeFileSegment(computerName, "PC");
         string safePrefix = SanitizeFileSegment(prefix, "Report");
-        string stamp = timestamp.ToString("yyyy-MM-dd_HH-mm");
+        string stamp = timestamp.ToString("yyyy-MM-dd_HH-mm", CultureInfo.InvariantCulture);
         string baseName = $"{safeHost}_{safePrefix}_{stamp}";
 
         string pdfDir = string.IsNullOrWhiteSpace(pdfDirectory) ? outputDirectory : pdfDirectory;

@@ -89,7 +89,7 @@ public static partial class HandoverSpecText
         // Windows may put the maker at the end ("KXG70DEMO2T0 KIOXIA"); print it once, in front.
         if (maker.Length > 0)
         {
-            model = SpacesRegex().Replace(Regex.Replace(model, $@"(?<!\S){Regex.Escape(maker)}(?!\S)", " ", RegexOptions.IgnoreCase), " ").Trim();
+            model = SpacesRegex().Replace(Regex.Replace(model, $@"(?<!\S){Regex.Escape(maker)}(?!\S)", " ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), " ").Trim();
         }
 
         string name = $"{maker} {model}".Trim();
@@ -111,10 +111,10 @@ public static partial class HandoverSpecText
 
     // Sources: KIOXIA XG7/XG7-P announcement (2020-11-09); Samsung PM9A1 (MZVL2), 970 EVO Plus, 980 PRO and 990 PRO
     // data sheets; Kingston KC3000 product page.
-    [GeneratedRegex(@"(?i)(?<![A-Z0-9])(KXG7[0-9A-Z]|MZVL2|Samsung SSD (970 EVO Plus|980 PRO|990 PRO)|SKC3000[SD])")]
+    [GeneratedRegex(@"(?i)(?<![A-Z0-9])(KXG7[0-9A-Z]|MZVL2|Samsung SSD (970 EVO Plus|980 PRO|990 PRO)|SKC3000[SD])", RegexOptions.CultureInvariant)]
     private static partial Regex DocumentedM2Regex();
 
-    [GeneratedRegex(@"(?i)\((R|TM|C)\)|[®™]")]
+    [GeneratedRegex(@"(?i)\((R|TM|C)\)|[®™]", RegexOptions.CultureInvariant)]
     private static partial Regex TrademarkRegex();
 
     [GeneratedRegex(@"\s+")]

@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
 
@@ -17,6 +18,7 @@ public sealed class DocxReportGenerator : IReportGenerator
 
     public string Generate(FullDeviceReport report, ILocalizer loc, string outputFilePath)
     {
+        using IDisposable culture = ReportCulture.Use(loc);
         string documentXml = BuildDocumentXml(report, loc);
         string headerXml = BuildHeaderXml(report, loc);
         string footerXml = BuildFooterXml(loc);

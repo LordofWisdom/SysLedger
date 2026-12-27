@@ -191,7 +191,10 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             data.CpuCores = cpus.Sum(c => c.GetInt("NumberOfCores") ?? 0);
             data.CpuLogicalProcessors = cpus.Sum(c => c.GetInt("NumberOfLogicalProcessors") ?? 0);
             data.CpuMaxClockMhz = cpu.GetInt("MaxClockSpeed") ?? 0;
-            data.CpuCurrentLoadPercent = cpu.GetInt("LoadPercentage");
+            data.CpuCurrentLoadPercent = CpuLoadRules.Read(
+                cpus.Select(c => c.GetInt("LoadPercentage")),
+                () => _wmi.Query(@"root\cimv2", "SELECT LoadPercentage FROM Win32_Processor", "Hardware", "CPU", warnings, recordWarningOnError: false)
+                    .Select(c => c.GetInt("LoadPercentage")));
             string socketPrefix = cpus.Count > 1 ? $"{cpus.Count}x " : string.Empty;
             data.CpuSummary = loc.LanguageCode == "tr-TR"
                 ? $"{socketPrefix}{data.CpuName} | {data.CpuCores} Çekirdek / {data.CpuLogicalProcessors} İş Parçacığı"

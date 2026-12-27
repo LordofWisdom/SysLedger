@@ -136,6 +136,6 @@ public static partial class SoftwareInventoryRules
     [GeneratedRegex(@"\s+")]
     private static partial Regex SpacesRegex();
 
-    [GeneratedRegex(@"^KB\d{6,8}$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^KB\d{6,8}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex KbOnlyRegex();
 }

@@ -18,6 +18,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
 
     public string Generate(FullDeviceReport report, ILocalizer loc, string outputFilePath)
     {
+        using IDisposable culture = ReportCulture.Use(loc);
         string html = BuildHtml(report, loc);
         PathSecurity.AtomicWriteAllText(outputFilePath, html, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
         return outputFilePath;
@@ -1521,6 +1522,14 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
           .sortable thead th::after { content: none; }
           .section-title::before { height: 12px; }
           #software .data-table { font-size: 7.4pt; line-height: 1.25; }
+          /* The screen may scroll a wide table sideways, paper cannot. */
+          .table-wrap { overflow: visible; }
+          .sw-table { min-width: 0; }
+          .sw-col-idx { width: 26px; }
+          .sw-table .pill { font-size: 6.6pt; padding: 1px 5px; white-space: normal; }
+          .sw-table td code { font-size: 6.6pt; padding: 1px 3px; }
+          .sw-col-ver { width: 15%; }
+          .sw-col-scope { width: 9%; }
           #software .data-table th, #software .data-table td { padding: 2.5px 5px; }
           .kv-table th { width: 180px; }
           .report-footer { break-inside: avoid; page-break-inside: avoid; padding: 6px 0 0; font-size: 8pt; }

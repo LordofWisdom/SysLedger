@@ -403,37 +403,37 @@ public static partial class HardwareValueValidator
     [GeneratedRegex(@"^[0-9A-Fa-f]{4,8}$")]
     private static partial Regex HexOnlyRegex();
 
-    [GeneratedRegex(@"^MS-[0-9A-Z]{4}$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^MS-[0-9A-Z]{4}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex RetailBoardModelRegex();
 
-    [GeneratedRegex(@"^ST\d{3,4}[A-Z]{2}", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^ST\d{3,4}[A-Z]{2}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskSeagateRegex();
 
-    [GeneratedRegex(@"^WD\d{2,4}[A-Z]", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^WD\d{2,4}[A-Z]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskWdRegex();
 
-    [GeneratedRegex(@"^MZ[A-Z0-9]{4,}", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^MZ[A-Z0-9]{4,}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskSamsungRegex();
 
-    [GeneratedRegex(@"^(HFM\d|HFS\d|BC\d{3})", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(HFM\d|HFS\d|BC\d{3})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskHynixRegex();
 
-    [GeneratedRegex(@"^(KBG\d|KXG\d)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(KBG\d|KXG\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskKioxiaRegex();
 
-    [GeneratedRegex(@"^(DT01A|MQ01A|HDWD)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(DT01A|MQ01A|HDWD)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskToshibaRegex();
 
-    [GeneratedRegex(@"^CT\d{3,4}", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^CT\d{3,4}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskCrucialRegex();
 
-    [GeneratedRegex(@"^MTFD", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^MTFD", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskMicronRegex();
 
-    [GeneratedRegex(@"^(SA400|SNV2|SKC\d)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(SA400|SNV2|SKC\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskKingstonRegex();
 
-    [GeneratedRegex(@"^(SSDPE|SSDSC)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(SSDPE|SSDSC)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DiskIntelRegex();
 
     // An NVMe serial number has at most 20 characters.

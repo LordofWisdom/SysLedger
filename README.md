@@ -92,7 +92,7 @@ Setup also replaces SysBrief, the earlier name of this program (v0.9.0 to v0.9.2
 .\SysLedger.exe --export-inventory C:\ITReports --format both --out C:\Export
 ```
 
-The exit code is `0` or `1`, and `--result` writes a small JSON file that says what happened. All arguments, the result file and the report schemas are in the [automation guide](docs/AUTOMATION.md).
+The exit code is `0` when the files were written, and `--result` writes a small JSON file that says what happened. All arguments, the result file and the report schemas are in the [automation guide](docs/AUTOMATION.md).
 
 ## Privacy and security
 

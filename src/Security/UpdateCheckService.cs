@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -147,7 +148,7 @@ public sealed class UpdateCheckService
             DateTimeOffset? publishedAt = null;
             if (root.TryGetProperty("published_at", out JsonElement pubEl) &&
                 pubEl.ValueKind == JsonValueKind.String &&
-                DateTimeOffset.TryParse(pubEl.GetString(), out DateTimeOffset dto))
+                DateTimeOffset.TryParse(pubEl.GetString(), CultureInfo.InvariantCulture, out DateTimeOffset dto))
             {
                 publishedAt = dto;
             }
@@ -172,7 +173,7 @@ public sealed class UpdateCheckService
                 Succeeded = true,
                 IsUpdateAvailable = isNewer,
                 CurrentVersion = NormalizeVersionDisplay(currentVersion),
-                LatestVersion = latestVer!.ToString(3),
+                LatestVersion = PreReleaseOf(tagName) is { Length: > 0 } preRelease ? $"{latestVer!.ToString(3)}-{preRelease}" : latestVer!.ToString(3),
                 PublishedAt = publishedAt,
                 ReleaseNotes = rawBody,
                 ReleasePageUrl = safeReleaseUrl
@@ -196,7 +197,38 @@ public sealed class UpdateCheckService
             return false;
         }
 
-        return cand! > cur!;
+        int core = cand!.CompareTo(cur);
+        return core != 0 ? core > 0 : ComparePreRelease(PreReleaseOf(candidateVersion), PreReleaseOf(currentVersion)) > 0;
+    }
+
+    /// <summary>The part after the hyphen, without build metadata: "beta.2" in "v0.9.7-beta.2+abc". Empty for a release.</summary>
+    private static string PreReleaseOf(string raw)
+    {
+        string s = raw.Trim();
+        int plus = s.IndexOf('+');
+        if (plus >= 0) s = s[..plus];
+        int dash = s.IndexOf('-');
+        return dash >= 0 ? s[(dash + 1)..] : string.Empty;
+    }
+
+    /// <summary>Order of Semantic Versioning 2.0, section 11: a release is newer than its pre-releases, numbers are compared as numbers.</summary>
+    private static int ComparePreRelease(string a, string b)
+    {
+        if (a.Length == 0 || b.Length == 0) return (a.Length == 0).CompareTo(b.Length == 0);
+
+        string[] left = a.Split('.');
+        string[] right = b.Split('.');
+        for (int i = 0; i < Math.Min(left.Length, right.Length); i++)
+        {
+            bool leftIsNumber = ulong.TryParse(left[i], NumberStyles.None, CultureInfo.InvariantCulture, out ulong l);
+            bool rightIsNumber = ulong.TryParse(right[i], NumberStyles.None, CultureInfo.InvariantCulture, out ulong r);
+            int order = leftIsNumber && rightIsNumber ? l.CompareTo(r)
+                : leftIsNumber != rightIsNumber ? (leftIsNumber ? -1 : 1)
+                : string.CompareOrdinal(left[i], right[i]);
+            if (order != 0) return order;
+        }
+
+        return left.Length.CompareTo(right.Length);
     }
 
     public static bool TryParseSemVer(string? raw, out Version? version)
@@ -206,10 +238,8 @@ public sealed class UpdateCheckService
 
         string s = raw.Trim();
         if (s.StartsWith('v') || s.StartsWith('V')) s = s[1..];
-        int dash = s.IndexOf('-');
-        if (dash >= 0) s = s[..dash];
-        int plus = s.IndexOf('+');
-        if (plus >= 0) s = s[..plus];
+        int end = s.IndexOfAny(['-', '+']);
+        if (end >= 0) s = s[..end];
 
         if (!Version.TryParse(s, out Version? parsed)) return false;
         version = new Version(

@@ -91,6 +91,7 @@ public sealed class ReportOrchestrator
         CancellationToken cancellationToken = default)
     {
         localizer.SetLanguage(options.LanguageCode);
+        using IDisposable culture = ReportCulture.Use(localizer);
         bool isAdvanced = options.Mode == ReportMode.Advanced;
         bool isOnePage = options.Mode == ReportMode.OnePageSummary;
         bool generateDocx = !isOnePage && options.IncludeDocx;

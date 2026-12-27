@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using PdfSharp;
 using PdfSharp.Drawing;
@@ -60,6 +61,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(loc);
 
+        using IDisposable culture = ReportCulture.Use(loc);
         PdfFontResolver.EnsureRegistered();
 
         string fullOutPath = Path.GetFullPath(outputFilePath);

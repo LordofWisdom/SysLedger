@@ -10,8 +10,16 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **BitLocker finding:** it is now called *Not Protected by BitLocker*, because it also appears while BitLocker is suspended or still encrypting. The recommendation mentions resuming it.
 - `SHA256SUMS.txt` and the `.sha256` files use LF, so `sha256sum -c` reads them directly on Linux and macOS.
 - `Microsoft.Web.WebView2` 1.0.4443.33.
+- **Numbers follow the language of the report:** `31,7 GB` in Turkish and `31.7 GB` in English. Tables used the region set in Windows and sentences the language of the report, so one report could contain both. The comparison of two reports treats both forms as the same value.
+- **Exit codes of runs without a window:** `2` for a path that cannot be used and `3` for a folder or file that cannot be read or written; both were `1` before. Scripts that test for "not `0`" need no change ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
+- `SECURITY.md` says which version is supported, what to expect after a report and how to install the program on managed computers. The two reports about v0.9.3 moved to `docs/history/`.
 
 ### Fixed
+- **Printed HTML report:** the program list was cut off at the right edge of the paper, so the installation date, architecture and scope were missing. All columns fit on A4 now.
+- **Processor load** is read a second time when Windows gives no value the first time, so the health score changes less between two reports. With several processors it is the average instead of the value of the first one.
+- **Update check:** a release is newer than its own pre-releases (`0.9.7` > `0.9.7-rc.1`), and pre-releases are ordered by Semantic Versioning.
+- **CSV:** a negative number with a decimal comma (`-12,5`) keeps its sign without an apostrophe.
+- **Dates in file names and findings** no longer depend on the calendar of the Windows region (for example Thai or Arabic).
 - **`--mask` had no effect when the window was opened** (without `--silent`), so a report made there could be unmasked. `--mask`, `--software`, `--docx`, `--net-probe` and their opposites now set the options of that session, and the switches show them. The saved settings stay as they are.
 - **BitLocker that could not be read was reported as *Disabled*** and lowered the score when Windows returned an incomplete answer. The program now asks Windows Explorer's property as a second source and otherwise leaves the value unverified. *Locked* is no longer shown when Windows only says that the state cannot be determined.
 - **A drive with a predicted failure was shown as *Unknown*** on computers without the Windows storage classes, and no finding was created.
@@ -28,6 +36,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **Unread values are visible:** program entries, restart indicators and join states that cannot be read add a collection warning. Settings that cannot be read or saved, an unusable report folder, a damaged report list and unreadable report files are written to the log.
 
 ### Added
+- `Sprint10ConsistencyTests` creates reports under five Windows regions and compares them. The build now rejects text comparisons that depend on the Windows language (CA1304, CA1309, CA1310, CA1311).
 - `GoldenReportTests` compares whole reports with stored ones; `Sprint08ReadingRulesTests` covers the answers Windows can give about BitLocker and drives, `Sprint09ReadingRulesTests` those about network adapters, installed programs and the join state.
 
 ## [0.9.6] - 2026-12-27 (Masking Fixes, Handover Forms & Simpler Interface · Active Development)

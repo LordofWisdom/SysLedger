@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
 using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.Localization;
@@ -11,7 +12,7 @@ namespace ITDeviceReporting.Core.Services;
 /// Compares two persisted FullDeviceReport JSON snapshots to surface hardware, OS, security,
 /// health score, finding, and installed software differences over time.
 /// </summary>
-public sealed class ReportDiffService
+public sealed partial class ReportDiffService
 {
     private const long MaxReportBytes = 64L * 1024 * 1024;
 
@@ -66,6 +67,7 @@ public sealed class ReportDiffService
 
     public ReportDiffResult Compare(FullDeviceReport baseline, FullDeviceReport current, ILocalizer loc)
     {
+        using IDisposable culture = ReportCulture.Use(loc);
         var result = new ReportDiffResult
         {
             BaselineName = string.IsNullOrWhiteSpace(baseline.Files.BaseFileName) ? baseline.ComputerName : baseline.Files.BaseFileName,
@@ -478,11 +480,17 @@ public sealed class ReportDiffService
         return sb.ToString();
     }
 
+    /// <summary>"31,7 GB" and "31.7 GB" are the same size, written by reports in two languages.</summary>
+    private static string WithDecimalPoint(string text) => DecimalCommaRegex().Replace(text, ".");
+
+    [GeneratedRegex(@"(?<=\d),(?=\d)")]
+    private static partial Regex DecimalCommaRegex();
+
     private static void CompareText(ReportDiffResult result, string category, string field, string? baseline, string? current)
     {
         string a = (baseline ?? string.Empty).Trim();
         string b = (current ?? string.Empty).Trim();
-        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return;
+        if (string.Equals(WithDecimalPoint(a), WithDecimalPoint(b), StringComparison.OrdinalIgnoreCase)) return;
         if (string.IsNullOrEmpty(a) && string.IsNullOrEmpty(b)) return;
 
         result.Items.Add(new ReportDiffItem

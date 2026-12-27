@@ -27,7 +27,8 @@ public sealed class RunResult
     public DateTimeOffset FinishedAt { get; init; } = DateTimeOffset.Now;
     public string Action { get; init; } = "report";
     public bool Succeeded { get; init; }
-    public int ExitCode => Succeeded ? 0 : 1;
+    public int ExitCode => Succeeded ? RunExitCode.Success : FailureCode;
+    private int FailureCode { get; init; } = RunExitCode.Failed;
 
     /// <summary>Kind of failure, for example UnauthorizedAccessException. The details are in the log of the application.</summary>
     public string? Error { get; init; }
@@ -64,7 +65,7 @@ public sealed class RunResult
     public static RunResult Failed(string action, Exception error, IReadOnlyList<string> ignoredArguments)
     {
         ArgumentNullException.ThrowIfNull(error);
-        return new RunResult { Action = action, Error = error.GetType().Name, IgnoredArguments = ignoredArguments };
+        return new RunResult { Action = action, Error = error.GetType().Name, FailureCode = RunExitCode.For(error), IgnoredArguments = ignoredArguments };
     }
 
     public static IReadOnlyList<RunResultFile> Relative(string folder, params string[] paths) =>
@@ -113,6 +114,56 @@ public sealed class RunResult
         catch (JsonException)
         {
             return false;
+        }
+    }
+}
+
+/// <summary>Exit codes of a run without a window (docs/AUTOMATION.md). A script may rely on them: add codes, never change one.</summary>
+public static class RunExitCode
+{
+    public const int Success = 0;
+    public const int Failed = 1;
+
+    /// <summary>A path in the arguments cannot be used. The same call fails again.</summary>
+    public const int InvalidArgument = 2;
+
+    /// <summary>A folder or file could not be read or written: no permission, disk full, or open in another program.</summary>
+    public const int FileAccess = 3;
+
+    public static int For(Exception error) => error switch
+    {
+        InvalidRunArgumentException or DirectoryNotFoundException => InvalidArgument,
+        UnauthorizedAccessException or IOException => FileAccess,
+        _ => Failed,
+    };
+}
+
+/// <summary>A start argument that cannot be used. Its message is written to the log only.</summary>
+public sealed class InvalidRunArgumentException : Exception
+{
+    public InvalidRunArgumentException()
+    {
+    }
+
+    public InvalidRunArgumentException(string message) : base(message)
+    {
+    }
+
+    public InvalidRunArgumentException(string message, Exception innerException) : base(message, innerException)
+    {
+    }
+
+    /// <summary>Checks a path of the command line and reports a path that can never work as an invalid argument.</summary>
+    public static string CheckPath(Func<string> check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        try
+        {
+            return check();
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            throw new InvalidRunArgumentException(ex.Message, ex);
         }
     }
 }

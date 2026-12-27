@@ -1,3 +1,4 @@
+using System.Globalization;
 using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.Localization;
 
@@ -553,7 +554,7 @@ public sealed class HealthEvaluator
             score -= 12;
             factors.Add(loc.Format("factor.staleUpdate", daysOld));
             findings.Add(BuildFinding("OS-09", "issue.os.staleUpdate", loc.Get("component.windowsUpdate"),
-                lastUpd.Value.ToString("yyyy-MM-dd"), loc.LanguageCode == "tr-TR" ? "<= 90 gün" : "<= 90 days",
+                lastUpd.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), loc.LanguageCode == "tr-TR" ? "<= 90 gün" : "<= 90 days",
                 FindingSeverity.Medium, StandardsCatalog.CisControls, loc));
         }
 

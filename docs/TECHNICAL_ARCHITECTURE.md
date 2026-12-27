@@ -257,6 +257,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 8. **The Index Is Replaceable, the Reports Are Not:** an unreadable `Reports_Index.json` is rebuilt from the report files and never overwritten with an empty list; a report whose files are in use is not removed from the list.
 9. **Records Before Convenience:** a handover form exists only together with its immutable `.handover.json`; CSV files are derived and may lag behind while they are open elsewhere.
 10. **No Form From Masked Data:** masked reports cannot produce handover forms or person fields in inventory exports.
+11. **The Windows Region Does Not Change a Report:** `ReportCulture.Use` sets the culture of the report language for collection, evaluation, every generator and the comparison. Files for machines (JSON numbers, register, inventory) use the invariant culture. Text that Windows wrote for its own region is read with `ReportCulture.Windows`.
 
 ---
 
@@ -271,6 +272,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 | New handover tag | `HandoverTemplateTags.cs`, `HandoverRecordFactory.BuildTagValues`, `HANDOVER_TEMPLATES.md` |
 | New register column | append at the end in `HandoverLedger`, `HANDOVER_DATA.md`, `docs/schema` |
 | New command line option | `CommandLineGuard.cs` allowlist + `App.xaml.cs` + [AUTOMATION.md](AUTOMATION.md) |
+| New exit code | `RunExitCode` in `RunResult.cs` + `docs/schema/run-result.v1.json` + [AUTOMATION.md](AUTOMATION.md); existing codes keep their meaning |
 | Any text on screen | `en-US.json` **and** `tr-TR.json`; `mode.*.title` and `home.privilege*` are also printed in reports |
 | Color or control style | `Themes/LightTheme.xaml` **and** `DarkTheme.xaml`, `Controls.xaml`; `ThemeContrastTests` checks the contrast |
 | Message to the user | `AppDialog` (see [UI_DESIGN.md](UI_DESIGN.md)), not `MessageBox` |

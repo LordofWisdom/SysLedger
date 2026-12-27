@@ -57,6 +57,18 @@
 - Distributed binaries (`SysLedger-v0.9.6-Setup-win-x64.exe`, `SysLedger-v0.9.6-Portable-win-x64.exe` and the Slim ZIP) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
 - Crash dump files are inspected for metadata only; deep faulting-driver symbol analysis requires local WinDbg.
 
+### Supported Versions
+
+Only the [latest release](https://github.com/LordofWisdom/SysLedger/releases/latest) receives security fixes. A fix is published as a new version; earlier versions are not changed. The program does not update itself.
+
+### Installing on Managed Computers
+
+- The setup installs for the signed-in user by default, without administrator rights. That user, and every program running under the account, can then replace the program files.
+- On managed computers install it for all users from an elevated prompt: `SysLedger-v<version>-Setup-win-x64.exe /ALLUSERS /VERYSILENT /NORESTART`. The files are then in `Program Files`, which standard users cannot change. This matters most when reports are created with administrator rights.
+- Compare the SHA-256 checksum before you distribute a package, and keep the report folder readable only for the people who need it: an unmasked report identifies a device and its user.
+
 ### Reporting a Vulnerability
 
 Please report security issues privately via GitHub Security Advisories or by contacting the maintainer directly via [GitHub (@LordofWisdom)](https://github.com/LordofWisdom).
+
+Please include the version, the steps and what an attacker gains, and leave out real device data. One person maintains the project, so no response time is guaranteed. Please wait for a fixed version before you publish details.

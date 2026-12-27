@@ -1,10 +1,23 @@
 # Test & Verification Report — SysLedger v0.9.6
 
-**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i and 0j) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
+
+## 0j. Open Items Before the Next Version (after `v0.9.6`)
+
+**Date:** 2026-12-27 · Windows 11 (`x64`, region en-US), `.NET 10 SDK` · branch `sprint-10/finish-open-items` · standard user
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **764 / 764**; no vulnerable packages. New: `Sprint10ConsistencyTests` |
+| **Numbers in the language of the report** | HTML and CSV created under five Windows regions by a test; masked Turkish and English reports of one laptop | **PASSED (after fix)** | Without the fix four of the new tests fail. In the live HTML reports all 15 decimal values had a comma in Turkish and a point in English. |
+| **Exit codes** | Debug build: result file with a wrong ending, missing source folder, folder without permission, two normal runs | **PASSED** | 2, 2, 3, 0, 0; the saved settings were unchanged |
+| **Printed HTML report with 120 programs** | Synthetic Turkish report, printed to PDF with Microsoft Edge, pages viewed | **PASSED (after fix)** | Three columns were missing at the right edge; all eight fit now |
+| **Processor load** | `CpuLoadRules` with synthetic values; one live run | **PASSED** | The live run got a value at the first attempt, so the second one ran in tests only |
+| **Printing on paper, setup with `/ALLUSERS`, several processors, a Windows with another region** | — | **NOT TESTED** | Regions were set inside the tests, not in Windows. |
 
 ## 0i. Unreleased Changes (after `v0.9.6`)
 

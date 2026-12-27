@@ -78,7 +78,7 @@ Kurulum, programın eski adı olan SysBrief’in (v0.9.0 – v0.9.2) yerini alı
 .\SysLedger.exe --export-inventory C:\ITRaporlar --format both --out C:\Aktarim
 ```
 
-Çıkış kodu `0` veya `1` olur; `--result` ne olduğunu anlatan küçük bir JSON dosyası yazar. Bütün seçenekler [otomasyon kılavuzunda](docs/AUTOMATION.md) (İngilizce).
+Dosyalar yazıldıysa çıkış kodu `0` olur; `--result` ne olduğunu anlatan küçük bir JSON dosyası yazar. Bütün seçenekler [otomasyon kılavuzunda](docs/AUTOMATION.md) (İngilizce).
 
 ## Gizlilik ve güvenlik
 

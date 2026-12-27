@@ -119,11 +119,7 @@ public static class SafeTextEncoder
                     !startsWithTab &&
                     trimmedStart.Length > 1 &&
                     trimmedStart[0] == '-' &&
-                    double.TryParse(
-                        trimmedStart.Trim(),
-                        NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                        CultureInfo.InvariantCulture,
-                        out _);
+                    IsPlainNumber(trimmedStart.Trim());
 
                 if (!isPureNegativeNumber)
                 {
@@ -134,4 +130,12 @@ public static class SafeTextEncoder
 
         return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
+
+    /// <summary>"-12.5" and, from a Turkish report, "-12,5". Such a text cannot be a formula.</summary>
+    private static bool IsPlainNumber(string text) =>
+        double.TryParse(
+            text.Count(c => c is '.' or ',') == 1 ? text.Replace(',', '.') : text,
+            NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture,
+            out _);
 }

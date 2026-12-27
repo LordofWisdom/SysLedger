@@ -302,7 +302,7 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
 
             DateTimeOffset? dt = null;
             if (DateTimeOffset.TryParse(rawDate, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTimeOffset parsed) ||
-                DateTimeOffset.TryParse(rawDate, out parsed))
+                DateTimeOffset.TryParse(rawDate, ReportCulture.Windows, out parsed))
             {
                 dt = parsed;
                 if (!latestQfe.HasValue || parsed > latestQfe.Value)

@@ -59,7 +59,7 @@ public partial class App : System.Windows.Application
             if (headless && launch.ResultFile is not null)
             {
                 _isSilentMode = true;
-                _resultFile = RunResult.ValidatePath(launch.ResultFile);
+                _resultFile = InvalidRunArgumentException.CheckPath(() => RunResult.ValidatePath(launch.ResultFile));
             }
 
             // Offline inventory export (Snipe-IT CSV / JSON) from saved reports: no window, no data collection, no network.
@@ -136,7 +136,7 @@ public partial class App : System.Windows.Application
                 string msg = _activeLocalizer?.Get("error.unexpectedMessage") ?? "An unexpected error occurred.";
                 MessageBox.Show(msg, title, MessageBoxButton.OK, MessageBoxImage.Error);
             }
-            Shutdown(1);
+            Shutdown(_isSilentMode ? RunExitCode.For(ex) : RunExitCode.Failed);
         }
     }
 
@@ -144,7 +144,7 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            string source = System.IO.Path.GetFullPath(launch.ExportInventorySource!);
+            string source = InvalidRunArgumentException.CheckPath(() => System.IO.Path.GetFullPath(launch.ExportInventorySource!));
             if (!System.IO.Directory.Exists(source))
             {
                 Logger.Error("InventoryExport", "Source folder does not exist.", null);
@@ -152,7 +152,7 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            string output = PathSecurity.ValidateOutputDirectory(launch.OutputDirectory ?? source);
+            string output = InvalidRunArgumentException.CheckPath(() => PathSecurity.ValidateOutputDirectory(launch.OutputDirectory ?? source));
             InventoryExportFormat format = launch.ExportFormat switch
             {
                 "snipeit" => InventoryExportFormat.SnipeIt,
@@ -192,7 +192,7 @@ public partial class App : System.Windows.Application
             catch (Exception ex)
             {
                 Logger.Error("RunResult", "The result file could not be written.", ex);
-                exitCode = 1;
+                if (exitCode == RunExitCode.Success) exitCode = RunExitCode.For(ex);
             }
         }
 
@@ -204,6 +204,7 @@ public partial class App : System.Windows.Application
         var wmi = new WmiClient(Logger);
         try
         {
+            outputDir = InvalidRunArgumentException.CheckPath(() => PathSecurity.ValidateOutputDirectory(outputDir));
             string lang = launch.LanguageCode ?? prefs.LanguageCode ?? JsonLocalizer.TurkishCode;
             var localizer = new JsonLocalizer(lang);
             _activeLocalizer = localizer;

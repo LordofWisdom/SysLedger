@@ -36,7 +36,7 @@ public sealed class RunResultTests : IDisposable
 
         Assert.Contains("IOException", json, StringComparison.Ordinal);
         Assert.DoesNotContain("Demo User", json, StringComparison.Ordinal);
-        Assert.Contains("\"ExitCode\": 1", json, StringComparison.Ordinal);
+        Assert.Contains("\"ExitCode\": 3", json, StringComparison.Ordinal);
         SchemaContractTests.AssertValid(SchemaPath, json);
     }
 
