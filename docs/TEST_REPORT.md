@@ -1,10 +1,28 @@
 # Test & Verification Report — SysLedger v0.9.6
 
-**Date:** 2026-12-26 (v0.9.6 release preparation) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-27 (v0.9.6 release preparation) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
+
+## 0h. Interface, Automation and Rollback (`v0.9.6`)
+
+**Date:** 2026-12-27 · Windows 11 (`x64`), `.NET 10 SDK` · branch `feature/experience-and-readiness` · standard user
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **567 / 567**; no vulnerable packages. New: `InterfaceRulesTests`, `RunResultTests`, `SettingsBackupTests`, `WebPageTests`. |
+| **Finished packages** | `build/package-smoke.ps1` on the Portable and Slim packages | **PASSED (after fix)** | Checksums, exit code, result file, four formats. The first run reported the author credit in the HTML footer as a name of the computer's user; the script now leaves out exactly that line. |
+| **Live masked run** | Portable package, `--mode Advanced --mask --software --docx`, tr-TR; 25 real values of the computer searched in PDF text, HTML, JSON, CSV and DOCX | **PASSED** | No personal or device value found. The only match was the author credit in the HTML footer. |
+| **Real start of the Portable package** | Window opened and closed; settings compared before and after | **PASSED** | The two settings files were copied to `Backups\before-0.9.6` unchanged. The settings of the computer were restored byte for byte afterwards. |
+| **Command line** | Report, inventory export, mistyped mode, missing source folder, wrong result file name | **PASSED** | Exit codes and result file as described in [AUTOMATION.md](AUTOMATION.md). |
+| **Screens after the redesign** | Program windows with demo data: home (light, dark, 680 and 980 px), Report Center (light, dark, narrow), selection, comparison, handover form, settings, about, language, administrator question, delete question, progress, result | **PASSED (after fix)** | Viewed one by one; not every screen in every combination. Found and fixed: the preview covered the footer in a narrow window, and *Select all* did nothing when changed through UI Automation. |
+| **Web page** | English and Turkish in headless Edge, light and dark, 1280, 500 and 320 px | **PASSED** | No horizontal scrolling, no missing picture, no console message. Not published. |
+| **Secrets and real data in the repository** | Changes since `main` searched for keys and addresses, all tracked files for 11 real values of the computer | **PASSED** | None. |
+| **Setup: installation, update from v0.9.5, rollback, removal** | CI job `package-smoke` | **NOT TESTED** | Runs with the first version tag or manual workflow run. |
+| **`pages.yml`** | — | **NOT TESTED** | Needs GitHub Pages to be enabled. |
+| **Screen reader, high contrast, display scaling above 100 %, Windows 10, printing, elevated run** | — | **NOT TESTED** | |
 
 ## 0g. `v0.9.6` Release Preparation
 

@@ -12,8 +12,10 @@
 - **Handover forms.** Create a one-page A4 handover form from a report, in Turkish or English, for assignment, additional equipment, temporary use and return. Use the built-in form with your logo, or your own Word form. Everything stays on the computer.
 - **Handover register.** Each form is also saved as a record and in two CSV files for Excel or Power BI.
 - **Inventory export.** Export the newest report of each device as a Snipe-IT CSV or as JSON. Nothing is sent anywhere.
-- **Simpler interface.** Report types come first, the main action is highlighted, and colors are easier to read in both themes.
-- **Clear report options.** The option buttons show *On* or *Off*, and a report made without the installed applications says so.
+- **New, quieter interface.** The three reports stand side by side with one highlighted action, options are switches that show *On* or *Off*, and colors are easier to read in both themes.
+- **A way back.** The settings are copied before this version uses them for the first time. The [rollback guide](https://github.com/LordofWisdom/SysLedger/blob/main/docs/ROLLBACK.md) describes how to return to an earlier version.
+- **Better for scripts.** `--result <file.json>` writes what a run without a window did. See the [automation guide](https://github.com/LordofWisdom/SysLedger/blob/main/docs/AUTOMATION.md).
+- **Honest about options.** A report made without the installed applications says so.
 - **More accurate reports.** The One-Page Summary shows every memory module, and NVMe disks show the serial number printed on the disk when Windows provides it.
 
 ## Good to know when you update
@@ -37,7 +39,7 @@ A Word form from outside is checked before use. Forms with macros, embedded obje
 
 ## Verification
 
-- **Passed:** Release build without warnings; 501 / 501 automated tests; no vulnerable packages; live masked run of the Portable package on Windows 11: 27 real values of the computer searched in PDF, HTML, JSON, CSV and DOCX, no personal or device value left; a handover form created in the program window with demo data.
+- **Passed:** Release build without warnings; 567 / 567 automated tests; no vulnerable packages; live masked run of the Portable package on Windows 11: 25 real values of the computer searched in PDF, HTML, JSON, CSV and DOCX, no personal or device value left; a handover form created in the program window with demo data.
 - **Not tested:** Windows 10; Entra ID-joined devices; printing on paper; screen readers and high contrast; display scaling above 100 %; Intel RST / VMD and several disks; external keyboards, docks and Bluetooth devices on handover forms; LibreOffice.
 - The handover form is a practical template, not legal advice. Have it checked before you rely on it.
 

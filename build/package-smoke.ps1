@@ -51,9 +51,14 @@ function Test-Report([string]$Exe, [string]$Name, [bool]$HasResultFile = $true) 
         if (-not $data.Succeeded -or -not $data.Masked -or $data.IgnoredArguments.Count -ne 0) { throw "$Name wrote an unexpected result file" }
     }
 
+    # Every HTML report names the author of the program. That line is no leak on the author's own computer.
+    $texts = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../src/Localization/Resources/en-US.json') -Raw -Encoding utf8
+    $credit = [regex]::Match($texts, '"about.createdBy": "([^"]+)"').Groups[1].Value
+    if (-not $credit) { throw 'The author line was not found in en-US.json' }
     $private = @($env:COMPUTERNAME, $env:USERNAME) | Where-Object { $_ -and $_.Length -ge 4 }
     foreach ($file in Get-ChildItem -LiteralPath $out -Recurse -File) {
         $text = if ($file.Extension -in '.html', '.json', '.csv') { Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8 } else { '' }
+        $text = $text.Replace([Net.WebUtility]::HtmlEncode($credit), '').Replace($credit, '')
         foreach ($value in $private) {
             if ($file.Name -like "*$value*" -or $text -match ('(?i)(?<!\w)' + [regex]::Escape($value) + '(?!\w)')) { throw "$Name left a real name in a masked $($file.Extension) file" }
         }
