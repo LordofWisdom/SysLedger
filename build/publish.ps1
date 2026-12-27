@@ -56,7 +56,7 @@ function Find-InnoSetupCompiler {
 
 function Write-Sha256File([string]$Path, [string]$DisplayName) {
     $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $DisplayName" | Out-File -FilePath ($Path + '.sha256') -Encoding ascii
+    [IO.File]::WriteAllText($Path + '.sha256', "$hash  $DisplayName`n", [Text.Encoding]::ASCII)
     return $hash
 }
 
@@ -207,7 +207,8 @@ try {
         if ($checksumLines.Count -eq 0) { throw "No release files found in $distRoot. Run -Stage Package first." }
 
         $checksumManifest = Join-Path $distRoot 'SHA256SUMS.txt'
-        $checksumLines | Out-File -FilePath $checksumManifest -Encoding ascii
+        # LF, because sha256sum -c on Linux and macOS takes a CR as part of the file name.
+        [IO.File]::WriteAllText($checksumManifest, (($checksumLines -join "`n") + "`n"), [Text.Encoding]::ASCII)
         Write-Host "  Manifest: $checksumManifest"
     }
 

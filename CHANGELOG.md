@@ -4,6 +4,23 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
+### Changed
+- **Administrator question answered with *No*:** the program says that the report continues without administrator rights. When Windows could not start it as administrator, it says that instead and how to try again.
+- **BitLocker finding:** it is now called *Not Protected by BitLocker*, because it also appears while BitLocker is suspended or still encrypting. The recommendation mentions resuming it.
+- `SHA256SUMS.txt` and the `.sha256` files use LF, so `sha256sum -c` reads them directly on Linux and macOS.
+- `Microsoft.Web.WebView2` 1.0.4443.33.
+
+### Fixed
+- **BitLocker that could not be read was reported as *Disabled*** and lowered the score when Windows returned an incomplete answer. The program now asks Windows Explorer's property as a second source and otherwise leaves the value unverified. *Locked* is no longer shown when Windows only says that the state cannot be determined.
+- **A drive with a predicted failure was shown as *Unknown*** on computers without the Windows storage classes, and no finding was created.
+- ***SMART Normal* needs a value about the condition of the drive.** A temperature or the operating hours alone were enough before.
+- **Several drives:** the SMART state of one drive could be taken from another whose device name starts the same way.
+- **Impossible drive values** (for example 255 % wear) are left out.
+- **The finding for a failing drive** showed `Unhealthy / SMART=True` in every language. It is written in the language of the report now.
+
+### Added
+- `GoldenReportTests` compares whole reports with stored ones; `Sprint08ReadingRulesTests` covers the answers Windows can give about BitLocker and drives.
+
 ## [0.9.6] - 2026-12-27 (Masking Fixes, Handover Forms & Simpler Interface · Active Development)
 
 Masking gaps closed, handover forms with a register, offline inventory export, a simpler interface and CI-built release packages (Sprint-02 to Sprint-07 of the Phase-2 plan).
