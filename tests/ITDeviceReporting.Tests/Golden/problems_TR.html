@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-S4JUalrR2DoDPLan52bydkOJn+RBVjUCD/+iP0yP6N8=';">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IT Cihaz Envanteri ve Sağlık Değerlendirme Raporu — CORP-LT-07</title>
+<style>
+:root {
+  --bg: #F1F5F9;
+  --surface: #FFFFFF;
+  --navy: #0F2942;
+  --accent: #1D4ED8;
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --muted: #475569;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+.topbar { position: sticky; top: 0; z-index: 100; background: var(--navy); color: #fff; box-shadow: 0 2px 10px rgba(15,41,66,.2); }
+.topbar-inner { max-width: 1320px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 42px; height: 42px; border-radius: 10px; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; padding: 2px; flex-shrink: 0; }
+.brand-logo img { display: block; width: 38px; height: 38px; object-fit: contain; }
+.brand-mark { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg,#38BDF8,#1D4ED8); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+.topbar h1 { margin: 0; font-size: 18px; font-weight: 700; }
+.subtitle { margin: 2px 0 0; font-size: 12px; color: #CBD5E1; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+.search-input { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1E3A5F; color: #fff; font-size: 13px; min-width: 200px; }
+.search-input::placeholder { color: #94A3B8; }
+.btn-print { padding: 7px 14px; border-radius: 8px; border: 1px solid #38BDF8; background: #0284C7; color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; }
+.btn-print:hover { background: #0369A1; }
+.sticky-nav { background: #163654; border-top: 1px solid rgba(255,255,255,.1); overflow-x: auto; }
+.nav-inner { max-width: 1320px; margin: 0 auto; padding: 0 16px; display: flex; gap: 4px; white-space: nowrap; }
+.nav-link { color: #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 500; padding: 10px 12px; border-bottom: 3px solid transparent; transition: all .15s; }
+.nav-link:hover { color: #fff; }
+.nav-link.active { color: #fff; border-bottom-color: #38BDF8; font-weight: 600; }
+.container { max-width: 1320px; margin: 20px auto 48px; padding: 0 20px; }
+.readonly-banner { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 18px; }
+.section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; scroll-margin-top: 120px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+.section-title { margin: 0 0 14px; font-size: 17px; color: var(--navy); border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; display: flex; align-items: center; gap: 10px; letter-spacing: -.005em; }
+.section-title::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #38BDF8, var(--accent)); flex-shrink: 0; }
+.sub-title { margin: 18px 0 8px; font-size: 14px; color: #1E293B; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.kpi-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.kpi-highlight { background: #F0F9FF; border-color: #BAE6FD; }
+.kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.kpi-value { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 4px; word-break: break-word; }
+.kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+.data-table thead th { background: #F8FAFC; color: var(--navy); font-weight: 600; cursor: pointer; user-select: none; }
+.kv-table th { width: 240px; background: #F8FAFC; color: var(--navy); font-weight: 600; }
+.data-table tbody tr:hover, .sw-table tbody tr:nth-child(even):hover { background: #EFF6FF; }
+.sortable thead th::after { content: " \2195"; color: #CBD5E1; font-size: 10px; font-weight: 400; }
+.sortable thead th:hover { background: #EEF2F7; }
+.data-table thead th { text-transform: none; font-size: 12.5px; }
+code { background: #F1F5F9; padding: 2px 5px; border-radius: 4px; font-size: 12px; font-family: Consolas, "Cascadia Mono", monospace; }
+.code-nowrap { white-space: nowrap; }
+.code-wrap { overflow-wrap: anywhere; word-break: break-word; }
+.nowrap { white-space: nowrap; }
+.val-chip { display: inline-block; background: #F1F5F9; border: 1px solid #E2E8F0; color: #0F172A; padding: 2px 7px; border-radius: 5px; font-size: 12px; font-weight: 600; overflow-wrap: break-word; word-break: normal; }
+.section-compact { padding: 12px 18px; }
+.warn-ok-line { font-size: 13px; color: var(--navy); }
+[hidden] { display: none !important; }
+button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outline-offset: 2px; }
+.sw-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.sw-stat { font: inherit; text-align: left; color: inherit; background: linear-gradient(180deg, #FFFFFF, #F8FAFC); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.sw-stat-btn { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.sw-stat-btn:hover { border-color: #93C5FD; box-shadow: 0 4px 12px rgba(29,78,216,.10); transform: translateY(-1px); }
+.sw-stat-l { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.sw-stat-v { font-size: 22px; font-weight: 700; color: var(--navy); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sw-stat-pair { display: flex; flex-wrap: wrap; gap: 6px; }
+.sw-mini { font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; color: var(--navy); background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 2px 10px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; transition: background .15s, border-color .15s; }
+.sw-mini small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.sw-mini:hover { border-color: #93C5FD; background: #EFF6FF; }
+.sw-mini-warn { color: #B45309; }
+.sw-mini.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sw-mini.on small { color: #DBEAFE; }
+.sw-pubs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; }
+.sw-pubs-label { color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; min-width: 150px; }
+.sw-pub-chip { font: inherit; font-size: 12px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; padding: 3px 4px 3px 11px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: border-color .15s, color .15s, background .15s; }
+.sw-pub-chip em { font-style: normal; font-weight: 700; font-size: 11px; color: var(--muted); background: #F1F5F9; border-radius: 999px; padding: 0 7px; }
+.sw-pub-chip:hover { border-color: var(--accent); color: var(--accent); }
+.sw-pub-chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.sw-pub-chip.on em { background: rgba(255,255,255,.2); color: #fff; }
+.sw-chip-none { border-style: dashed; }
+.sw-chip-extra { display: none; }
+.sw-pubs.expanded .sw-chip-extra { display: inline-flex; }
+.sw-more { font: inherit; font-size: 12px; font-weight: 600; background: none; border: none; color: var(--accent); cursor: pointer; padding: 3px 6px; text-decoration: underline; text-underline-offset: 2px; }
+.sw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 8px; padding: 10px; background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; }
+.sw-toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sw-search { padding: 7px 11px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: var(--text); font-size: 13px; min-width: 240px; flex: 1; max-width: 420px; }
+.sw-search:focus, .sw-select:focus { outline: 2px solid #93C5FD; outline-offset: 1px; border-color: var(--accent); }
+.sw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg { gap: 0; }
+.seg .filter-btn { border-radius: 0; margin-left: -1px; }
+.seg .filter-btn:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+.seg .filter-btn:last-child { border-radius: 0 999px 999px 0; }
+.sw-select { padding: 6px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; color: inherit; font: inherit; font-size: 12.5px; max-width: 260px; }
+.sw-active { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 8px; font-size: 12px; }
+.sw-count { font-weight: 700; color: var(--navy); }
+.sw-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.sw-tag { font: inherit; font-size: 12px; background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; padding: 2px 10px; border-radius: 999px; cursor: pointer; }
+.sw-tag:hover { background: #DBEAFE; }
+.sw-clear { font: inherit; font-size: 12px; font-weight: 600; color: #B91C1C; background: none; border: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.sw-empty { text-align: center; padding: 18px; border: 1px dashed var(--border); border-radius: 10px; margin-top: 8px; }
+.pill-btn { font: inherit; font-size: 11px; font-weight: 600; border: 1px solid transparent; cursor: pointer; line-height: 1.5; }
+.pill-btn:hover { border-color: currentColor; }
+.pill-btn.on { box-shadow: 0 0 0 2px var(--accent); }
+.cell-link { font: inherit; color: inherit; background: none; border: none; padding: 0; text-align: left; cursor: pointer; border-bottom: 1px dashed #94A3B8; }
+.cell-link:hover, .cell-link.on { color: var(--accent); border-bottom-color: var(--accent); }
+.sw-table { table-layout: fixed; min-width: 960px; }
+.sw-table tbody tr:nth-child(even) { background: #FAFBFD; }
+.sw-col-idx { width: 44px; text-align: right; }
+.sw-col-name { width: 24%; }
+.sw-col-cat { width: 12%; }
+.sw-col-ver { width: 12%; }
+.sw-col-pub { width: 18%; }
+.sw-col-date { width: 10%; }
+.sw-col-arch { width: 8%; }
+.sw-col-scope { width: 12%; }
+.sw-idx { text-align: right; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.pill-ok { background: #DCFCE7; color: #166534; }
+.pill-info { background: #E0F2FE; color: #075985; }
+.pill-warn { background: #FEF3C7; color: #92400E; }
+.pill-err { background: #FEE2E2; color: #991B1B; }
+.pill-muted { background: #E2E8F0; color: #475569; }
+.sev { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.sev-critical { background: #FEE2E2; color: #991B1B; }
+.sev-high { background: #FFEDD5; color: #9A3412; }
+.sev-medium { background: #FEF3C7; color: #92400E; }
+.sev-low { background: #DBEAFE; color: #1E40AF; }
+.sev-info { background: #E2E8F0; color: #334155; }
+.health-grid { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: stretch; }
+.card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card h3 { margin: 0 0 12px; font-size: 14px; color: var(--navy); }
+.gauge-card { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gauge-svg { width: 150px; height: 150px; }
+.bar-row { margin-bottom: 10px; }
+.bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+.bar-track { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; }
+.factor-list { margin: 0; padding-left: 20px; font-size: 13px; }
+.factor-list li { margin-bottom: 5px; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.filter-btn { padding: 5px 11px; border-radius: 999px; border: 1px solid #CBD5E1; background: #fff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer; }
+.filter-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.rec-list { display: grid; gap: 10px; }
+.rec-card { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; background: #F8FAFC; }
+.rec-head { margin-bottom: 6px; font-size: 14px; }
+.rec-card p { margin: 4px 0; font-size: 13px; }
+.report-footer { text-align: center; font-size: 12px; color: var(--muted); padding: 14px; }
+@media (max-width: 820px) {
+  .health-grid { grid-template-columns: 1fr; }
+  .kv-table th { width: 150px; }
+  .search-input { min-width: 140px; }
+  .sw-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sw-pubs-label { min-width: 0; width: 100%; }
+  .sw-search { min-width: 0; max-width: none; width: 100%; }
+}
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background: #fff; font-size: 9.2pt; line-height: 1.4; }
+  .no-print { display: none !important; }
+  .topbar { position: static; box-shadow: none; border-radius: 8px; margin-bottom: 10px; }
+  .topbar-inner { padding: 10px 14px; }
+  .container { margin: 0; padding: 0; max-width: 100%; }
+  .section { box-shadow: none; border-color: #CBD5E1; padding: 10px 12px; margin-bottom: 8px; break-inside: auto; page-break-inside: auto; }
+  .section-compact { padding: 7px 12px; margin-bottom: 6px; }
+  .section-title, .sub-title { break-after: avoid; page-break-after: avoid; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi-card, .card, .rec-card, .health-grid, .sw-summary, .closing-block { break-inside: avoid; page-break-inside: avoid; }
+  .data-table { font-size: 8.4pt; width: 100%; }
+  .data-table thead { display: table-header-group; }
+  .data-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .data-table th { padding: 4.5px 6.5px; overflow-wrap: normal; word-break: normal; }
+  .data-table td { padding: 4.5px 6.5px; overflow-wrap: break-word; word-break: normal; }
+  .data-table td code { font-size: 7.6pt; }
+  .data-table td code.code-nowrap { white-space: nowrap; }
+  .data-table td code.code-wrap { overflow-wrap: anywhere; }
+  .val-chip { font-size: 8pt; padding: 1.5px 5px; }
+  .pill, .sev { white-space: nowrap; }
+  .sw-summary { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  .sw-stat { padding: 5px 8px; border-top-width: 2px; }
+  .sw-stat-l { font-size: 7pt; }
+  .sw-stat-v, .sw-mini { font-size: 10pt; }
+  .sw-mini { padding: 0 5px; }
+  .sw-mini small { font-size: 6.5pt; }
+  .sw-pubs { margin-bottom: 7px; font-size: 7.5pt; }
+  .sw-pubs-label { font-size: 6.8pt; min-width: 0; }
+  .sw-pub-chip { font-size: 7.2pt; padding: 1px 3px 1px 6px; }
+  .sw-pub-chip em { font-size: 6.8pt; }
+  .cell-link { border-bottom: none; }
+  .sortable thead th::after { content: none; }
+  .section-title::before { height: 12px; }
+  #software .data-table { font-size: 7.4pt; line-height: 1.25; }
+  #software .data-table th, #software .data-table td { padding: 2.5px 5px; }
+  .kv-table th { width: 180px; }
+  .report-footer { break-inside: avoid; page-break-inside: avoid; padding: 6px 0 0; font-size: 8pt; }
+  .report-footer p { margin: 2px 0; }
+}
+@page { size: A4 portrait; margin: 14mm 12mm 16mm 12mm; @bottom-left { content: "SysLedger · CORP-LT-07"; font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #64748B; } @bottom-right { content: "Sayfa " counter(page) " / " counter(pages); font-family: 'Segoe UI', Arial, sans-serif; font-size: 8pt; color: #475569; font-weight: 600; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo"><img src="data:image/png;base64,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" alt="" width="40" height="40"></div>
+      <div>
+        <h1>IT Cihaz Envanteri ve Sağlık Değerlendirme Raporu</h1>
+        <p class="subtitle">SysLedger · v0.0.0 · CORP-LT-07</p>
+      </div>
+    </div>
+    <div class="topbar-actions no-print">
+      <input id="globalSearch" type="search" class="search-input" placeholder="Tablolarda ara..." aria-label="Tablolarda ara...">
+      <button type="button" id="btnPrintReport" class="btn-print">Yazdır / PDF</button>
+    </div>
+  </div>
+  <nav class="sticky-nav no-print" aria-label="Report Sections">
+    <div class="nav-inner">
+      <a href="#overview" class="nav-link active" data-section="overview">Genel Bakış</a>
+      <a href="#device" class="nav-link" data-section="device">Cihaz</a>
+      <a href="#os" class="nav-link" data-section="os">İşletim Sistemi</a>
+      <a href="#hardware" class="nav-link" data-section="hardware">Donanım</a>
+      <a href="#peripherals" class="nav-link" data-section="peripherals">Bağlı Çevre Birimleri</a>
+      <a href="#health" class="nav-link" data-section="health">Sağlık Durumu</a>
+      <a href="#diagnostics" class="nav-link" data-section="diagnostics">Arıza Teşhisi (30g)</a>
+      <a href="#security" class="nav-link" data-section="security">Güvenlik</a>
+      <a href="#network" class="nav-link" data-section="network">Ağ</a>
+      <a href="#findings" class="nav-link" data-section="findings">Tespitler</a>
+      <a href="#recommendations" class="nav-link" data-section="recommendations">Öneriler</a>
+      <a href="#software" class="nav-link" data-section="software">Yüklü Yazılımlar</a>
+    </div>
+  </nav>
+</header>
+<main class="container">
+  <div class="readonly-banner">Salt Okunur Analiz — Sistemde hiçbir otomatik değişiklik yapılmamıştır.</div>
+<section id="overview" class="section">
+  <h2 class="section-title">Genel Bakış</h2>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Bilgisayar Adı</div>
+      <div class="kpi-value">CORP-LT-07</div>
+      <div class="kpi-sub">Laptop</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Üretici / Model</div>
+      <div class="kpi-value">Lenovo ThinkPad X1 Carbon Gen 12</div>
+      <div class="kpi-sub">Seri No: PF4X9012-DEMO</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Aktif Kullanıcı</div>
+      <div class="kpi-value">CORP\it.engineer</div>
+      <div class="kpi-sub">Yönetici Yetkisi: Aktif (Tam Erişim)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Rapor Tarihi</div>
+      <div class="kpi-value">2026-12-14 14:30</div>
+      <div class="kpi-sub">Gelişmiş Raporlama</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">İşletim Sistemi</div>
+      <div class="kpi-value">Microsoft Windows 11 Enterprise</div>
+      <div class="kpi-sub">25H2 (Build 26200.2150)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">İşlemci</div>
+      <div class="kpi-value">Intel Core Ultra 7 165U</div>
+      <div class="kpi-sub">12 Çekirdek / 14 İş Parçacığı</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">RAM (Toplam)</div>
+      <div class="kpi-value">32 GB</div>
+      <div class="kpi-sub">Boş Bellek: 19.2 GB</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">C: Disk Alanı</div>
+      <div class="kpi-value">C: 512.4 / 953 GB</div>
+      <div class="kpi-sub">2 fiziksel disk</div>
+    </div>
+    <div class="kpi-card kpi-highlight">
+      <div class="kpi-label">Sağlık Skoru</div>
+      <div class="kpi-value" style="color:#EA580C">59 / 100</div>
+      <div class="kpi-sub">Riskli · Veri Kapsamı: 100%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Kritik Bulgu</div>
+      <div class="kpi-value" style="color:#DC2626">1</div>
+      <div class="kpi-sub">Yüksek Bulgu: 2 · 100% (14/14 · Yönetici)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Güvenlik Durumu</div>
+      <div class="kpi-value" style="color:#DC2626">Riskli</div>
+      <div class="kpi-sub">BitLocker: Askıya Alınmış · TPM: TPM 2.0 (Active)</div>
+    </div>
+  </div>
+</section>
+<section id="device" class="section">
+  <h2 class="section-title">Cihaz</h2>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>Cihaz Tipi</th><td>Laptop <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Sistem Türü / Platform</th><td>OEM System <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Bilgisayar Adı</th><td>CORP-LT-07 <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Aktif Kullanıcı</th><td>CORP\it.engineer <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Üretici / Model</th><td>Lenovo ThinkPad X1 Carbon Gen 12</td></tr>
+  <tr><th>Seri No</th><td>PF4X9012-DEMO</td></tr>
+  <tr><th>Sistem UUID</th><td>11223344-5566-7788-99AA-BBCCDDEEFF00</td></tr>
+  <tr><th>Anakart</th><td>LENOVO 21KCCTO1WW</td></tr>
+  <tr><th>BIOS / UEFI</th><td>LENOVO N3YET68W (1.33) (2026-02-10)</td></tr>
+  <tr><th>Kurum / Organizasyon</th><td>Contoso Enterprise IT (Demo) <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Departman</th><td>Engineering <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Demirbaş No</th><td>AST-2026-0042 <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Teslim Alan</th><td>Alex Rivera (Demo) <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Teknisyen Adı</th><td>Demo Technician <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  <tr><th>Fiziksel Durum</th><td>İyi <span style="float:right"><span class="pill pill-ok">Doğrulandı</span></span></td></tr>
+  </tbody></table></div>
+</section>
+<section id="os" class="section">
+  <h2 class="section-title">İşletim Sistemi</h2>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>İşletim Sistemi</th><td>Microsoft Windows 11 Enterprise (64-bit) 25H2 · Build 26200.2150</td></tr>
+  <tr><th>Lisans</th><td>Activated (Windows Enterprise)</td></tr>
+  <tr><th>Katılım Durumu</th><td>Microsoft Entra ID</td></tr>
+  <tr><th>OS Kurulum Tarihi</th><td>2025-11-20</td></tr>
+  <tr><th>Son Açılış</th><td>2026-12-14 08:15</td></tr>
+  <tr><th>Çalışma Süresi</th><td>0d 6h 15m</td></tr>
+  <tr><th>Windows Güncelleme Durumu</th><td>Up to date (KB5048667)</td></tr>
+  <tr><th>Bekleyen Yeniden Başlatma</th><td>Evet (Windows Update)</td></tr>
+  </tbody></table></div>
+</section>
+<section id="hardware" class="section">
+  <h2 class="section-title">Donanım</h2>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>İşlemci</th><td>Intel Core Ultra 7 165U (12 Cores / 14 Threads)</td></tr>
+  <tr><th>RAM (Toplam)</th><td>32 GB</td></tr>
+  <tr><th>RAM (Modüller)</th><td>2x 16 GB LPDDR5X 6400 MHz</td></tr>
+  <tr><th>Monitörler</th><td>Lenovo 14&quot; IPS | Dell U2723QE</td></tr>
+  <tr><th>Ekran Çözünürlüğü</th><td>1920 x 1200 @ 60 Hz | 3840 x 2160 @ 60 Hz</td></tr>
+  <tr><th>Batarya</th><td>92% | AC Power Connected | Health: 96.1%</td></tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Ekran Kartları (GPU) ve Telemetri (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Model</th>
+    <th>VRAM</th>
+    <th>Sürücü</th>
+    <th>Sıcaklık</th>
+    <th>Kullanım</th>
+    <th>Veri Güvenilirliği</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>Intel Graphics</strong></td>
+    <td>4 GB</td>
+    <td><code>32.0.101.6078</code></td>
+    <td>Erişilemedi</td>
+    <td>Erişilemedi</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Fiziksel Diskler ve Depolama Sağlığı (2)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Model</th>
+    <th>Üretici</th>
+    <th>Tür / Arayüz</th>
+    <th>Kapasite</th>
+    <th>Seri Numarası</th>
+    <th>Windows Disk Durumu</th>
+    <th>SMART Telemetrisi</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>SK hynix PC801</strong> <span class="pill pill-info">C:</span></td>
+    <td>SK hynix</td>
+    <td>SSD / NVMe</td>
+    <td class="nowrap">1024 GB</td>
+    <td><code class="code-nowrap">NVME-DEMO-0001</code></td>
+    <td>Sağlıklı</td>
+    <td>Healthy (0% media errors) · 36 °C · 3% <span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  <tr>
+    <td><strong>Example SSD 1000</strong></td>
+    <td>Example</td>
+    <td>SSD / SATA</td>
+    <td class="nowrap">953.9 GB</td>
+    <td><code class="code-nowrap">DEMO-SSD-0001</code></td>
+    <td>Kritik</td>
+    <td>SMART Arıza Uyarısı · 41 °C · 91% <span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Sabit Disk Bölümleri (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Sürücü</th>
+    <th>Etiket</th>
+    <th>Dosya Sistemi</th>
+    <th>Kapasite</th>
+    <th>Boş Alan</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong><code>C:</code></strong></td>
+    <td>Windows</td>
+    <td>NTFS</td>
+    <td>953 GB</td>
+    <td>512.4 GB (%53.8)</td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="peripherals" class="section">
+  <h2 class="section-title">Bağlı Çevre Birimleri</h2>
+  <h3 class="sub-title">Monitörler (Dahili ve Harici) (2)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Ekran Türü</th>
+    <th>Üretici</th>
+    <th>Model / Ad</th>
+    <th>Seri Numarası</th>
+    <th>Boyut</th>
+    <th>Çözünürlük</th>
+    <th>Yenileme Hızı</th>
+    <th>Bağlantı</th>
+    <th>Veri Güvenilirliği</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><span class="pill pill-info">Dahili</span></td>
+    <td>Lenovo</td>
+    <td>LEN403A 14&quot; IPS Built-in Display</td>
+    <td><code class="code-nowrap">INT-PANEL-DEMO</code></td>
+    <td class="nowrap">14.0&quot;</td>
+    <td class="nowrap">1920 x 1200</td>
+    <td class="nowrap">60 Hz</td>
+    <td>eDP (Internal)</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  <tr>
+    <td><span class="pill pill-ok">Harici</span></td>
+    <td>Dell</td>
+    <td>Dell U2723QE</td>
+    <td><code class="code-nowrap">CN0DEMO27U23</code></td>
+    <td class="nowrap">27.0&quot;</td>
+    <td class="nowrap">3840 x 2160</td>
+    <td class="nowrap">60 Hz</td>
+    <td>DisplayPort (USB-C Dock)</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Güç Adaptörü ve Docking Station (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Kategori</th>
+    <th>Üretici</th>
+    <th>Model / Ad</th>
+    <th>Seri Numarası</th>
+    <th>Bağlantı</th>
+    <th>Durum</th>
+    <th>Veri Güvenilirliği</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Dock / Power</td>
+    <td>Lenovo</td>
+    <td>ThinkPad Universal Thunderbolt 4 Dock</td>
+    <td><code>DOCK-DEMO-8812</code></td>
+    <td>Thunderbolt 4 / USB4</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Klavyeler (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Kategori</th>
+    <th>Üretici</th>
+    <th>Model / Ad</th>
+    <th>Seri Numarası</th>
+    <th>Bağlantı</th>
+    <th>Durum</th>
+    <th>Veri Güvenilirliği</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Keyboard</td>
+    <td>Lenovo</td>
+    <td>ThinkPad Integrated PS/2 Keyboard</td>
+    <td><code></code></td>
+    <td>Internal</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Mouse Aygıtları (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Kategori</th>
+    <th>Üretici</th>
+    <th>Model / Ad</th>
+    <th>Seri Numarası</th>
+    <th>Bağlantı</th>
+    <th>Durum</th>
+    <th>Veri Güvenilirliği</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Mouse</td>
+    <td>Logitech</td>
+    <td>MX Master 3S</td>
+    <td><code></code></td>
+    <td>Bluetooth LE</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Diğer Çevre Birimleri (Webcam, Ses, USB Depolama, Yazıcı vb.) (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Kategori</th>
+    <th>Üretici</th>
+    <th>Model / Ad</th>
+    <th>Seri Numarası</th>
+    <th>Bağlantı</th>
+    <th>Durum</th>
+    <th>Veri Güvenilirliği</th>
+  </tr></thead><tbody>
+  <tr>
+    <td>Audio / Camera</td>
+    <td>Realtek / Intel</td>
+    <td>Integrated FHD IR Webcam + Array Mic</td>
+    <td><code></code></td>
+    <td>Internal USB</td>
+    <td><span class="pill pill-ok">OK</span></td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="health" class="section">
+  <h2 class="section-title">Sağlık Durumu</h2>
+  <div class="health-grid">
+    <div class="card gauge-card">
+      <h3>Genel Cihaz Sağlık Skoru</h3>
+      <svg viewBox="0 0 120 120" class="gauge-svg" role="img" aria-label="59/100">
+        <circle cx="60" cy="60" r="45" fill="none" stroke="#E2E8F0" stroke-width="10"/>
+        <circle cx="60" cy="60" r="45" fill="none" stroke="#EA580C" stroke-width="10" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="116" transform="rotate(-90 60 60)"/>
+        <text x="60" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#EA580C">59</text>
+        <text x="60" y="76" text-anchor="middle" font-size="10" fill="#475569">Riskli</text>
+      </svg>
+      <div style="margin-top:8px"><span class="pill pill-err">Kritik</span></div>
+      <div class="muted" style="font-size:11px;margin-top:6px">Veri Kapsamı: 100% (14/14 · Yönetici)</div>
+    </div>
+    <div class="card">
+      <h3>Kategori Bazlı Puanlama</h3>
+      <div class="bar-row">
+        <div class="bar-meta"><span>İşlemci (CPU) (Ağırlık: 10)</span><strong>100/100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#15803D"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Bellek (RAM) (Ağırlık: 12)</span><strong>100/100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#15803D"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Depolama (SSD / HDD) (Ağırlık: 22)</span><strong>15/100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:15%;background:#DC2626"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Batarya (Ağırlık: 8)</span><strong>100/100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#15803D"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>İşletim Sistemi (Ağırlık: 18)</span><strong>58/100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:58%;background:#EA580C"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Güvenlik (Ağırlık: 22)</span><strong>80/100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:80%;background:#0284C7"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>Ağ (Ağırlık: 8)</span><strong>100/100</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#15803D"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Skoru Etkileyen Faktörler</h3>
+    <ul class="factor-list">
+      <li>SMART/Sağlık (Example SSD 1000): Sağlıksız (-60)</li>
+      <li>SSD aşınması (Example SSD 1000): %91 (-25)</li>
+      <li>Bekleyen yeniden başlatma (-10)</li>
+      <li>Beklenmeyen kapanma / BSOD (30 gün): 2 (-20)</li>
+      <li>Beklenmeyen Windows servis sonlanması (30 gün): 3 (-12)</li>
+      <li>BitLocker (C:): Devre Dışı (-20)</li>
+      <li>Kritik bulgu tavanı uygulandı (1 kritik -&gt; en fazla 59)</li>
+    </ul>
+  </div>
+</section>
+<section id="diagnostics" class="section">
+  <h2 class="section-title">Son 30 Günlük Sistem Sağlığı, BSOD ve Güncelleme Analizi</h2>
+  <div class="kpi-grid" style="margin-bottom:14px">
+    <div class="kpi-card"><div class="kpi-label">Kritik Olaylar</div><div class="kpi-value">0</div><div class="kpi-sub">Son 30 gün</div></div>
+    <div class="kpi-card"><div class="kpi-label">Beklenmeyen Kapanma</div><div class="kpi-value">2</div><div class="kpi-sub">BugCheck / BSOD: 1</div></div>
+    <div class="kpi-card"><div class="kpi-label">Disk / NTFS Hataları</div><div class="kpi-value">0</div><div class="kpi-sub">WHEA Donanım: 0</div></div>
+    <div class="kpi-card"><div class="kpi-label">Servis Çökmeleri</div><div class="kpi-value">3</div><div class="kpi-sub">Ekran Sürücüsü TDR: 0</div></div>
+  </div>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>BSOD ve Minidump Dosyaları</th><td>Minidump veya MEMORY.DMP dosyası bulunmadı</td></tr>
+  <tr><th>Son Başarılı Windows Update</th><td>2026-12-10 (2026-12 Cumulative Update for Windows 11 Version 25H2 (KB5048667))</td></tr>
+  <tr><th>Güncel İşletim Sistemi Build</th><td>26200.2150</td></tr>
+  <tr><th>Kurulu KB Güncellemesi</th><td>14</td></tr>
+  <tr><th>Bekleyen Güncelleştirmeler (Yerel Önbellek)</th><td>Yerel önbellekte bekleyen yok</td></tr>
+  <tr><th>Kontrol ve Kurulum Farkı</th><td>Tespit edilemedi</td></tr>
+  <tr><th>Yeniden Başlatma Göstergeleri</th><td>Evet (Windows Update)</td></tr>
+  </tbody></table></div>
+  <p class="muted" style="font-size:12px;margin-top:8px">No BSOD crash dumps detected.</p>
+  <h3 class="sub-title">Son Yüklenen KB Güncelleştirmeleri</h3>
+  <div class="table-wrap"><table class="data-table"><thead><tr>
+    <th>KB Kimliği</th>
+    <th>Kategori / Açıklama</th>
+    <th>Yükleme Tarihi</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><code class="code-nowrap">KB5048667</code></td>
+    <td>Security Update</td>
+    <td class="nowrap">2026-12-10</td>
+  </tr>
+  <tr>
+    <td><code class="code-nowrap">KB5046740</code></td>
+    <td>Update</td>
+    <td class="nowrap">2026-11-14</td>
+  </tr>
+  </tbody></table></div>
+  <h3 class="sub-title">Önemli Sistem Olayları (Son 30 Gün) (1)</h3>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Tarih / Saat</th>
+    <th>Seviye</th>
+    <th>Kategori</th>
+    <th>Kaynak / Olay ID</th>
+    <th>Özet</th>
+  </tr></thead><tbody>
+  <tr>
+    <td class="nowrap">2026-12-11 09:05</td>
+    <td><span class="sev sev-medium">Error</span></td>
+    <td><strong>Disk</strong></td>
+    <td><code class="code-wrap">disk (#7)</code></td>
+    <td>The device has a bad block; İŞLEM &lt;b&gt;başarısız&lt;/b&gt; &amp; &quot;tekrar&quot;.</td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="security" class="section">
+  <h2 class="section-title">Güvenlik</h2>
+  <div class="table-wrap"><table class="data-table"><thead><tr>
+    <th>Güvenlik Kontrolü</th>
+    <th>Mevcut Durum</th>
+    <th>Veri Güvenilirliği</th>
+    <th>İlişkili Standart / Rehber</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>Secure Boot</strong></td>
+    <td>Enabled</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">Microsoft Windows Security Baselines</td>
+  </tr>
+  <tr>
+    <td><strong>TPM</strong></td>
+    <td>TPM 2.0 (Active)</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">CIS Controls v8 (Controls 1, 4, 7, 10)</td>
+  </tr>
+  <tr>
+    <td><strong>BitLocker (C:)</strong></td>
+    <td>Askıya Alınmış</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">ISO/IEC 27001 / 27002 (Information Security Controls)</td>
+  </tr>
+  <tr>
+    <td><strong>Antivirüs</strong></td>
+    <td>Windows Defender (Active)</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">CIS Controls v8 (Controls 1, 4, 7, 10)</td>
+  </tr>
+  <tr>
+    <td><strong>Katılım Durumu</strong></td>
+    <td>Microsoft Entra ID</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">ISO/IEC 27001 / 27002 (Information Security Controls)</td>
+  </tr>
+  <tr>
+    <td><strong>Lisans</strong></td>
+    <td>Activated (Windows Enterprise)</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">ISO/IEC 19770-1 (IT Asset Management)</td>
+  </tr>
+  <tr>
+    <td><strong>Windows Defender</strong></td>
+    <td>Real-Time Protection Enabled</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">Microsoft Windows Security Baselines</td>
+  </tr>
+  <tr>
+    <td><strong>Windows Güvenlik Duvarı</strong></td>
+    <td>Domain: On · Private: On · Public: On</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">NIST CSF 2.0 (PR.DS / PR.PS / DE.CM)</td>
+  </tr>
+  <tr>
+    <td><strong>Kullanıcı Hesabı Denetimi (UAC)</strong></td>
+    <td>Etkin</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">Microsoft Windows Security Baselines</td>
+  </tr>
+  <tr>
+    <td><strong>Windows Güncelleme Durumu</strong></td>
+    <td>Up to date (KB5048667)</td>
+    <td><span class="pill pill-ok">Doğrulandı</span></td>
+    <td class="muted">CIS Controls v8 (Controls 1, 4, 7, 10)</td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="network" class="section">
+  <h2 class="section-title">Ağ</h2>
+  <div class="table-wrap"><table class="data-table sortable"><thead><tr>
+    <th>Adaptör</th>
+    <th>Tür ve Durum</th>
+    <th>IP Adresi</th>
+    <th>MAC Adresi</th>
+    <th>Ağ Geçidi</th>
+    <th>DNS</th>
+    <th>Bağlantı Hızı</th>
+    <th>DHCP</th>
+  </tr></thead><tbody>
+  <tr>
+    <td><strong>Intel Wi-Fi 6E AX211 160MHz</strong></td>
+    <td><div><span class="pill pill-ok">Bağlı</span></div><div class="muted" style="font-size:11.5px;margin-top:2px">Physical</div></td>
+    <td><code class="code-wrap">10.20.4.42</code></td>
+    <td><code class="code-nowrap">AA:BB:CC:DD:EE:11</code></td>
+    <td><code class="code-nowrap">10.20.4.1</code></td>
+    <td><code class="code-nowrap">10.20.0.10</code></td>
+    <td class="nowrap">1.2 Gbps</td>
+    <td>Evet</td>
+  </tr>
+  </tbody></table></div>
+  <div class="table-wrap"><table class="data-table kv-table"><tbody>
+  <tr><th>Ağ Bağlantı Sondası</th><td>Atlandı (Çevrimdışı varsayılan — --net-probe / Ayarlar ile açılabilir)</td></tr>
+  </tbody></table></div>
+</section>
+<section id="findings" class="section">
+  <h2 class="section-title">Tespitler (6)</h2>
+  <div class="filter-bar no-print">
+    <button type="button" class="filter-btn active" data-sev="all">Tümü (6)</button>
+    <button type="button" class="filter-btn" data-sev="critical">Kritik (1)</button>
+    <button type="button" class="filter-btn" data-sev="high">Yüksek (2)</button>
+    <button type="button" class="filter-btn" data-sev="medium">Orta (2)</button>
+    <button type="button" class="filter-btn" data-sev="low">Düşük (1)</button>
+    <button type="button" class="filter-btn" data-sev="info">Bilgilendirme (0)</button>
+  </div>
+  <div class="table-wrap"><table id="findingsTable" class="data-table"><thead><tr>
+    <th>Önem</th>
+    <th>Sorun</th>
+    <th>Bileşen</th>
+    <th>Tespit Edilen Değer</th>
+    <th>Olası Neden / Risk</th>
+    <th>Önerilen Çözüm</th>
+  </tr></thead><tbody>
+  <tr data-severity="critical">
+    <td><span class="sev sev-critical">Kritik</span></td>
+    <td><strong>Disk SMART / Sağlık Uyarısı Tespit Edildi</strong><div class="muted" style="font-size:12px">ISO/IEC 27001 / 27002 (Information Security Controls)</div></td>
+    <td>Depolama (Example SSD 1000)</td>
+    <td><span class="val-chip">Unhealthy / SMART=True</span></td>
+    <td>Fiziksel disk üzerinde bozuk sektör, okuma/yazma hatası veya SMART eşik aşımı bildirimi mevcut.</td>
+    <td>Kritik verilerin yedeğini derhal alın ve diskin değiştirilmesi için IT destek talebi oluşturun.</td>
+  </tr>
+  <tr data-severity="high">
+    <td><span class="sev sev-high">Yüksek</span></td>
+    <td><strong>SSD Aşınma Oranı Yüksek</strong><div class="muted" style="font-size:12px">ISO/IEC 19770-1 (IT Asset Management)</div></td>
+    <td>Depolama (Example SSD 1000)</td>
+    <td><span class="val-chip">91%</span></td>
+    <td>SSD yazma ömrü (TBW) önemli ölçüde tüketilmiş.</td>
+    <td>Düzenli yedekleme doğrulaması yapın ve proaktif SSD değişimi planlayın.</td>
+  </tr>
+  <tr data-severity="high">
+    <td><span class="sev sev-high">Yüksek</span></td>
+    <td><strong>Sistem Diski (C:) BitLocker ile Şifrelenmemiş</strong><div class="muted" style="font-size:12px">ISO/IEC 27001 / 27002 (Information Security Controls)</div></td>
+    <td>BitLocker (C:)</td>
+    <td><span class="val-chip">Askıya Alınmış</span></td>
+    <td>Cihaz kaybı veya çalınması durumunda disk üzerindeki veriler fiziksel erişime karşı korumasız kalabilir.</td>
+    <td>Kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyerek BitLocker şifrelemesini etkinleştirin.</td>
+  </tr>
+  <tr data-severity="medium">
+    <td><span class="sev sev-medium">Orta</span></td>
+    <td><strong>Beklenmeyen Kapanma / Mavi Ekran (BSOD) Kayıtları</strong><div class="muted" style="font-size:12px">NIST CSF 2.0 (PR.DS / PR.PS / DE.CM)</div></td>
+    <td>İşletim Sistemi / Olay Günlüğü</td>
+    <td><span class="val-chip">2 olay (BugCheck/BSOD: 1, beklenmeyen kapanma: 1)</span></td>
+    <td>Son 30 günde Kernel-Power (41), beklenmeyen kapanma (EventLog 6008) veya BugCheck (1001) olayları kaydedilmiş; 3 dakika içindeki tekrarlar tek olay sayılır.</td>
+    <td>BugCheck varsa sürücü ve BIOS/UEFI güncellemelerini kontrol edin; yalnızca beklenmeyen kapanma varsa güç kaynağını (PSU/adaptör/pil), aşırı ısınmayı ve elle kapatma alışkanlığını gözden geçirin.</td>
+  </tr>
+  <tr data-severity="medium">
+    <td><span class="sev sev-medium">Orta</span></td>
+    <td><strong>Beklenmeyen Windows Servis Sonlanmaları (30 Gün)</strong><div class="muted" style="font-size:12px">Microsoft Windows Security Baselines</div></td>
+    <td>Windows Servisleri</td>
+    <td><span class="val-chip">3 — Example Agent (x3)</span></td>
+    <td>Service Control Manager son 30 günde 3 veya daha fazla beklenmeyen servis sonlanması (7031/7034) kaydetti. Değer en sık sonlanan servisleri gösterir.</td>
+    <td>Listelenen servis(ler)in ait olduğu uygulamayı güncelleyin veya onarın; tek bir servis tekrar ediyorsa o bileşenin günlüklerine odaklanın.</td>
+  </tr>
+  <tr data-severity="low">
+    <td><span class="sev sev-low">Düşük</span></td>
+    <td><strong>Bekleyen Sistem Yeniden Başlatması</strong><div class="muted" style="font-size:12px">CIS Controls v8 (Controls 1, 4, 7, 10)</div></td>
+    <td>İşletim Sistemi</td>
+    <td><span class="val-chip">Windows Update</span></td>
+    <td>Windows Update veya yazılım kurulumu yeniden başlatma bekliyor.</td>
+    <td>Açık çalışmalarınızı kaydedip uygun bir zamanda bilgisayarı yeniden başlatın.</td>
+  </tr>
+  </tbody></table></div>
+</section>
+<section id="recommendations" class="section">
+  <h2 class="section-title">Öneriler</h2>
+  <div class="rec-list">
+    <div class="rec-card">
+      <div class="rec-head"><span class="sev sev-critical">Kritik</span> <strong>Disk SMART / Sağlık Uyarısı Tespit Edildi</strong></div>
+      <p><strong>Önerilen Eylem:</strong> Kritik verilerin yedeğini derhal alın ve diskin değiştirilmesi için IT destek talebi oluşturun.</p>
+      <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> Üretici SSD/HDD tanılama yazılımı ve Get-StorageReliabilityCounter ile ayrıntılı SMART sayaçlarını inceleyin.</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-head"><span class="sev sev-high">Yüksek</span> <strong>SSD Aşınma Oranı Yüksek</strong></div>
+      <p><strong>Önerilen Eylem:</strong> Düzenli yedekleme doğrulaması yapın ve proaktif SSD değişimi planlayın.</p>
+      <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> OEM SSD yardımcı programı ile kalan ömür (Percentage Used / Media Wearout Indicator) değerini doğrulayın.</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-head"><span class="sev sev-high">Yüksek</span> <strong>Sistem Diski (C:) BitLocker ile Şifrelenmemiş</strong></div>
+      <p><strong>Önerilen Eylem:</strong> Kurtarma anahtarını kurumsal depoya (Entra ID / AD) yedekleyerek BitLocker şifrelemesini etkinleştirin.</p>
+      <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> manage-bde -status C: komutu ile koruyucu ve şifreleme yöntemini doğrulayın.</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-head"><span class="sev sev-medium">Orta</span> <strong>Beklenmeyen Kapanma / Mavi Ekran (BSOD) Kayıtları</strong></div>
+      <p><strong>Önerilen Eylem:</strong> BugCheck varsa sürücü ve BIOS/UEFI güncellemelerini kontrol edin; yalnızca beklenmeyen kapanma varsa güç kaynağını (PSU/adaptör/pil), aşırı ısınmayı ve elle kapatma alışkanlığını gözden geçirin.</p>
+      <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> Olay Görüntüleyicisi &gt; Sistem&#39;de 41/6008/1001 kayıtlarını ve C:\Windows\Minidump dosyalarını yerel WinDbg (!analyze -v) ile inceleyin.</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-head"><span class="sev sev-medium">Orta</span> <strong>Beklenmeyen Windows Servis Sonlanmaları (30 Gün)</strong></div>
+      <p><strong>Önerilen Eylem:</strong> Listelenen servis(ler)in ait olduğu uygulamayı güncelleyin veya onarın; tek bir servis tekrar ediyorsa o bileşenin günlüklerine odaklanın.</p>
+      <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> Olay Görüntüleyicisi &gt; Sistem günlüğünü Service Control Manager kaynağı ve 7031, 7034 olay kimlikleriyle filtreleyin.</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-head"><span class="sev sev-low">Düşük</span> <strong>Bekleyen Sistem Yeniden Başlatması</strong></div>
+      <p><strong>Önerilen Eylem:</strong> Açık çalışmalarınızı kaydedip uygun bir zamanda bilgisayarı yeniden başlatın.</p>
+      <p class="muted"><strong>İleri Kontrol / Doğrulama:</strong> Windows Update geçmişinde bekleyen güvenlik yamalarının tamamlandığını doğrulayın.</p>
+    </div>
+  </div>
+</section>
+<section id="software" class="section">
+  <h2 class="section-title">Yüklü Yazılımlar (8)</h2>
+  <div id="swFilterState" hidden data-l-category="Kategori" data-l-publisher="Yayıncı" data-l-arch="Mimari" data-l-scope="Kapsam / Kaynak" data-l-version="Sürüm" data-l-search="Arama" data-l-showing="{0} / {1} uygulama gösteriliyor" data-l-more="Tüm yayıncılar (+{0})" data-l-fewer="Daha az göster" data-l-ver-yes="Sürüm bilgisi var" data-l-ver-no="Sürüm bilgisi eksik" data-l-scope-system="Sistem (64/32-bit)" data-l-scope-user="Kullanıcı"></div>
+  <div class="sw-summary">
+    <button type="button" class="sw-stat sw-stat-btn" data-sw-reset="1" title="Filtreleri temizle"><span class="sw-stat-l">Toplam Uygulama</span><strong class="sw-stat-v">8</strong></button>
+    <div class="sw-stat sw-stat-split"><span class="sw-stat-l">64-bit / 32-bit</span><span class="sw-stat-pair"><button type="button" class="sw-mini" data-sw-arch="64-bit" aria-pressed="false">8<small>64</small></button><button type="button" class="sw-mini" data-sw-arch="32-bit" aria-pressed="false">0<small>32</small></button></span></div>
+    <button type="button" class="sw-stat sw-stat-btn" data-sw-action="pubs" aria-controls="swPublisherChips"><span class="sw-stat-l">Farklı Yayıncı</span><strong class="sw-stat-v">6</strong></button>
+    <div class="sw-stat sw-stat-split"><span class="sw-stat-l">Sürüm Bilgili</span><span class="sw-stat-pair"><button type="button" class="sw-mini" data-sw-ver="yes" aria-pressed="false" title="Sürüm bilgisi var">8<small>/ 8</small></button></span></div>
+  </div>
+  <div class="sw-pubs" role="group">
+    <span class="sw-pubs-label">Kategoriler</span>
+    <button type="button" class="sw-pub-chip sw-chip-cat" data-sw-cat="Development Tools" aria-pressed="false">Development Tools <em>3</em></button>
+    <button type="button" class="sw-pub-chip sw-chip-cat" data-sw-cat="Drivers &amp; Utilities" aria-pressed="false">Drivers &amp; Utilities <em>2</em></button>
+    <button type="button" class="sw-pub-chip sw-chip-cat" data-sw-cat="Office &amp; Productivity" aria-pressed="false">Office &amp; Productivity <em>2</em></button>
+    <button type="button" class="sw-pub-chip sw-chip-cat" data-sw-cat="Remote Access" aria-pressed="false">Remote Access <em>1</em></button>
+  </div>
+  <div class="sw-pubs" id="swPublisherChips" role="group">
+    <span class="sw-pubs-label">Öne Çıkan Yayıncılar</span>
+    <button type="button" class="sw-pub-chip" data-sw-pub="microsoft corporation" aria-pressed="false">Microsoft Corporation <em>3</em></button>
+    <button type="button" class="sw-pub-chip" data-sw-pub="adobe inc." aria-pressed="false">Adobe Inc. <em>1</em></button>
+    <button type="button" class="sw-pub-chip" data-sw-pub="igor pavlov" aria-pressed="false">Igor Pavlov <em>1</em></button>
+    <button type="button" class="sw-pub-chip" data-sw-pub="python software foundation" aria-pressed="false">Python Software Foundation <em>1</em></button>
+    <button type="button" class="sw-pub-chip" data-sw-pub="the git development community" aria-pressed="false">The Git Development Community <em>1</em></button>
+    <button type="button" class="sw-pub-chip" data-sw-pub="wireguard llc" aria-pressed="false">WireGuard LLC <em>1</em></button>
+  </div>
+  <div class="sw-toolbar no-print">
+    <input id="softwareSearch" type="search" class="sw-search" placeholder="Uygulama adı, yayıncı veya sürüm ara..." aria-label="Uygulama adı, yayıncı veya sürüm ara...">
+    <div class="sw-toolbar-right">
+    <select id="softwareCategory" class="sw-select" aria-label="Kategori">
+      <option value="all">Tüm Kategoriler (8)</option>
+      <option value="Development Tools">Development Tools (3)</option>
+      <option value="Drivers &amp; Utilities">Drivers &amp; Utilities (2)</option>
+      <option value="Office &amp; Productivity">Office &amp; Productivity (2)</option>
+      <option value="Remote Access">Remote Access (1)</option>
+    </select>
+    <div class="sw-filters seg">
+      <button type="button" class="filter-btn sw-filter-btn active" data-scope="all">Tümü (8)</button>
+      <button type="button" class="filter-btn sw-filter-btn" data-scope="system">Sistem (64/32-bit) (5)</button>
+      <button type="button" class="filter-btn sw-filter-btn" data-scope="user">Kullanıcı (3)</button>
+    </div>
+    </div>
+  </div>
+  <div class="sw-active no-print" id="swActive">
+    <span class="sw-count" id="swCount">8 / 8 uygulama gösteriliyor</span>
+    <span class="sw-tags" id="swTags"></span>
+    <button type="button" class="sw-clear" id="swClear" data-sw-reset="1" hidden>Filtreleri temizle</button>
+    <span class="sw-hint muted" id="swHint">Filtrelemek için kartlara, kategori/yayıncı etiketlerine veya tablodaki kategori, yayıncı ve mimari değerlerine tıklayın.</span>
+  </div>
+  <div class="table-wrap"><table id="softwareTable" class="data-table sw-table sortable"><thead><tr>
+    <th class="sw-col-idx">#</th>
+    <th class="sw-col-name">Uygulama Adı</th>
+    <th class="sw-col-cat">Kategori</th>
+    <th class="sw-col-ver">Sürüm</th>
+    <th class="sw-col-pub">Yayıncı</th>
+    <th class="sw-col-date">Kurulum Tarihi</th>
+    <th class="sw-col-arch">Mimari</th>
+    <th class="sw-col-scope">Kapsam / Kaynak</th>
+  </tr></thead><tbody>
+  <tr data-scope="system" data-arch="64-bit" data-category="Drivers &amp; Utilities" data-publisher="igor pavlov" data-hasver="yes">
+    <td class="sw-idx muted">1</td>
+    <td><strong>7-Zip 24.09 (x64)</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Drivers &amp; Utilities">Drivers &amp; Utilities</button></td>
+    <td><code class="code-nowrap">24.09</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="igor pavlov">Igor Pavlov</button></td>
+    <td><span class="nowrap">2026-11-12</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">Machine</span></td>
+  </tr>
+  <tr data-scope="system" data-arch="64-bit" data-category="Office &amp; Productivity" data-publisher="adobe inc." data-hasver="yes">
+    <td class="sw-idx muted">2</td>
+    <td><strong>Adobe Acrobat Reader (64-bit)</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Office &amp; Productivity">Office &amp; Productivity</button></td>
+    <td><code class="code-nowrap">25.001.20144</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="adobe inc.">Adobe Inc.</button></td>
+    <td><span class="nowrap">2026-10-08</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">Machine</span></td>
+  </tr>
+  <tr data-scope="system" data-arch="64-bit" data-category="Development Tools" data-publisher="the git development community" data-hasver="yes">
+    <td class="sw-idx muted">3</td>
+    <td><strong>Git</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Development Tools">Development Tools</button></td>
+    <td><code class="code-nowrap">2.47.1</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="the git development community">The Git Development Community</button></td>
+    <td><span class="nowrap">2026-09-21</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">Machine</span></td>
+  </tr>
+  <tr data-scope="system" data-arch="64-bit" data-category="Office &amp; Productivity" data-publisher="microsoft corporation" data-hasver="yes">
+    <td class="sw-idx muted">4</td>
+    <td><strong>Microsoft 365 Apps for Enterprise</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Office &amp; Productivity">Office &amp; Productivity</button></td>
+    <td><code class="code-nowrap">16.0.18324.20190</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="microsoft corporation">Microsoft Corporation</button></td>
+    <td><span class="nowrap">2026-11-30</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">Machine</span></td>
+  </tr>
+  <tr data-scope="user" data-arch="64-bit" data-category="Drivers &amp; Utilities" data-publisher="microsoft corporation" data-hasver="yes">
+    <td class="sw-idx muted">5</td>
+    <td><strong>Microsoft PowerToys (Preview)</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Drivers &amp; Utilities">Drivers &amp; Utilities</button></td>
+    <td><code class="code-nowrap">0.87.1</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="microsoft corporation">Microsoft Corporation</button></td>
+    <td><span class="nowrap">2026-12-01</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">User</span></td>
+  </tr>
+  <tr data-scope="user" data-arch="64-bit" data-category="Development Tools" data-publisher="python software foundation" data-hasver="yes">
+    <td class="sw-idx muted">6</td>
+    <td><strong>Python 3.13.1 (64-bit)</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Development Tools">Development Tools</button></td>
+    <td><code class="code-nowrap">3.13.1</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="python software foundation">Python Software Foundation</button></td>
+    <td><span class="nowrap">2026-10-19</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">User</span></td>
+  </tr>
+  <tr data-scope="user" data-arch="64-bit" data-category="Development Tools" data-publisher="microsoft corporation" data-hasver="yes">
+    <td class="sw-idx muted">7</td>
+    <td><strong>Visual Studio Code</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Development Tools">Development Tools</button></td>
+    <td><code class="code-nowrap">1.98.0</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="microsoft corporation">Microsoft Corporation</button></td>
+    <td><span class="nowrap">2026-12-02</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">User</span></td>
+  </tr>
+  <tr data-scope="system" data-arch="64-bit" data-category="Remote Access" data-publisher="wireguard llc" data-hasver="yes">
+    <td class="sw-idx muted">8</td>
+    <td><strong>WireGuard</strong></td>
+    <td><button type="button" class="pill pill-info pill-btn" data-sw-cat="Remote Access">Remote Access</button></td>
+    <td><code class="code-nowrap">0.5.3</code></td>
+    <td><button type="button" class="cell-link" data-sw-pub="wireguard llc">WireGuard LLC</button></td>
+    <td><span class="nowrap">2026-08-14</span></td>
+    <td><button type="button" class="pill pill-muted pill-btn" data-sw-arch="64-bit">64-bit</button></td>
+    <td><span class="muted">Machine</span></td>
+  </tr>
+  </tbody></table></div>
+  <p class="sw-empty muted no-print" id="swEmpty" hidden>Seçili filtrelere uyan uygulama yok.</p>
+</section>
+<div class="closing-block">
+<section class="section section-compact">
+  <div class="warn-ok-line"><strong>Veri Toplama Uyarıları ve Eksik Bilgiler:</strong> <span class="muted">Veri toplama sırasında uyarı oluşmadı.</span></div>
+</section>
+<footer class="report-footer">
+  <p>Not: Bu rapordaki kontroller uluslararası IT standartları (ISO/IEC 19770-1, ISO/IEC 27001/27002, NIST CSF 2.0, CIS Controls v8, Microsoft Windows Security Baselines) prensiplerini referans alır; tek başına resmi uyumluluk veya sertifikasyon kanıtı değildir.</p>
+  <p class="muted">SysLedger v0.0.0 · Hazırlayan: Mustafa Gültekin · 2026-12-14 14:30</p>
+</footer>
+</div>
+</main>
+<script>(function () {
+  // Scrollspy via IntersectionObserver
+  const links = Array.from(document.querySelectorAll('.nav-link'));
+  const sections = links.map(l => document.getElementById(l.dataset.section)).filter(Boolean);
+  if ('IntersectionObserver' in window && sections.length) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          links.forEach(l => l.classList.toggle('active', l.dataset.section === entry.target.id));
+        }
+      });
+    }, { rootMargin: '-120px 0px -65% 0px', threshold: 0.05 });
+    sections.forEach(s => obs.observe(s));
+  }
+
+  // Print button wired cleanly via event listener (CSP hash-compatible, zero inline onclick)
+  const btnPrint = document.getElementById('btnPrintReport');
+  if (btnPrint) btnPrint.addEventListener('click', () => window.print());
+
+  // Unified table visibility state so global search, findings severity filter, and software filters compose cleanly
+  let globalQuery = '';
+  let activeFindingSev = 'all';
+  const sw = { scope: 'all', arch: 'all', cat: 'all', pub: 'all', ver: 'all' };
+  let swQuery = '';
+  let swRender = null;
+
+  const syncRowVisibility = (tr) => {
+    const text = tr.textContent.toLowerCase();
+    if (globalQuery && !text.includes(globalQuery)) {
+      tr.style.display = 'none';
+      return;
+    }
+    const table = tr.closest('table');
+    if (table && table.id === 'findingsTable') {
+      const sevOk = activeFindingSev === 'all' || tr.dataset.severity === activeFindingSev;
+      tr.style.display = sevOk ? '' : 'none';
+      return;
+    }
+    if (table && table.id === 'softwareTable') {
+      const d = tr.dataset;
+      const ok = (sw.scope === 'all' || d.scope === sw.scope)
+        && (sw.arch === 'all' || d.arch === sw.arch)
+        && (sw.cat === 'all' || d.category === sw.cat)
+        && (sw.pub === 'all' || d.publisher === sw.pub)
+        && (sw.ver === 'all' || d.hasver === sw.ver)
+        && (!swQuery || text.includes(swQuery));
+      tr.style.display = ok ? '' : 'none';
+      return;
+    }
+    tr.style.display = '';
+  };
+
+  const applyAllFilters = () => {
+    document.querySelectorAll('.data-table tbody tr').forEach(syncRowVisibility);
+  };
+
+  // Severity filter for findings table
+  const filterBtns = document.querySelectorAll('#findings .filter-btn');
+  const findingRows = document.querySelectorAll('#findingsTable tbody tr');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFindingSev = btn.dataset.sev || 'all';
+      findingRows.forEach(syncRowVisibility);
+    });
+  });
+
+  // Global table search
+  const search = document.getElementById('globalSearch');
+  if (search) {
+    search.addEventListener('input', () => {
+      globalQuery = search.value.trim().toLowerCase();
+      applyAllFilters();
+      if (swRender) swRender();
+    });
+  }
+
+  // Installed software: one filter state shared by summary cards, chips, table cells, toolbar and search
+  const swSection = document.getElementById('software');
+  const swLabels = document.getElementById('swFilterState');
+  const swRows = Array.from(document.querySelectorAll('#softwareTable tbody tr'));
+  if (swSection && swLabels && swRows.length) {
+    const L = swLabels.dataset;
+    const swSearch = document.getElementById('softwareSearch');
+    const swCategory = document.getElementById('softwareCategory');
+    const swCount = document.getElementById('swCount');
+    const swTags = document.getElementById('swTags');
+    const swClear = document.getElementById('swClear');
+    const swHint = document.getElementById('swHint');
+    const swEmpty = document.getElementById('swEmpty');
+    const pubChips = document.getElementById('swPublisherChips');
+    const moreBtn = swSection.querySelector('.sw-more');
+    const fmt = (t, a, b) => (t || '').replace('{0}', a).replace('{1}', b);
+    const setOn = (el, on) => {
+      el.classList.toggle('on', on);
+      if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    const pubLabel = (key) => {
+      const chip = Array.from(swSection.querySelectorAll('.sw-pub-chip')).find(c => c.dataset.swPub === key);
+      return chip && chip.firstChild ? chip.firstChild.textContent.trim() : key;
+    };
+    const setPubsExpanded = (open) => {
+      if (!pubChips) return;
+      pubChips.classList.toggle('expanded', open);
+      if (moreBtn) {
+        moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        moreBtn.textContent = open ? L.lFewer : fmt(L.lMore, moreBtn.dataset.extra, '');
+      }
+    };
+    const addTag = (label, value, clear) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sw-tag';
+      b.textContent = label + ': ' + value + '  ×';
+      b.addEventListener('click', () => { clear(); render(); });
+      swTags.appendChild(b);
+    };
+    const render = () => {
+      swRows.forEach(syncRowVisibility);
+      const visible = swRows.filter(r => r.style.display !== 'none').length;
+      if (swCount) swCount.textContent = fmt(L.lShowing, visible, swRows.length);
+      if (swEmpty) swEmpty.hidden = visible !== 0;
+      swSection.querySelectorAll('[data-sw-cat]').forEach(el => setOn(el, sw.cat === el.dataset.swCat));
+      swSection.querySelectorAll('[data-sw-pub]').forEach(el => setOn(el, sw.pub === el.dataset.swPub));
+      swSection.querySelectorAll('[data-sw-arch]').forEach(el => setOn(el, sw.arch === el.dataset.swArch));
+      swSection.querySelectorAll('[data-sw-ver]').forEach(el => setOn(el, sw.ver === el.dataset.swVer));
+      swSection.querySelectorAll('.sw-arch-btn').forEach(b => b.classList.toggle('active', (b.dataset.arch || 'all') === sw.arch));
+      swSection.querySelectorAll('.sw-filter-btn').forEach(b => b.classList.toggle('active', (b.dataset.scope || 'all') === sw.scope));
+      if (swCategory) swCategory.value = Array.from(swCategory.options).some(o => o.value === sw.cat) ? sw.cat : 'all';
+      if (swTags) {
+        swTags.replaceChildren();
+        if (sw.cat !== 'all') addTag(L.lCategory, sw.cat, () => { sw.cat = 'all'; });
+        if (sw.pub !== 'all') addTag(L.lPublisher, pubLabel(sw.pub), () => { sw.pub = 'all'; });
+        if (sw.arch !== 'all') addTag(L.lArch, sw.arch, () => { sw.arch = 'all'; });
+        if (sw.scope !== 'all') addTag(L.lScope, sw.scope === 'user' ? L.lScopeUser : L.lScopeSystem, () => { sw.scope = 'all'; });
+        if (sw.ver !== 'all') addTag(L.lVersion, sw.ver === 'yes' ? L.lVerYes : L.lVerNo, () => { sw.ver = 'all'; });
+        if (swQuery) addTag(L.lSearch, '“' + swQuery + '”', () => { swQuery = ''; if (swSearch) swSearch.value = ''; });
+        const any = swTags.childElementCount > 0;
+        if (swClear) swClear.hidden = !any;
+        if (swHint) swHint.hidden = any;
+      }
+    };
+    swRender = render;
+    const toggle = (key, value) => { sw[key] = sw[key] === value ? 'all' : value; render(); };
+    const reset = () => {
+      Object.keys(sw).forEach(k => { sw[k] = 'all'; });
+      swQuery = '';
+      if (swSearch) swSearch.value = '';
+      render();
+    };
+
+    swSection.addEventListener('click', (ev) => {
+      const el = ev.target.closest('button');
+      if (!el || !swSection.contains(el)) return;
+      const d = el.dataset;
+      if (d.swReset) reset();
+      else if (d.swAction === 'pubs') setPubsExpanded(!(pubChips && pubChips.classList.contains('expanded')));
+      else if (d.swCat !== undefined) toggle('cat', d.swCat);
+      else if (d.swPub !== undefined) toggle('pub', d.swPub);
+      else if (d.swArch !== undefined) toggle('arch', d.swArch);
+      else if (d.swVer !== undefined) toggle('ver', d.swVer);
+      else if (el.classList.contains('sw-arch-btn')) { sw.arch = d.arch || 'all'; render(); }
+      else if (el.classList.contains('sw-filter-btn')) { sw.scope = d.scope || 'all'; render(); }
+    });
+    if (swSearch) swSearch.addEventListener('input', () => { swQuery = swSearch.value.trim().toLowerCase(); render(); });
+    if (swCategory) swCategory.addEventListener('change', () => { sw.cat = swCategory.value || 'all'; render(); });
+    render();
+  }
+
+  // Simple column sort on .sortable tables (scoped per-table via th.cellIndex)
+  document.querySelectorAll('table.sortable thead th').forEach((th) => {
+    let asc = true;
+    th.addEventListener('click', () => {
+      const colIdx = th.cellIndex;
+      const tbody = th.closest('table').querySelector('tbody');
+      if (!tbody || colIdx < 0) return;
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      rows.sort((a, b) => {
+        const ta = (a.children[colIdx]?.textContent || '').trim();
+        const tb = (b.children[colIdx]?.textContent || '').trim();
+        return asc ? ta.localeCompare(tb, undefined, { numeric: true }) : tb.localeCompare(ta, undefined, { numeric: true });
+      });
+      asc = !asc;
+      rows.forEach(r => tbody.appendChild(r));
+    });
+  });
+})();</script>
+</body>
+</html>
