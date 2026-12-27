@@ -73,7 +73,7 @@
         <StackPanel Grid.Row="2" HorizontalAlignment="Center">
             <TextBlock Text="Read-only · No UAC requested at language selection / Bu aşamada yönetici yetkisi istenmez"
                        FontSize="12" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-            <TextBlock Text="Hazırlayan: Mustafa Gültekin"
+            <TextBlock Text="Geliştiren: Mustafa Gültekin"
                        FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
         </StackPanel>
     </Grid>

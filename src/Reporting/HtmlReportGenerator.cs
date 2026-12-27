@@ -851,7 +851,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine($"    <span class=\"sw-pubs-label\">{H(loc.Get("software.summary.categories"))}</span>");
             foreach (KeyValuePair<string, int> kv in swSummary.CategoryCounts.OrderByDescending(k => k.Value).ThenBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
             {
-                sb.AppendLine($"    <button type=\"button\" class=\"sw-pub-chip sw-chip-cat\" data-sw-cat=\"{H(kv.Key)}\" aria-pressed=\"false\">{H(kv.Key)} <em>{kv.Value}</em></button>");
+                sb.AppendLine($"    <button type=\"button\" class=\"sw-pub-chip sw-chip-cat\" data-sw-cat=\"{H(kv.Key)}\" aria-pressed=\"false\">{H(SoftwareCategorizer.DisplayCategory(kv.Key, loc))} <em>{kv.Value}</em></button>");
             }
             sb.AppendLine("  </div>");
         }
@@ -884,7 +884,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine($"      <option value=\"all\">{H(loc.Get("software.filterAllCategories"))} ({software.Count})</option>");
             foreach (KeyValuePair<string, int> kv in swSummary.CategoryCounts)
             {
-                sb.AppendLine($"      <option value=\"{H(kv.Key)}\">{H(kv.Key)} ({kv.Value})</option>");
+                sb.AppendLine($"      <option value=\"{H(kv.Key)}\">{H(SoftwareCategorizer.DisplayCategory(kv.Key, loc))} ({kv.Value})</option>");
             }
             sb.AppendLine("    </select>");
         }
@@ -955,7 +955,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
             sb.AppendLine($"  <tr data-scope=\"{scopeKey}\" data-arch=\"{H(archKey)}\" data-category=\"{H(category)}\" data-publisher=\"{H(pubKey)}\" data-hasver=\"{(hasVersion ? "yes" : "no")}\">");
             sb.AppendLine($"    <td class=\"sw-idx muted\">{i + 1}</td>");
             sb.AppendLine($"    <td><strong>{H(app.Name)}</strong></td>");
-            sb.AppendLine($"    <td><button type=\"button\" class=\"pill pill-info pill-btn\" data-sw-cat=\"{H(category)}\">{H(category)}</button></td>");
+            sb.AppendLine($"    <td><button type=\"button\" class=\"pill pill-info pill-btn\" data-sw-cat=\"{H(category)}\">{H(SoftwareCategorizer.DisplayCategory(category, loc))}</button></td>");
             sb.AppendLine($"    <td>{verCell}</td>");
             sb.AppendLine($"    <td>{pubCell}</td>");
             sb.AppendLine($"    <td>{dateCell}</td>");
@@ -1641,6 +1641,10 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
               const chip = Array.from(swSection.querySelectorAll('.sw-pub-chip')).find(c => c.dataset.swPub === key);
               return chip && chip.firstChild ? chip.firstChild.textContent.trim() : key;
             };
+            const catLabel = (key) => {
+              const chip = Array.from(swSection.querySelectorAll('.sw-chip-cat')).find(c => c.dataset.swCat === key);
+              return chip && chip.firstChild ? chip.firstChild.textContent.trim() : key;
+            };
             const setPubsExpanded = (open) => {
               if (!pubChips) return;
               pubChips.classList.toggle('expanded', open);
@@ -1671,7 +1675,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
               if (swCategory) swCategory.value = Array.from(swCategory.options).some(o => o.value === sw.cat) ? sw.cat : 'all';
               if (swTags) {
                 swTags.replaceChildren();
-                if (sw.cat !== 'all') addTag(L.lCategory, sw.cat, () => { sw.cat = 'all'; });
+                if (sw.cat !== 'all') addTag(L.lCategory, catLabel(sw.cat), () => { sw.cat = 'all'; });
                 if (sw.pub !== 'all') addTag(L.lPublisher, pubLabel(sw.pub), () => { sw.pub = 'all'; });
                 if (sw.arch !== 'all') addTag(L.lArch, sw.arch, () => { sw.arch = 'all'; });
                 if (sw.scope !== 'all') addTag(L.lScope, sw.scope === 'user' ? L.lScopeUser : L.lScopeSystem, () => { sw.scope = 'all'; });

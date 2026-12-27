@@ -275,7 +275,7 @@ public sealed class DocxReportGenerator : IReportGenerator
                 new[] { "64-bit / 32-bit", $"{swSummary.Count64Bit} / {swSummary.Count32Bit}" + (swSummary.CountUnknownArch > 0 ? $" (+{swSummary.CountUnknownArch} {loc.Get("common.unknown")})" : string.Empty) },
                 new[] { loc.Get("software.col.scope"), $"{loc.Get("software.filterSystem")}: {swSummary.SystemScopeCount} · {loc.Get("software.filterUser")}: {swSummary.UserScopeCount}" },
                 new[] { loc.Get("software.summary.publishers"), swSummary.UniquePublisherCount.ToString(CultureInfo.InvariantCulture) },
-                new[] { loc.Get("software.summary.categories"), string.Join(" · ", swSummary.CategoryCounts.Select(kv => $"{kv.Key}: {kv.Value}")) },
+                new[] { loc.Get("software.summary.categories"), string.Join(" · ", swSummary.CategoryCounts.Select(kv => $"{Core.Services.SoftwareCategorizer.DisplayCategory(kv.Key, loc)}: {kv.Value}")) },
                 new[] { loc.Get("software.summary.topPublishers"), string.Join(" · ", Core.Services.SoftwareCategorizer.TopPublishers(report.Core.InstalledSoftware, 8).Select(p => $"{p.Publisher}: {p.Count}")) }
             };
             body.AppendLine(MakeTable([loc.Get("health.metric"), loc.Get("health.value")], swSummaryRows));
@@ -283,7 +283,7 @@ public sealed class DocxReportGenerator : IReportGenerator
             var swRows = report.Core.InstalledSoftware.Select(a => new[]
             {
                 a.Name,
-                Core.Services.SoftwareCategorizer.ResolveCategory(a),
+                Core.Services.SoftwareCategorizer.DisplayCategory(Core.Services.SoftwareCategorizer.ResolveCategory(a), loc),
                 string.IsNullOrWhiteSpace(a.Version) ? "—" : a.Version,
                 string.IsNullOrWhiteSpace(a.Publisher) ? "—" : a.Publisher,
                 string.IsNullOrWhiteSpace(a.InstallDate) ? "—" : a.InstallDate,

@@ -215,7 +215,7 @@ public sealed class CsvReportGenerator : IReportGenerator
 
             foreach (InstalledSoftwareInfo app in report.Core.InstalledSoftware)
             {
-                string cat = Core.Services.SoftwareCategorizer.ResolveCategory(app);
+                string cat = Core.Services.SoftwareCategorizer.DisplayCategory(Core.Services.SoftwareCategorizer.ResolveCategory(app), loc);
                 string scopeVal = !string.IsNullOrWhiteSpace(app.InstallSource) ? app.InstallSource : app.Scope;
                 sb.AppendLine(string.Join(sep, [
                     SafeTextEncoder.CsvEscape(app.Name),

@@ -12,10 +12,12 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - `Microsoft.Web.WebView2` 1.0.4443.33.
 - **Numbers follow the language of the report:** `31,7 GB` in Turkish and `31.7 GB` in English. Tables used the region set in Windows and sentences the language of the report, so one report could contain both. The comparison of two reports treats both forms as the same value.
 - **Exit codes of runs without a window:** `2` for a path that cannot be used and `3` for a folder or file that cannot be read or written; both were `1` before. Scripts that test for "not `0`" need no change ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
+- **The name in the footer** of reports and windows says *Developed by* (Turkish: *Geliştiren*). *Created by* could be read as the person who made the report.
 - `SECURITY.md` says which version is supported, what to expect after a report and how to install the program on managed computers. The two reports about v0.9.3 moved to `docs/history/`.
 
 ### Fixed
 - **Printed HTML report:** the program list was cut off at the right edge of the paper, so the installation date, architecture and scope were missing. All columns fit on A4 now.
+- **Program categories in Turkish reports** were in English (*Other*, *Development Tools*). HTML, PDF, Word and CSV show them in Turkish now; the JSON file keeps the English values, so programs that read it need no change.
 - **Processor load** is read a second time when Windows gives no value the first time, so the health score changes less between two reports. With several processors it is the average instead of the value of the first one.
 - **Update check:** a release is newer than its own pre-releases (`0.9.7` > `0.9.7-rc.1`), and pre-releases are ordered by Semantic Versioning.
 - **CSV:** a negative number with a decimal comma (`-12,5`) keeps its sign without an apostrophe.

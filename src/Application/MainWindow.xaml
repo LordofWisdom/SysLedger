@@ -127,7 +127,7 @@
         <Border Grid.Row="3" Background="{DynamicResource FooterBgBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Padding="28,7,22,7">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <TextBlock x:Name="TxtFooterCreatedBy" Text="Hazırlayan: Mustafa Gültekin" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="TxtFooterCreatedBy" Text="Geliştiren: Mustafa Gültekin" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
 
                     <Button Click="OnOpenGitHub" AutomationProperties.Name="GitHub" Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="4,2" Margin="0,0,4,0" ToolTip="GitHub — https://github.com/LordofWisdom">
                         <Viewbox Width="15" Height="15">

@@ -1,4 +1,5 @@
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Localization;
 
 namespace ITDeviceReporting.Core.Services;
 
@@ -34,6 +35,28 @@ public static class SoftwareCategorizer
         CatBrowsers,
         CatOther
     ];
+
+    /// <summary>The category in the language of the report. JSON, filters and rules keep the English value.</summary>
+    public static string DisplayCategory(string category, ILocalizer loc)
+    {
+        ArgumentNullException.ThrowIfNull(loc);
+        string? key = category switch
+        {
+            CatOperatingSystem => "software.category.operatingSystem",
+            CatSecurity => "software.category.security",
+            CatOffice => "software.category.office",
+            CatDevelopment => "software.category.development",
+            CatRemoteAccess => "software.category.remoteAccess",
+            CatNetworkTools => "software.category.networkTools",
+            CatDriversUtilities => "software.category.driversUtilities",
+            CatDatabase => "software.category.database",
+            CatVirtualization => "software.category.virtualization",
+            CatBrowsers => "software.category.browsers",
+            CatOther => "software.category.other",
+            _ => null
+        };
+        return key is null ? category : loc.Get(key);
+    }
 
     /// <summary>
     /// Category used by every report format: a stored category wins unless it is empty or the generic

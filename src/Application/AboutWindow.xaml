@@ -26,7 +26,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                         <TextBlock x:Name="TxtVersion" FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock x:Name="TxtCreatedBy" Text="Hazırlayan: Mustafa Gültekin" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="TxtCreatedBy" Text="Geliştiren: Mustafa Gültekin" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
                 </StackPanel>
             </DockPanel>
 

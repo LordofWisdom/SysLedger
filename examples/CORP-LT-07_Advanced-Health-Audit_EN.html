@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-S4JUalrR2DoDPLan52bydkOJn+RBVjUCD/+iP0yP6N8=';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-lY/e2ubdLghNoiaQxur6/nQ+VPy38XeKwnEiF/BPx8o=';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IT Device Inventory &amp; Health Assessment Report — CORP-LT-07</title>
 <style>
@@ -879,7 +879,7 @@ button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outl
 </section>
 <footer class="report-footer">
   <p>Note: Controls in this report reference international IT standards (ISO/IEC 19770-1, ISO/IEC 27001/27002, NIST CSF 2.0, CIS Controls v8, Microsoft Windows Security Baselines); passing checks does not constitute formal compliance or certification.</p>
-  <p class="muted">SysLedger v0.9.6 · Created by: Mustafa Gültekin · 2026-12-14 14:30</p>
+  <p class="muted">SysLedger v0.9.6 · Developed by: Mustafa Gültekin · 2026-12-14 14:30</p>
 </footer>
 </div>
 </main>
@@ -985,6 +985,10 @@ button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outl
       const chip = Array.from(swSection.querySelectorAll('.sw-pub-chip')).find(c => c.dataset.swPub === key);
       return chip && chip.firstChild ? chip.firstChild.textContent.trim() : key;
     };
+    const catLabel = (key) => {
+      const chip = Array.from(swSection.querySelectorAll('.sw-chip-cat')).find(c => c.dataset.swCat === key);
+      return chip && chip.firstChild ? chip.firstChild.textContent.trim() : key;
+    };
     const setPubsExpanded = (open) => {
       if (!pubChips) return;
       pubChips.classList.toggle('expanded', open);
@@ -1015,7 +1019,7 @@ button:focus-visible, .nav-link:focus-visible { outline: 2px solid #38BDF8; outl
       if (swCategory) swCategory.value = Array.from(swCategory.options).some(o => o.value === sw.cat) ? sw.cat : 'all';
       if (swTags) {
         swTags.replaceChildren();
-        if (sw.cat !== 'all') addTag(L.lCategory, sw.cat, () => { sw.cat = 'all'; });
+        if (sw.cat !== 'all') addTag(L.lCategory, catLabel(sw.cat), () => { sw.cat = 'all'; });
         if (sw.pub !== 'all') addTag(L.lPublisher, pubLabel(sw.pub), () => { sw.pub = 'all'; });
         if (sw.arch !== 'all') addTag(L.lArch, sw.arch, () => { sw.arch = 'all'; });
         if (sw.scope !== 'all') addTag(L.lScope, sw.scope === 'user' ? L.lScopeUser : L.lScopeSystem, () => { sw.scope = 'all'; });

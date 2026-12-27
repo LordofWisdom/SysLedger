@@ -699,7 +699,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
 
         if (swSummary.CategoryCounts.Count > 0)
         {
-            string catSummaryLine = string.Join("  ·  ", swSummary.CategoryCounts.Select(kv => $"{kv.Key}: {kv.Value}"));
+            string catSummaryLine = string.Join("  ·  ", swSummary.CategoryCounts.Select(kv => $"{Core.Services.SoftwareCategorizer.DisplayCategory(kv.Key, loc)}: {kv.Value}"));
             ctx.DrawNoticeStrip($"{loc.Get("software.summary.categories")}: {catSummaryLine}");
         }
 
@@ -713,7 +713,7 @@ public sealed partial class PdfReportGenerator : IReportGenerator
         for (int i = 0; i < software.Count; i++)
         {
             InstalledSoftwareInfo app = software[i];
-            string category = Core.Services.SoftwareCategorizer.ResolveCategory(app);
+            string category = Core.Services.SoftwareCategorizer.DisplayCategory(Core.Services.SoftwareCategorizer.ResolveCategory(app), loc);
             rows.Add(
             [
                 (i + 1).ToString(CultureInfo.InvariantCulture),
