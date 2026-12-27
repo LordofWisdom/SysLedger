@@ -1,6 +1,6 @@
 # User Interface Guide — SysLedger
 
-How the windows are built and which rules they follow. It describes the current branch, including changes in [CHANGELOG.md](../CHANGELOG.md). For the code behind it see [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md).
+How the windows are built and which rules they follow. Changes are listed in [CHANGELOG.md](../CHANGELOG.md). For the code behind it see [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md).
 
 ## 1. Who It Is For
 

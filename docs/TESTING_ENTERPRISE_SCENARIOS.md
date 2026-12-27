@@ -41,10 +41,10 @@ This guide provides structured test plans for validating **SysLedger v0.9.6** ac
 
 ---
 
-## 3. Collecting Multi-Device Diagnostic Bundles for AI Analysis
+## 3. Collecting Diagnostic Packages from Several Devices
 
 When testing across several endpoints:
 1. Run at least one **Standard** or **Advanced** report on each test machine (so WMI timings and warnings are captured in the session logger).
 2. Open **Settings -> Developer Options -> Export Diagnostic Package (.zip)** (keep masking enabled unless explicitly inspecting raw serials internally).
 3. Rename or group the exported ZIPs by test tag (e.g., `ENV01_Win10_Standard_SysLedger_Diagnostic_*.zip`).
-4. Upload the ZIP bundles to Antigravity for automated cross-device error correlation, WMI HResult diagnosis, and vendor-specific inventory tuning.
+4. Look through each package before it leaves the organization. Do not attach packages to a public issue; send them only to the person who analyzes them, and only with masking on.

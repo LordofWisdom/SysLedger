@@ -89,7 +89,7 @@ Kurulum, programın eski adı olan SysBrief’in (v0.9.0 – v0.9.2) yerini alı
 
 Toplanan her alan ve maskelemenin onu gizleyip gizlemediği [PRIVACY.md](PRIVACY.md) belgesindedir. Güvenlik tasarımı ve açık bildirme yolu [SECURITY.md](SECURITY.md) belgesindedir (İngilizce).
 
-**Kod imzalama:** SysLedger, [SignPath Foundation](https://signpath.org)’ın ücretsiz açık kaynak kod imzalama programına başvurmuştur. Başvuru kabul edilene kadar paketler **imzasızdır**. Politikanın tamamı [İngilizce README](README.md#code-signing-policy) içindedir.
+**Kod imzalama:** Paketler şu an **imzasızdır**. Yayın hattı, [SignPath Foundation](https://signpath.org)’ın ücretsiz açık kaynak kod imzalama programına göre hazırlanmıştır; başvuru henüz yapılmamıştır. Politikanın tamamı [İngilizce README](README.md#code-signing-policy) içindedir.
 
 ## Projenin durumu
 

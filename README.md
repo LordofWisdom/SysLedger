@@ -105,7 +105,7 @@ Every collected field, and whether masking hides it, is listed in [PRIVACY.md](P
 
 ### Code signing policy
 
-**Status:** SysLedger has applied for free open-source code signing from the [SignPath Foundation](https://signpath.org). Until the application is accepted, release packages are **unsigned** and Windows SmartScreen may warn; verify every download against `SHA256SUMS.txt`.
+**Status:** release packages are **unsigned**, so Windows SmartScreen may warn; verify every download against `SHA256SUMS.txt`. The release workflow is prepared for the free open-source code signing of the [SignPath Foundation](https://signpath.org), but no application has been made yet.
 
 How releases are built and signed:
 

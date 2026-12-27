@@ -2,7 +2,7 @@
 
 **SysLedger** *(formerly previewed as SysBrief)* is a modular `.NET 10 LTS` solution with strict separation between UI, orchestration, read-only Windows data collection, reporting engines, localization, and security controls.
 
-This document describes the code on the current branch, including the unreleased changes listed under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). It is written for two readers: people who want to understand the design from the diagrams, and AI assistants that need exact type names, thresholds and rules before changing code. The user interface has its own guide: [UI_DESIGN.md](UI_DESIGN.md).
+This document describes the code of the version in its title; later changes are listed under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). It is written for two readers: people who want to understand the design from the diagrams, and AI assistants that need exact type names, thresholds and rules before changing code. The user interface has its own guide: [UI_DESIGN.md](UI_DESIGN.md).
 
 | If you want to know… | Read |
 | --- | --- |
@@ -269,7 +269,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 | New report section | all generators, then regenerate `examples/` (see [DEVELOPMENT.md](DEVELOPMENT.md)) |
 | New handover tag | `HandoverTemplateTags.cs`, `HandoverRecordFactory.BuildTagValues`, `HANDOVER_TEMPLATES.md` |
 | New register column | append at the end in `HandoverLedger`, `HANDOVER_DATA.md`, `docs/schema` |
-| New command line option | `CommandLineGuard.cs` allowlist + `App.xaml.cs` + both READMEs |
+| New command line option | `CommandLineGuard.cs` allowlist + `App.xaml.cs` + [AUTOMATION.md](AUTOMATION.md) |
 | Any text on screen | `en-US.json` **and** `tr-TR.json`; `mode.*.title` and `home.privilege*` are also printed in reports |
 | Color or control style | `Themes/LightTheme.xaml` **and** `DarkTheme.xaml`, `Controls.xaml`; `ThemeContrastTests` checks the contrast |
 | Message to the user | `AppDialog` (see [UI_DESIGN.md](UI_DESIGN.md)), not `MessageBox` |

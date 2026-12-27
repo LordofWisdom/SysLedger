@@ -4,7 +4,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
-## [0.9.6] - release date pending (Masking Fixes, Handover Forms & Simpler Interface · Active Development)
+## [0.9.6] - 2026-12-27 (Masking Fixes, Handover Forms & Simpler Interface · Active Development)
 
 Masking gaps closed, handover forms with a register, offline inventory export, a simpler interface and CI-built release packages (Sprint-02 to Sprint-07 of the Phase-2 plan).
 
@@ -26,11 +26,6 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - **CI actions are pinned to commit SHAs** (`actions/checkout`, `setup-dotnet`, `upload-artifact`, `download-artifact`); Dependabot keeps updating them.
 - **Redacted diagnostic packages no longer leak identifiers in log text (`DiagnosticPackageService`):** log and exception messages inside `SysLedger_Diagnostic_*.zip` only received pattern masking (IP, MAC, UUID, profile paths), so a computer, domain or tenant name, account name or serial number written into a log message stayed readable. They now get the same identifier replacement as report free text.
 - **Diagnostic packages use the same `HOST-xxxxxx` alias as masked reports:** the package used a new random key on every export (and masked the alias a second time), so support could not match a package to a masked report from the same device. It now uses the per-installation key; the key is still never written into the package.
-
-### Added
-- **Result file for automated runs (`--result <file.json>`):** tells a script which files were written, whether the run was elevated and masked, and which arguments were not understood. Described in `docs/AUTOMATION.md` and `docs/schema/run-result.v1.json`.
-- **Rollback:** the settings are copied before a new version uses them for the first time (newest three copies). `docs/ROLLBACK.md` covers going back to an earlier version, withdrawing a release and undoing a change.
-- **For developers:** `build/dev.ps1` as single entry point, `build/package-smoke.ps1` with a CI job for installation, update, rollback and removal, `AGENTS.md`, `.editorconfig` and `global.json`.
 
 ### Changed
 - **README and web page:** shorter README in both languages, and a page for GitHub Pages (`site/`) with structured data for search engines; `llms.txt` states when the program fits and when it does not.
@@ -94,6 +89,9 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - **Compare window columns (SL-006):** *Field*, *Previous* and *Current* now grow and shrink with the window instead of keeping fixed widths; long values are trimmed with the full text in a tooltip.
 
 ### Added
+- **Result file for automated runs (`--result <file.json>`):** tells a script which files were written, whether the run was elevated and masked, and which arguments were not understood. Described in `docs/AUTOMATION.md` and `docs/schema/run-result.v1.json`.
+- **Rollback:** the settings are copied before a new version uses them for the first time (newest three copies). `docs/ROLLBACK.md` covers going back to an earlier version, withdrawing a release and undoing a change.
+- **For developers:** `build/dev.ps1` as single entry point, `build/package-smoke.ps1` with a CI job for installation, update, rollback and removal, `AGENTS.md`, `.editorconfig` and `global.json`.
 - **Screen reader names** for icon buttons, list entries and input fields (not yet tested with a screen reader).
 - **`docs/UI_DESIGN.md`** and a rewritten `docs/TECHNICAL_ARCHITECTURE.md` with diagrams of the layers, score, archive repair, handover forms and trust boundaries.
 - `Sprint07HardeningTests`, `Sprint07MaskingGapTests`, `ThemeContrastTests`, `HandoverArchiveReviewTests`, `MaskingFieldInventoryTests`, `HandoverReleaseReviewTests`.
@@ -119,7 +117,7 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - `Sprint04HandoverTests`, `SchemaContractTests` (44 new tests).
 - **`PRIVACY.md`:** data inventory (fields, sources, masking status including the fields that stay visible), local data flow and the two opt-in network features, local storage and retention, sharing guidance. It is not a compliance statement.
 - `ReportTextCasingTests`, `Sprint02MaskingTests` (27 new tests); `Sprint03HandoverMaskingTests` (4 new tests).
-- **Code signing policy** section in `README.md` / `README_TR.md` (SignPath Foundation application in progress; packages are unsigned until it is accepted) and SignPath artifact configurations in `.signpath/`. Signing steps in the workflow stay off until the owner enables them.
+- **Code signing policy** section in `README.md` / `README_TR.md` (packages are unsigned; the workflow is prepared for the SignPath Foundation) and SignPath artifact configurations in `.signpath/`. Signing steps in the workflow stay off until the owner enables them.
 
 ## [0.9.5] - 2026-12-20 (Privacy-Safe Masking, Offline-by-Default Update Check & Release Hygiene · Active Development)
 
