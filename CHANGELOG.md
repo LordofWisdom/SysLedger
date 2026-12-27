@@ -12,6 +12,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - `Microsoft.Web.WebView2` 1.0.4443.33.
 
 ### Fixed
+- **`--mask` had no effect when the window was opened** (without `--silent`), so a report made there could be unmasked. `--mask`, `--software`, `--docx`, `--net-probe` and their opposites now set the options of that session, and the switches show them. The saved settings stay as they are.
 - **BitLocker that could not be read was reported as *Disabled*** and lowered the score when Windows returned an incomplete answer. The program now asks Windows Explorer's property as a second source and otherwise leaves the value unverified. *Locked* is no longer shown when Windows only says that the state cannot be determined.
 - **A drive with a predicted failure was shown as *Unknown*** on computers without the Windows storage classes, and no finding was created.
 - ***SMART Normal* needs a value about the condition of the drive.** A temperature or the operating hours alone were enough before.

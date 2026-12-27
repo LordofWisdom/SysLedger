@@ -21,10 +21,6 @@ public partial class MainWindow : Window, IDisposable
     private readonly UpdateCheckService _updateChecker = new();
     private readonly CancellationTokenSource _updateCts = new();
     private readonly ReportMode? _autoRunMode;
-    private readonly bool? _cliIncludeSoftware;
-    private readonly bool? _cliIncludeDocx;
-    private readonly bool? _cliMaskSensitive;
-    private readonly bool? _cliEnableNetworkProbe;
     private UpdateCheckResult? _availableUpdate;
     private string _outputDirectory;
     private bool _isReportCenterActive;
@@ -34,20 +30,12 @@ public partial class MainWindow : Window, IDisposable
         ILocalizer localizer,
         string outputDirectory,
         UserPreferences preferences,
-        ReportMode? autoRunMode = null,
-        bool? cliIncludeSoftware = null,
-        bool? cliIncludeDocx = null,
-        bool? cliMaskSensitive = null,
-        bool? cliEnableNetworkProbe = null)
+        ReportMode? autoRunMode = null)
     {
         _loc = localizer;
         _prefs = preferences;
         _outputDirectory = outputDirectory;
         _autoRunMode = autoRunMode;
-        _cliIncludeSoftware = cliIncludeSoftware;
-        _cliIncludeDocx = cliIncludeDocx;
-        _cliMaskSensitive = cliMaskSensitive;
-        _cliEnableNetworkProbe = cliEnableNetworkProbe;
 
         bool isAdmin = ElevationHelper.IsAdministrator();
 
@@ -104,13 +92,7 @@ public partial class MainWindow : Window, IDisposable
 
                 if (_autoRunMode.HasValue)
                 {
-                    await GenerateView.ExecuteReportAsync(
-                        _autoRunMode.Value,
-                        skipUacPrompt: true,
-                        _cliIncludeSoftware,
-                        _cliIncludeDocx,
-                        _cliMaskSensitive,
-                        _cliEnableNetworkProbe);
+                    await GenerateView.ExecuteReportAsync(_autoRunMode.Value, skipUacPrompt: true);
                 }
             }
             catch (Exception ex)
@@ -271,11 +253,11 @@ public partial class MainWindow : Window, IDisposable
             _loc,
             _outputDirectory,
             ThemeManager.CurrentTheme,
-            _prefs.IncludeDocx,
-            _prefs.IncludeInstalledSoftware,
-            _prefs.MaskSensitiveData,
+            _prefs.IncludeDocxNow,
+            _prefs.IncludeSoftwareNow,
+            _prefs.MaskNow,
             _prefs.CheckUpdatesOnStartup,
-            _prefs.EnableNetworkProbe,
+            _prefs.NetworkProbeNow,
             _prefs.DeveloperModeEnabled,
             _prefs.VerboseDiagnosticLogging,
             GenerateView.LastGeneratedReport)
@@ -288,11 +270,11 @@ public partial class MainWindow : Window, IDisposable
             _prefs.OutputDirectory = _outputDirectory;
             _prefs.LanguageCode = _loc.LanguageCode;
             _prefs.Theme = win.SelectedTheme.ToString();
-            _prefs.IncludeDocx = win.IncludeDocx;
-            _prefs.IncludeInstalledSoftware = win.IncludeInstalledSoftware;
-            _prefs.MaskSensitiveData = win.MaskSensitiveData;
+            _prefs.IncludeDocxNow = win.IncludeDocx;
+            _prefs.IncludeSoftwareNow = win.IncludeInstalledSoftware;
+            _prefs.MaskNow = win.MaskSensitiveData;
             _prefs.CheckUpdatesOnStartup = win.CheckUpdatesOnStartup;
-            _prefs.EnableNetworkProbe = win.EnableNetworkProbe;
+            _prefs.NetworkProbeNow = win.EnableNetworkProbe;
             _prefs.DeveloperModeEnabled = win.DeveloperModeEnabled;
             _prefs.VerboseDiagnosticLogging = win.VerboseDiagnosticLogging;
             _prefs.Save();

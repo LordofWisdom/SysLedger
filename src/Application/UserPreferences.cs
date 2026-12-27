@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Localization;
 using ITDeviceReporting.Security;
 
@@ -38,6 +40,49 @@ public sealed class UserPreferences
 
     /// <summary>Version that wrote the settings last. Another value means the program was updated.</summary>
     public string? LastRunVersion { get; set; }
+
+    private SessionOption _software = new();
+    private SessionOption _docx = new();
+    private SessionOption _masking = new();
+    private SessionOption _networkProbe = new();
+
+    // The values that count now. The window uses these; the properties above are what is saved.
+    [JsonIgnore]
+    public bool IncludeSoftwareNow
+    {
+        get => _software.Current(IncludeInstalledSoftware);
+        set => IncludeInstalledSoftware = _software.Choose(IncludeInstalledSoftware, value);
+    }
+
+    [JsonIgnore]
+    public bool IncludeDocxNow
+    {
+        get => _docx.Current(IncludeDocx);
+        set => IncludeDocx = _docx.Choose(IncludeDocx, value);
+    }
+
+    [JsonIgnore]
+    public bool MaskNow
+    {
+        get => _masking.Current(MaskSensitiveData);
+        set => MaskSensitiveData = _masking.Choose(MaskSensitiveData, value);
+    }
+
+    [JsonIgnore]
+    public bool NetworkProbeNow
+    {
+        get => _networkProbe.Current(EnableNetworkProbe);
+        set => EnableNetworkProbe = _networkProbe.Choose(EnableNetworkProbe, value);
+    }
+
+    /// <summary>Report options given at the start count for this session and are not saved.</summary>
+    public void UseStartArguments(LaunchArguments launch)
+    {
+        _software = new SessionOption(launch.IncludeInstalledSoftwareOverride);
+        _docx = new SessionOption(launch.IncludeDocx);
+        _masking = new SessionOption(launch.MaskSensitiveDataOverride);
+        _networkProbe = new SessionOption(launch.EnableNetworkProbe);
+    }
 
     private static string PreferencesFilePath => Path.Combine(UserDataFolder.Root, "preferences.json");
 

@@ -79,6 +79,7 @@ public partial class App : System.Windows.Application
                 return;
             }
 
+            prefs.UseStartArguments(launch);
             prefs.BackUpBeforeFirstRunOf(ITDeviceReporting.Core.AppInfo.Version);
 
             // Apply persisted Light/Dark theme before displaying any window
@@ -121,11 +122,7 @@ public partial class App : System.Windows.Application
                 localizer,
                 outputDir,
                 prefs,
-                autoRunMode,
-                launch.IncludeInstalledSoftwareOverride,
-                launch.IncludeDocx,
-                launch.MaskSensitiveDataOverride,
-                launch.EnableNetworkProbe);
+                autoRunMode);
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             mainWindow.Show();

@@ -234,9 +234,9 @@ public partial class GenerateReportView : UserControl, IDisposable
         _syncingOptionToggles = true;
         try
         {
-            TglIncludeSoftware.IsChecked = _prefs.IncludeInstalledSoftware;
-            TglMaskSensitive.IsChecked = _prefs.MaskSensitiveData;
-            TglIncludeDocx.IsChecked = _prefs.IncludeDocx;
+            TglIncludeSoftware.IsChecked = _prefs.IncludeSoftwareNow;
+            TglMaskSensitive.IsChecked = _prefs.MaskNow;
+            TglIncludeDocx.IsChecked = _prefs.IncludeDocxNow;
         }
         finally
         {
@@ -245,7 +245,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         ShowOptionState(TglIncludeSoftware, "home.toggle.software");
         ShowOptionState(TglMaskSensitive, "home.toggle.masked");
         ShowOptionState(TglIncludeDocx, "home.toggle.docx");
-        string docxSuffix = _prefs.IncludeDocx ? " · DOCX" : string.Empty;
+        string docxSuffix = _prefs.IncludeDocxNow ? " · DOCX" : string.Empty;
         TxtOnePageOutputs.Text = "PDF · HTML · JSON · CSV";
         TxtStandardOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
         TxtAdvancedOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
@@ -262,9 +262,9 @@ public partial class GenerateReportView : UserControl, IDisposable
     private void OnQuickOptionToggled(object sender, RoutedEventArgs e)
     {
         if (_prefs is null || _isRunning || _syncingOptionToggles) return;
-        _prefs.IncludeInstalledSoftware = TglIncludeSoftware.IsChecked == true;
-        _prefs.MaskSensitiveData = TglMaskSensitive.IsChecked == true;
-        _prefs.IncludeDocx = TglIncludeDocx.IsChecked == true;
+        _prefs.IncludeSoftwareNow = TglIncludeSoftware.IsChecked == true;
+        _prefs.MaskNow = TglMaskSensitive.IsChecked == true;
+        _prefs.IncludeDocxNow = TglIncludeDocx.IsChecked == true;
         _prefs.Save();
         RefreshActiveOptionBadges();
     }
@@ -324,13 +324,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         GC.SuppressFinalize(this);
     }
 
-    public async Task ExecuteReportAsync(
-        ReportMode mode,
-        bool skipUacPrompt,
-        bool? overrideIncludeSoftware = null,
-        bool? overrideIncludeDocx = null,
-        bool? overrideMaskSensitive = null,
-        bool? overrideEnableNetworkProbe = null)
+    public async Task ExecuteReportAsync(ReportMode mode, bool skipUacPrompt)
     {
         if (_isRunning || _loc is null || _prefs is null) return;
 
@@ -346,10 +340,10 @@ public partial class GenerateReportView : UserControl, IDisposable
             return;
         }
 
-        bool includeSoftware = overrideIncludeSoftware ?? _prefs.IncludeInstalledSoftware;
-        bool includeDocx = overrideIncludeDocx ?? _prefs.IncludeDocx;
-        bool maskSensitive = overrideMaskSensitive ?? _prefs.MaskSensitiveData;
-        bool enableNetProbe = overrideEnableNetworkProbe ?? _prefs.EnableNetworkProbe;
+        bool includeSoftware = _prefs.IncludeSoftwareNow;
+        bool includeDocx = _prefs.IncludeDocxNow;
+        bool maskSensitive = _prefs.MaskNow;
+        bool enableNetProbe = _prefs.NetworkProbeNow;
 
         if (!_isAdmin && !skipUacPrompt && !_skipElevationPrompt)
         {
