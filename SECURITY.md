@@ -46,6 +46,7 @@
 
 11. **Handover Templates and Local Files as Untrusted Input** *(unreleased)*
    - `DocxTemplateEngine` refuses macro files, DTDs, oversized or extremely nested XML, linked outside content, ActiveX controls, embedded objects, DDE and LINK fields, fields that load another file (`INCLUDEPICTURE`, `INCLUDETEXT`, `DATABASE`), Word parts under an unusual file name and the *Strict Open XML* format, and removes the link to an attached `.dotx`. A logo is redrawn, so nothing but its pixels reaches the form.
+   - The settings are copied before a new version uses them for the first time, so an update can be undone ([docs/ROLLBACK.md](docs/ROLLBACK.md)).
    - A damaged `Reports_Index.json` or `preferences.json` is kept as a copy and replaced by a rebuilt list or the defaults; a locked index is never overwritten.
    - Native Windows libraries are resolved only from `System32` (`DefaultDllImportSearchPaths`), and Windows Explorer is started by its full path.
 

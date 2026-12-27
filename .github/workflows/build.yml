@@ -187,9 +187,41 @@ jobs:
           path: release-notes.md
           if-no-files-found: error
 
+  # Installs, updates, rolls back and removes the real packages on a throwaway computer (docs/ROLLBACK.md); read-only.
+  package-smoke:
+    needs: build-test-publish
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: SysLedger-win-x64
+          path: release
+
+      - name: Download the published version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern '*-Setup-win-x64.exe*' --dir previous
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = Get-ChildItem previous -Filter '*.exe' | Select-Object -First 1
+          $expected = ((Get-Content "$($setup.FullName).sha256" -Raw).Trim() -split '\s+')[0]
+          if ((Get-FileHash $setup.FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum of the published version does not match' }
+          "PREVIOUS_SETUP=$($setup.FullName)" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Check Portable, Slim, Setup, update, rollback and removal
+        shell: pwsh
+        run: ./build/package-smoke.ps1 -Packages release/dist -TestSetup -PreviousSetup $env:PREVIOUS_SETUP
+
   # SL-017: creates a DRAFT release from the CI-built packages. Publishing stays a manual owner step.
   draft-release:
-    needs: release-check
+    needs: [release-check, package-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

@@ -20,6 +20,12 @@ public sealed class LaunchArguments
 
     /// <summary>snipeit, json or both (--format). Null means both.</summary>
     public string? ExportFormat { get; init; }
+
+    /// <summary>JSON file that tells the caller what a run without a window did (--result).</summary>
+    public string? ResultFile { get; init; }
+
+    /// <summary>Names of arguments that were not understood. Values are left out: they can contain a path.</summary>
+    public IReadOnlyList<string> IgnoredArguments { get; init; } = [];
 }
 
 /// <summary>
@@ -50,6 +56,8 @@ public static class CommandLineGuard
         bool chooseLang = false;
         string? exportSource = null;
         string? exportFormat = null;
+        string? resultFile = null;
+        var ignored = new List<string>();
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -61,6 +69,7 @@ public static class CommandLineGuard
                 {
                     lang = candidate.Equals("en-US", StringComparison.OrdinalIgnoreCase) ? "en-US" : "tr-TR";
                 }
+                else ignored.Add("--lang");
             }
             else if (string.Equals(arg, "--mode", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
             {
@@ -73,6 +82,7 @@ public static class CommandLineGuard
                             ? "OnePageSummary"
                             : "Standard";
                 }
+                else ignored.Add("--mode");
             }
             else if (string.Equals(arg, "--out", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
             {
@@ -81,6 +91,7 @@ public static class CommandLineGuard
                 {
                     outputDir = candidate;
                 }
+                else ignored.Add("--out");
             }
             else if (string.Equals(arg, "--autorun", StringComparison.OrdinalIgnoreCase))
             {
@@ -134,6 +145,7 @@ public static class CommandLineGuard
                 {
                     exportSource = candidate;
                 }
+                else ignored.Add("--export-inventory");
             }
             else if (string.Equals(arg, "--format", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
             {
@@ -147,6 +159,20 @@ public static class CommandLineGuard
                         _ => "both",
                     };
                 }
+                else ignored.Add("--format");
+            }
+            else if (string.Equals(arg, "--result", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+            {
+                string candidate = args[++i].Trim();
+                if (!string.IsNullOrWhiteSpace(candidate) && candidate.IndexOf('\0') < 0 && candidate.Length <= 260)
+                {
+                    resultFile = candidate;
+                }
+                else ignored.Add("--result");
+            }
+            else
+            {
+                ignored.Add(IsOptionName(arg) ? arg : "(value)");
             }
         }
 
@@ -165,9 +191,15 @@ public static class CommandLineGuard
             EnableNetworkProbe = enableNetworkProbe,
             ChooseLanguage = chooseLang,
             ExportInventorySource = exportSource,
-            ExportFormat = exportFormat
+            ExportFormat = exportFormat,
+            ResultFile = resultFile,
+            IgnoredArguments = ignored
         };
     }
+
+    private static bool IsOptionName(string argument) =>
+        argument.Length is > 2 and <= 40 && argument.StartsWith("--", StringComparison.Ordinal) &&
+        argument.Skip(2).All(c => char.IsAsciiLetter(c) || c == '-');
 
     public static IReadOnlyList<string> BuildSafeArgumentList(
         string languageCode,

@@ -56,7 +56,7 @@ public sealed class SchemaContractTests
         Assert.Contains(errors, e => e.Contains("$.Schema", StringComparison.Ordinal));
     }
 
-    private static void AssertValid(string schemaPath, string json)
+    internal static void AssertValid(string schemaPath, string json)
     {
         var errors = new List<string>();
         using JsonDocument doc = JsonDocument.Parse(json);
@@ -126,7 +126,7 @@ public sealed class SchemaContractTests
         _ => false,
     };
 
-    private static string FindRepoRoot()
+    internal static string FindRepoRoot()
     {
         DirectoryInfo? dir = new(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Directory.Build.props")))

@@ -15,9 +15,12 @@ Thank you for your interest in contributing to **SysLedger**!
 ## Development Workflow
 
 ```powershell
-git checkout -b feature/your-change
-dotnet build SysLedger.sln -c Release -warnaserror
-dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release
+powershell -ExecutionPolicy Bypass -File build/dev.ps1 doctor   # are the tools there?
+git switch -c feature/your-change
+powershell -ExecutionPolicy Bypass -File build/dev.ps1 run      # try it; your own settings stay untouched
+powershell -ExecutionPolicy Bypass -File build/dev.ps1 check    # build, tests, vulnerable packages: what CI checks
 ```
+
+Conventions that tools and AI agents need as well are in [AGENTS.md](AGENTS.md). How to undo a change is in [docs/ROLLBACK.md](docs/ROLLBACK.md).
 
 Open a Pull Request using the repository template with a concise summary and test verification results.

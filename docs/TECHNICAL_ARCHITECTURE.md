@@ -235,6 +235,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 | `<reports>\Reports_Index.damaged-*.json` | copy of a damaged list | until the user deletes it |
 | `<reports>\Handover` | forms, `.handover.json` records, two CSV files | until the user deletes them |
 | `%LocalAppData%\ITDeviceReporting\preferences.json` | settings and remembered handover details (never the recipient) | *Clear remembered details* removes the handover part |
+| `…\Backups\before-<version>\` | settings from before an update, for a rollback | newest three; *Clear remembered details* deletes them |
 | `…\preferences.json.damaged` | copy of unreadable settings | replaced by the next one |
 | `…\Templates`, `…\Branding` | imported forms, organization logo | until replaced or cleared |
 | `…\mask-alias.key` | key for `HOST-xxxxxx` | permanent; never in a report |

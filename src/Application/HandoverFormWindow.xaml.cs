@@ -696,11 +696,24 @@ public partial class HandoverFormWindow : Window
         _prefs.HandoverDeliveryLocation = null;
         _prefs.HandoverCommitmentText = null;
         _prefs.Save();
+        bool copiesDeleted = true;
+        try
+        {
+            SettingsBackup.DeleteAll(UserDataFolder.Root);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            App.Logger.Error("Handover", "Copies of earlier settings could not be deleted.", ex);
+            copiesDeleted = false;
+        }
+
         _editingTerms = false;
         _customTerms = null;
         ShowTerms();
         RemoveLogo();
-        ShowResult(_loc.Get("handover.ui.forgotten"));
+        ShowResult(copiesDeleted
+            ? _loc.Get("handover.ui.forgotten")
+            : _loc.Format("handover.ui.forgottenExceptCopies", SettingsBackup.Folder(UserDataFolder.Root)));
     }
 
     private void OnRemoveItem(object sender, RoutedEventArgs e)

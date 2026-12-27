@@ -131,4 +131,4 @@ Item row tags (only inside the `{{#Items}}` row):
   number, newest first, and link the new record to the chosen one. A temporary handover needs an end date on or after
   the form date; a return needs a reason.
 - The window remembers the last layout, technician name and title, organization, delivery location, your own commitment
-  text and the logo on this computer; **Clear remembered details** removes them. The recipient is never remembered.
+  text and the logo on this computer; **Clear remembered details** removes them, also from the settings copies kept for a rollback. The recipient is never remembered.

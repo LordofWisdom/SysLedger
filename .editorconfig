@@ -1,0 +1,19 @@
+# Keeps every editor on the line endings and indentation that .gitattributes and the existing files use.
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{cs,xaml,csproj,sln,props,manifest,ps1,iss}]
+end_of_line = crlf
+
+[*.{json,md,yml,yaml,xml,html,css,svg,txt}]
+end_of_line = lf
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

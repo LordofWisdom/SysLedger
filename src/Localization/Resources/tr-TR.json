@@ -989,6 +989,7 @@
   "handover.ui.forget": "Hatırlanan bilgileri temizle",
   "handover.ui.forgetTitle": "Hatırlanan bilgiler silinsin mi?",
   "handover.ui.forgotten": "Hatırlanan kurum, IT yetkilisi, teslim yeri, şablon seçimi, taahhüt metni ve logo silindi.",
+  "handover.ui.forgottenExceptCopies": "Hatırlanan bilgiler silindi, ancak eski ayarların kopyaları silinemedi. Bu klasörü kendiniz silin: {0}",
   "handover.ui.rememberNote": "Bu bilgiler yalnız bu bilgisayarda hatırlanır; teslim alan kişi hatırlanmaz.",
   "handover.ui.success": "Form hazır: {0}. Açıp yazdırın ve imzalatın.",
   "handover.ui.registerBusy": "Kayıt listesi (CSV) veya önceki bir form kaydı başka bir programda açık olduğu için şimdi güncellenemedi. Form ve kaydı güvende; liste bir sonraki formda tamamlanır.",

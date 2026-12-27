@@ -989,6 +989,7 @@
   "handover.ui.forget": "Clear remembered details",
   "handover.ui.forgetTitle": "Forget the remembered details?",
   "handover.ui.forgotten": "The remembered organization, IT officer, place, layout choice, commitment text and logo were deleted.",
+  "handover.ui.forgottenExceptCopies": "The remembered details were deleted, but copies of earlier settings could not be. Delete this folder yourself: {0}",
   "handover.ui.rememberNote": "These details are remembered on this computer only; the receiving person is never remembered.",
   "handover.ui.success": "The form is ready: {0}. Open it, print it and have it signed.",
   "handover.ui.registerBusy": "The register list (CSV) or an earlier form record is open in another program and could not be updated now. The form and its record are safe; the next form completes the list.",

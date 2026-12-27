@@ -5,7 +5,22 @@
 - [.NET 10 SDK](https://dotnet.microsoft.com/) (verified with `10.0.405`)
 - Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.6-Setup-win-x64.exe`
 
-## Build, Test & Security Audit Commands
+## Everyday Commands
+
+`build/dev.ps1` is the single entry point. Every command ends with exit code 0 only when it succeeded.
+
+| Command | What it does |
+| --- | --- |
+| `dev.ps1 doctor` | Checks the tools and changes nothing |
+| `dev.ps1 test [-Filter <text>]` | Debug build and tests |
+| `dev.ps1 check` | What CI checks before packaging: Release build, all tests, vulnerable packages |
+| `dev.ps1 run` | Starts the Debug build with its own settings folder (`SYSLEDGER_DEV_DATA`; only Debug builds read it) |
+| `dev.ps1 silent` | Masked report without a window in a temporary folder; prints the result file |
+| `dev.ps1 smoke -Packages <folder>` | Starts finished Portable and Slim packages and checks their masked reports |
+
+`global.json` selects the .NET 10 SDK, `.editorconfig` the formatting.
+
+## The Same Steps by Hand
 
 ```powershell
 # 1. Clean Release build (warnings treated as errors)
@@ -51,6 +66,9 @@ Release packages are built by GitHub Actions, not on a developer machine (SL-017
 
 ### Code Signing (SignPath Foundation, pending)
 SysLedger has applied for free code signing from the SignPath Foundation; see the *Code signing policy* in `README.md`. The signing steps in `build.yml` run only for `v*` tags **and** when the repository variable `SIGNPATH_ENABLED` is `true`. Then the workflow signs the binaries (artifact configuration `binaries`), builds the installer from the signed EXE, signs the installer (`installer`) and writes checksums last. The artifact configurations are kept in `.signpath/artifact-configurations/`. Required repository settings: secret `SIGNPATH_API_TOKEN` (entered by the owner only) and variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_POLICY_SLUG`, `SIGNPATH_ENABLED`. Inno Setup writes the uninstaller at install time, so `unins000.exe` stays unsigned.
+
+### Automated Package Check
+`build/package-smoke.ps1` starts the finished packages. In CI (`package-smoke` job, tags and manual runs) it also installs the published version, updates it, goes back and removes it. A release draft is created only after it passed. `-TestSetup` refuses to run outside CI, because it would replace the installation of the person who starts it.
 
 ### Manual Smoke Test
 1. **Masked CLI run:** `SysLedger.exe --mode Standard --lang en-US --out "$env:TEMP\sysledger-smoke" --silent --mask` exits with code 0. Search the output folder (file names and contents, including `Reports_Index.json`) for the machine name (`$env:COMPUTERNAME`), the user name and the domain: there must be no match; the file names contain `HOST-xxxxxx`.

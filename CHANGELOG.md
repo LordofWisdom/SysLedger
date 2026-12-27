@@ -27,7 +27,13 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - **Redacted diagnostic packages no longer leak identifiers in log text (`DiagnosticPackageService`):** log and exception messages inside `SysLedger_Diagnostic_*.zip` only received pattern masking (IP, MAC, UUID, profile paths), so a computer, domain or tenant name, account name or serial number written into a log message stayed readable. They now get the same identifier replacement as report free text.
 - **Diagnostic packages use the same `HOST-xxxxxx` alias as masked reports:** the package used a new random key on every export (and masked the alias a second time), so support could not match a package to a masked report from the same device. It now uses the per-installation key; the key is still never written into the package.
 
+### Added
+- **Result file for automated runs (`--result <file.json>`):** tells a script which files were written, whether the run was elevated and masked, and which arguments were not understood. Described in `docs/AUTOMATION.md` and `docs/schema/run-result.v1.json`.
+- **Rollback:** the settings are copied before a new version uses them for the first time (newest three copies). `docs/ROLLBACK.md` covers going back to an earlier version, withdrawing a release and undoing a change.
+- **For developers:** `build/dev.ps1` as single entry point, `build/package-smoke.ps1` with a CI job for installation, update, rollback and removal, `AGENTS.md`, `.editorconfig` and `global.json`.
+
 ### Changed
+- **New look:** neutral surfaces, colors taken from the logo, one comparison panel for the three reports, switches for the report options, and one type scale in all windows. Navigation stays usable in narrow windows.
 - **Clearer description of the program:** README, the About window and the file details now say that SysLedger creates both system reports and handover forms.
 - **Simpler home screen:** the report types come first with short descriptions and one highlighted button; options and folder are below. The three-step guide is shown only until the first report exists, afterwards the last report is one click away.
 - **Report options show their state in words:** the buttons on the home screen read *Installed Apps: On* or *Installed Apps: Off* instead of differing by color only.

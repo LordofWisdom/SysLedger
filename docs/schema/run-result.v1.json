@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LordofWisdom/SysLedger/docs/schema/run-result.v1.json",
+  "title": "SysLedger run result (sysledger.run-result.v1)",
+  "description": "Written by --result <file.json> after a run without a window (--silent or --export-inventory). Paths are relative to the output folder. No device value and no error text is included.",
+  "type": "object",
+  "properties": {
+    "Schema": { "const": "sysledger.run-result.v1" },
+    "AppVersion": { "type": "string" },
+    "FinishedAt": { "type": "string", "format": "date-time" },
+    "Action": { "enum": ["report", "inventory-export"] },
+    "Succeeded": { "type": "boolean" },
+    "ExitCode": { "enum": [0, 1] },
+    "Error": { "type": "string", "description": "Kind of failure. Only present when Succeeded is false; details are in the application log." },
+    "Mode": { "enum": ["Standard", "Advanced", "OnePageSummary"] },
+    "ReportId": { "type": "string" },
+    "Masked": { "type": "boolean" },
+    "Elevated": { "type": "boolean", "description": "False means that fields such as TPM and BitLocker could not be read completely." },
+    "DeviceCount": { "type": "integer" },
+    "WarningCount": { "type": "integer", "description": "Values that could not be read, or saved reports an export skipped." },
+    "IgnoredArguments": { "type": "array", "items": { "type": "string" }, "description": "Arguments that were not understood. The run used the default for them." },
+    "Files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Format": { "enum": ["PDF", "HTML", "DOCX", "CSV", "JSON"] },
+          "Path": { "type": "string" }
+        },
+        "required": ["Format", "Path"]
+      }
+    }
+  },
+  "required": ["Schema", "AppVersion", "FinishedAt", "Action", "Succeeded", "ExitCode", "WarningCount", "IgnoredArguments", "Files"]
+}

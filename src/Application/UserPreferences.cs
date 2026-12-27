@@ -36,6 +36,9 @@ public sealed class UserPreferences
     public string? HandoverCommitmentText { get; set; }
     public string? LastInventoryExportFolder { get; set; }
 
+    /// <summary>Version that wrote the settings last. Another value means the program was updated.</summary>
+    public string? LastRunVersion { get; set; }
+
     private static string PreferencesFilePath => Path.Combine(UserDataFolder.Root, "preferences.json");
 
     public static UserPreferences Load()
@@ -68,6 +71,24 @@ public sealed class UserPreferences
         {
             return new UserPreferences();
         }
+    }
+
+    /// <summary>Called once at the start of the window: keeps a copy of the settings before a new version changes them.</summary>
+    public void BackUpBeforeFirstRunOf(string version)
+    {
+        if (LastRunVersion == version) return;
+        LastRunVersion = version;
+        if (!File.Exists(PreferencesFilePath)) return;
+        try
+        {
+            SettingsBackup.Create(UserDataFolder.Root, version);
+        }
+        catch (Exception ex)
+        {
+            App.Logger.Warning("Settings", $"The settings could not be copied before the update ({ex.GetType().Name}).");
+        }
+
+        Save();
     }
 
     /// <summary>Unreadable settings are kept as a copy, because the next save writes the defaults over them.</summary>

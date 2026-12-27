@@ -16,6 +16,7 @@ public partial class App : System.Windows.Application
 
     private JsonLocalizer? _activeLocalizer;
     private volatile bool _isSilentMode;
+    private string? _resultFile;
     private readonly System.Diagnostics.Stopwatch _sessionStopwatch = System.Diagnostics.Stopwatch.StartNew();
 
     protected override void OnExit(ExitEventArgs e)
@@ -48,6 +49,18 @@ public partial class App : System.Windows.Application
             _isSilentMode = launch.Silent;
             UserPreferences prefs = UserPreferences.Load();
             Logger.DebugLoggingEnabled = prefs.DeveloperModeEnabled && prefs.VerboseDiagnosticLogging;
+            if (launch.IgnoredArguments.Count > 0)
+            {
+                Logger.Warning("AppLifecycle", $"Arguments not understood: {string.Join(", ", launch.IgnoredArguments)}.");
+            }
+
+            // Checked before any work: a caller that asks for a result file relies on it.
+            bool headless = launch.Silent || !string.IsNullOrWhiteSpace(launch.ExportInventorySource);
+            if (headless && launch.ResultFile is not null)
+            {
+                _isSilentMode = true;
+                _resultFile = RunResult.ValidatePath(launch.ResultFile);
+            }
 
             // Offline inventory export (Snipe-IT CSV / JSON) from saved reports: no window, no data collection, no network.
             if (!string.IsNullOrWhiteSpace(launch.ExportInventorySource))
@@ -65,6 +78,8 @@ public partial class App : System.Windows.Application
                 await RunSilentAsync(launch, prefs, outputDir);
                 return;
             }
+
+            prefs.BackUpBeforeFirstRunOf(ITDeviceReporting.Core.AppInfo.Version);
 
             // Apply persisted Light/Dark theme before displaying any window
             ThemeManager.Apply(ThemeManager.Parse(prefs.Theme));
@@ -136,7 +151,7 @@ public partial class App : System.Windows.Application
             if (!System.IO.Directory.Exists(source))
             {
                 Logger.Error("InventoryExport", "Source folder does not exist.", null);
-                Shutdown(1);
+                Finish(RunResult.Failed("inventory-export", new System.IO.DirectoryNotFoundException(), launch.IgnoredArguments));
                 return;
             }
 
@@ -150,13 +165,41 @@ public partial class App : System.Windows.Application
 
             InventoryExportResult result = InventoryExporter.Export(source, output, format);
             Logger.Info("InventoryExport", $"Inventory export completed (Reports={result.ReportsRead}, Devices={result.DeviceCount}, Skipped={result.Skipped.Count}).");
-            Shutdown(0);
+            Finish(new RunResult
+            {
+                Action = "inventory-export",
+                Succeeded = true,
+                DeviceCount = result.DeviceCount,
+                WarningCount = result.Skipped.Count,
+                IgnoredArguments = launch.IgnoredArguments,
+                Files = RunResult.Relative(output, result.SnipeItCsvPath, result.JsonPath),
+            });
         }
         catch (Exception ex)
         {
             Logger.Error("InventoryExport", "Inventory export failed.", ex);
-            Shutdown(1);
+            Finish(RunResult.Failed("inventory-export", ex, launch.IgnoredArguments));
         }
+    }
+
+    /// <summary>Writes the result file when one was asked for, then ends with the exit code of the run.</summary>
+    private void Finish(RunResult result)
+    {
+        int exitCode = result.ExitCode;
+        if (_resultFile is not null)
+        {
+            try
+            {
+                result.Write(_resultFile);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("RunResult", "The result file could not be written.", ex);
+                exitCode = 1;
+            }
+        }
+
+        Shutdown(exitCode);
     }
 
     private async Task RunSilentAsync(LaunchArguments launch, UserPreferences prefs, string outputDir)
@@ -206,12 +249,12 @@ public partial class App : System.Windows.Application
 
             FullDeviceReport report = await orchestrator.RunAsync(options, localizer);
             Logger.Info("SilentCli", $"Headless report completed (ReportId={report.Files.ReportId}, Warnings={report.Warnings.Count}).");
-            Shutdown(0);
+            Finish(RunResult.ForReport(report, launch.IgnoredArguments));
         }
         catch (Exception ex)
         {
             Logger.Error("SilentCli", "Headless report generation failed.", ex);
-            Shutdown(1);
+            Finish(RunResult.Failed("report", ex, launch.IgnoredArguments));
         }
         finally
         {
