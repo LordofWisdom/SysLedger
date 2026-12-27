@@ -55,14 +55,21 @@ function Test-Report([string]$Exe, [string]$Name, [bool]$HasResultFile = $true) 
     $texts = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../src/Localization/Resources/en-US.json') -Raw -Encoding utf8
     $credit = [regex]::Match($texts, '"about.createdBy": "([^"]+)"').Groups[1].Value
     if (-not $credit) { throw 'The author line was not found in en-US.json' }
-    $private = @($env:COMPUTERNAME, $env:USERNAME) | Where-Object { $_ -and $_.Length -ge 4 }
-    foreach ($file in Get-ChildItem -LiteralPath $out -Recurse -File) {
-        $text = if ($file.Extension -in '.html', '.json', '.csv') { Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8 } else { '' }
-        $text = $text.Replace([Net.WebUtility]::HtmlEncode($credit), '').Replace($credit, '')
-        foreach ($value in $private) {
-            if ($file.Name -like "*$value*" -or $text -match ('(?i)(?<!\w)' + [regex]::Escape($value) + '(?!\w)')) { throw "$Name left a real name in a masked $($file.Extension) file" }
+    $private = @(@{ Label = '<computer>'; Value = $env:COMPUTERNAME }, @{ Label = '<user>'; Value = $env:USERNAME }) | Where-Object { $_.Value -and $_.Value.Length -ge 4 }
+    $leaks = @(foreach ($file in Get-ChildItem -LiteralPath $out -Recurse -File) {
+        $lines = if ($file.Extension -in '.html', '.json', '.csv') { @(Get-Content -LiteralPath $file.FullName -Encoding utf8) } else { @() }
+        foreach ($name in $private) {
+            if ($file.Name -like "*$($name.Value)*") { "$($file.Extension) file name contains $($name.Label)" }
+            $pattern = '(?i)(?<!\w)' + [regex]::Escape($name.Value) + '(?!\w)'
+            foreach ($line in $lines) {
+                $text = $line.Replace([Net.WebUtility]::HtmlEncode($credit), '').Replace($credit, '')
+                $match = [regex]::Match($text, $pattern)
+                # The place is shown, the name itself is not.
+                if ($match.Success) { "$($file.Extension): " + [regex]::Replace($text.Substring([Math]::Max(0, $match.Index - 80), [Math]::Min(160, $text.Length - [Math]::Max(0, $match.Index - 80))), $pattern, $name.Label).Trim() }
+            }
         }
-    }
+    })
+    if ($leaks.Count -gt 0) { throw "$Name left a real name in a masked report:`n" + (($leaks | Select-Object -First 12) -join "`n") }
     Write-Host "passed  $Name"
 }
 
