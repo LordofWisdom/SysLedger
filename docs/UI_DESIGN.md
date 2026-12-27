@@ -1,6 +1,6 @@
 # User Interface Guide — SysLedger
 
-How the windows are built and which rules they follow. It describes the current branch, including changes listed under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). For the code behind it see [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md).
+How the windows are built and which rules they follow. It describes the current branch, including changes in [CHANGELOG.md](../CHANGELOG.md). For the code behind it see [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md).
 
 ## 1. Who It Is For
 
@@ -30,6 +30,16 @@ flowchart LR
 5. **No false praise, no guesses.** A value that could not be read is `Unverified` / `Doğrulanamadı`. An empty warning list is not the same as a complete report, so the two are worded differently.
 6. **Color is never the only signal.** Every colored label also has text or an icon.
 7. **Both languages, both themes, small windows.** Every change is checked in Turkish and English, light and dark, and at a narrow width.
+
+### Look
+
+- **Neutral surfaces, color for meaning.** Navy and blue come from the logo and mark the main action, links and the selected state. Icons take the text color.
+- **Group with space and hairlines, not with boxes in boxes.** The three reports are one panel with three columns.
+- **A setting that is on or off is a switch** with its state in words. A choice between views is a segmented control.
+- **One type scale:** page title 22 to 26, section 15 to 18, text 12.5 to 13.5, never below 12. SemiBold for emphasis; no capital-letter labels.
+- **The preview of a report is a real window** that WPF cannot clip. Give it a star-sized row, never a minimum height.
+
+`InterfaceRulesTests` checks the parts of this that can be read from the files.
 
 ## 3. Screens
 
@@ -63,15 +73,15 @@ Colors are named by role in `Themes/LightTheme.xaml` and `Themes/DarkTheme.xaml`
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Window background, `AppBgBrush` | `#F1F5F9` | `#0A101F` |
-| Card, `SurfaceBrush` | `#FFFFFF` | `#121E33` |
-| Text, `TextPrimaryBrush` | `#0F172A` | `#F1F5F9` |
-| Secondary text, `TextMutedBrush` | `#52647A` | `#A8B8CD` |
-| Main button, `PrimaryButtonBrush` | `#1D4ED8` | `#2563EB` |
-| Main button under the mouse, `PrimaryHoverBrush` | `#1E40AF` | `#1D4ED8` |
-| Input outline, `InputBorderBrush` | `#7488A0` | `#6C84A8` |
-| Keyboard focus, `FocusRingBrush` | `#3478EC` | `#3B82F6` |
-| Dangerous action, `DangerSolidBrush` | `#B91C1C` | `#DC2626` |
+| Window background, `AppBgBrush` | `#F5F5F7` | `#1C1C1E` |
+| Card, `SurfaceBrush` | `#FFFFFF` | `#28282B` |
+| Text, `TextPrimaryBrush` | `#1D1D1F` | `#F0F0F3` |
+| Secondary text, `TextMutedBrush` | `#5C5C64` | `#B0B0B8` |
+| Main button, `PrimaryButtonBrush` | `#0F3560` | `#0B78B7` |
+| Main button under the mouse, `PrimaryHoverBrush` | `#17497F` | `#086496` |
+| Input outline, `InputBorderBrush` | `#83838C` | `#85858F` |
+| Keyboard focus, `FocusRingBrush` | `#0369A1` | `#66B6E6` |
+| Dangerous action, `DangerSolidBrush` | `#B3261E` | `#C4322B` |
 
 `ThemeContrastTests` fails the build when text falls below 4.5 : 1 or an input outline or the focus ring below 3 : 1 (WCAG 2.2, 1.4.3 and 1.4.11), or when a name exists in only one theme. This checks the listed color pairs; it is not a complete accessibility audit.
 

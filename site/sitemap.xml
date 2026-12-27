@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://lordofwisdom.github.io/SysLedger/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lordofwisdom.github.io/SysLedger/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lordofwisdom.github.io/SysLedger/tr/"/>
+  </url>
+  <url>
+    <loc>https://lordofwisdom.github.io/SysLedger/tr/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lordofwisdom.github.io/SysLedger/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lordofwisdom.github.io/SysLedger/tr/"/>
+  </url>
+</urlset>

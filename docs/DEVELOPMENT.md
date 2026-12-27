@@ -76,6 +76,13 @@ SysLedger has applied for free code signing from the SignPath Foundation; see th
 3. **Update check preserved (existing install):** with `"CheckUpdatesOnStartup": true` in `preferences.json`, the checkbox stays checked after an upgrade.
 4. **GUI report:** generate a One-Page Summary and a Standard report from the main window, open the PDF and HTML, and confirm both languages render without raw localization keys.
 
+## Web Page
+`site/` holds the English and Turkish page: static files, no script, nothing loaded from elsewhere. `build/site.ps1 -Output <folder>` adds the pictures from `docs/screenshots` and `assets`. `WebPageTests` checks the version, both languages, the content security policy and the search texts.
+
+`pages.yml` publishes it from `main`, but only after the maintainer has (1) selected *Settings → Pages → Source: GitHub Actions* and (2) set the repository variable `PAGES_ENABLED` to `true`. Do this after the release whose version the page shows. To take the page down, set the variable to `false` and unpublish the site in the same settings page.
+
+`assets/social-preview.html` is the source of `social-preview.png`. GitHub does not read that file: upload it under *Settings → General → Social preview*.
+
 ## Version Synchronization
 The version number lives in exactly one place: `<Version>` in `Directory.Build.props`.
 - `<AssemblyVersion>` and `<FileVersion>` are derived from it (`$(Version).0`).

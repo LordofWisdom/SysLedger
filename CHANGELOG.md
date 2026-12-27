@@ -33,6 +33,7 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - **For developers:** `build/dev.ps1` as single entry point, `build/package-smoke.ps1` with a CI job for installation, update, rollback and removal, `AGENTS.md`, `.editorconfig` and `global.json`.
 
 ### Changed
+- **README and web page:** shorter README in both languages, and a page for GitHub Pages (`site/`) with structured data for search engines; `llms.txt` states when the program fits and when it does not.
 - **New look:** neutral surfaces, colors taken from the logo, one comparison panel for the three reports, switches for the report options, and one type scale in all windows. Navigation stays usable in narrow windows.
 - **Clearer description of the program:** README, the About window and the file details now say that SysLedger creates both system reports and handover forms.
 - **Simpler home screen:** the report types come first with short descriptions and one highlighted button; options and folder are below. The three-step guide is shown only until the first report exists, afterwards the last report is one click away.
@@ -53,6 +54,8 @@ Masking gaps closed, handover forms with a register, offline inventory export, a
 - `AI_DISCLOSURE.md` describes the human approval gates and who ran which live checks.
 
 ### Fixed
+- **Report Center in a narrow window:** the preview covered the footer. It stays inside its card now.
+- ***Select all* in Report Center** did nothing when a screen reader changed the box.
 - **Own forms without tags that show both parties side by side** (*Teslim Eden | Teslim Alan*) got the recipient's name and title in both places. Each side now gets its own person.
 - **English return forms without tags:** *Received By* was filled with the person who returns the equipment, and the old name next to *Returned By* stayed.
 - **Old titles such as "Teknisyen" and serial numbers written "S/N: …"** next to their label stayed on forms made from a filled one. Printed note rows without a colon and statements after *Teslim Alan:* are no longer replaced.

@@ -1,47 +1,56 @@
 # SysLedger
 
-> SysLedger reads the hardware, software and health of a Windows 10/11 computer and turns them into a system report and a ready-to-sign equipment handover form. Open source, offline, no server, and it changes no setting on the computer.
+> Free, open-source Windows 10/11 program that reads the hardware, software, network, security and health of one computer and creates a system report (PDF, HTML, JSON, CSV, DOCX) and an equipment handover form that is ready to print and sign. It works offline, needs no server, and changes no setting on the computer.
 
-- **Current Version:** v0.9.6 (Active Development)
-- **License:** MIT License (Free & Open Source)
-- **Author:** Mustafa Gültekin
-- **Repository:** https://github.com/LordofWisdom/SysLedger
-- **Releases:** https://github.com/LordofWisdom/SysLedger/releases
-- **Platform:** Windows 10 (64-bit, 1809+) and Windows 11 (64-bit)
-- **Tech Stack:** C#, .NET 10 LTS (WPF + Headless Silent CLI), native Windows WMI/CIM, Win32 (`CfgMgr32`, `User32`, `Shell32`, `Propsys`), `PDFsharp 6.2.4` (MIT)
-- **Languages:** English (`en-US`) and Turkish (`tr-TR`)
-- **Former Name:** SysBrief (v0.9.0 – v0.9.2); the SysLedger installer replaces an existing SysBrief installation and keeps user data
+- Version: 0.9.6 (preview; see the releases page for the latest published version)
+- License: MIT, free of charge
+- Author: Mustafa Gültekin
+- Systems: Windows 10 (64-bit, 1809 or later) and Windows 11 (64-bit)
+- Languages: English and Turkish, for the program and the documents
+- Repository: https://github.com/LordofWisdom/SysLedger
+- Download: https://github.com/LordofWisdom/SysLedger/releases/latest
+- Former name: SysBrief (0.9.0 to 0.9.2)
 
-## What SysLedger Solves
+## When it fits
 
-SysLedger is a lightweight, zero-telemetry, strictly read-only Windows system information and IT asset inventory utility designed for system administrators, helpdesk teams, MSPs, and air-gapped enterprise environments. It requires no server, no database, no agent installation, no internet connection, and no installed web browser to generate print-ready A4 PDF reports.
+- Documenting a computer for records, audits or support: One-Page Summary, Standard or Advanced report
+- Handing over, lending or taking back a laptop, with the device, serial number and connected equipment filled in; the organization's own Word form can be used
+- Comparing two reports of the same computer, for example before and after a repair
+- Collecting reports without a window through Intune, SCCM, Group Policy or a script
+- Computers without internet access
+- Exporting saved reports for the Snipe-IT importer
 
-## Verified Core Capabilities (v0.9.6)
+## When it does not fit
 
-- **Three Reporting Modes:**
-  - **One-Page Summary Report:** Strict single-page A4 PDF and HTML executive sheet with structured physical condition checkboxes and technician name/signature/date sign-off.
-  - **Standard Reporting:** Hardware inventory, BIOS/UEFI, motherboard, CPU, RAM DIMMs, GPU, physical/logical storage, OS & licensing, Entra ID / Active Directory Domain / Workgroup join status, security controls, network adapters, and categorized installed software.
-  - **Advanced Reporting:** Full Standard scope plus active peripheral discovery (EDID monitors, docking stations, power, HID, USB), 30-day Windows Event Log diagnostics, local `Minidump`/`MEMORY.DMP` metadata inspection, offline Windows Update / KB analysis, pending reboot indicators, deterministic 0–100 device health score, and independent Data Coverage (%).
-- **Multi-Source Hardware Serial Number Verification:** Cross-checks `Win32_BIOS`, `Win32_ComputerSystemProduct`, `Win32_SystemEnclosure`, and `Win32_BaseBoard`, rejects OEM placeholders (e.g., `To Be Filled By O.E.M.`, `Default string`), detects conflicts, and reports explicit verification states (`Verified`, `Detected`, `Missing`, `InvalidPlaceholder`, `Conflicting`, `Unavailable`) without fabricating values.
-- **Categorized 32-bit & 64-bit Installed Software Inventory:** Scans `HKLM` (64-bit & 32-bit/WOW6432Node) and `HKCU` Uninstall hives, deduplicates entries, separates 64-bit vs 32-bit and System vs User installs, normalizes ISO-8601 install dates, and classifies apps across 11 enterprise categories (`Operating System`, `Security / Antivirus`, `Office & Productivity`, `Development Tools`, `Remote Access`, `Network Tools`, `Drivers & Utilities`, `Database`, `Virtualization`, `Browsers`, `Other`).
-- **Rich Multi-Adapter Network Inventory:** Combines .NET `NetworkInterface`, WMI, and NIC registry metadata to report Physical vs Virtual vs VPN adapters, Ethernet vs Wi-Fi media types, connection status, IPv4 & IPv6 addresses, subnet masks/CIDR prefixes, MAC addresses, DHCP, gateways, DNS servers, link speeds, and configured VLAN IDs (never guessed when unconfigured).
-- **Browser-Independent Native A4 PDF + Offline HTML/JSON/CSV/DOCX:** Generates PDFs directly in-process via `PDFsharp 6.2.4` (no Edge/Chrome required), single-file HTML5 with SHA-256 CSP, CMDB-ready `schemaVersion: 1` JSON with in-app Two-Report Diff, OWASP-safe Excel CSV, and optional dependency-free DOCX.
-- **Report Comparison with Analysis:** Select two archived reports in Report Center and compare them: overall trend (Improved / Regressed / Mixed / Stable), key findings, hardware, serial-number, network adapter and software changes, filters, and a Markdown summary for tickets.
-- **Technician & Handover Details:** Technician name, asset tag, assigned user, physical condition and notes are entered once and appear in every output format and the One-Page sign-off block.
-- **Headless Fleet Automation (`--silent`) & Privacy Masking (`--mask`):** Unattended CLI execution for GPO, Microsoft Intune, and SCCM with optional PII/identifier masking.
-- **Developer Mode & Diagnostic Export Center:** Opt-in Developer Options in Settings exporting a standardized, privacy-masked `SysLedger_Diagnostic_YYYYMMDD_HHMMSS.zip` (structured JSONL logs, WMI query timings/error codes, hardware/software/network JSON+CSV snapshots, SHA-256 manifest, and a 14-section `DEVELOPER_SUMMARY.md`) for multi-device Windows 10/11 troubleshooting.
+- Central asset management, network discovery or remote management
+- Electronic signatures: forms are printed and signed by hand
+- macOS, Linux or Windows on ARM (ARM64 is not tested)
 
-## Key Documentation
+## Facts that are often asked
 
-- [README (English)](README.md): Overview, installation, GUI & CLI usage, architecture, and sample outputs.
-- [README (Turkish)](README_TR.md): Full Turkish documentation.
-- [Sample Reports (Synthetic)](examples/README.md): Real generated PDF, HTML, JSON, and CSV examples (`CORP-LT-07`).
-- [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md): Layers, data flow, score rules, archive repair, handover forms, trust boundaries, and where to change what.
-- [User Interface Guide](docs/UI_DESIGN.md): Screen map, design rules, messages, colors, and accessibility.
-- [Handover Templates](docs/HANDOVER_TEMPLATES.md) and [Handover Data](docs/HANDOVER_DATA.md): Form tags, register columns, and inventory export.
-- [Privacy](PRIVACY.md): What is collected, masked, and stored.
-- [Enterprise Field Test Scenarios](docs/TESTING_ENTERPRISE_SCENARIOS.md): Multi-device test plans for Windows 10/11, Entra ID, Domain, and Workgroup environments.
-- [Known Limitations](docs/KNOWN_LIMITATIONS.md): Honest boundaries, unsigned binary status, and untested environments.
-- [Security Policy](SECURITY.md): Offline-first threat model, masking rules, and vulnerability reporting.
-- [AI Development Disclosure](AI_DISCLOSURE.md): Transparent record of AI tools and human engineering oversight.
-- [Changelog](CHANGELOG.md): Full version history from v0.9.0 to v0.9.6.
+- It sends no device data anywhere. The check for a new version and the test of the local network are the only features that use a connection; both are off by default.
+- Administrator rights are optional. Without them, some fields such as TPM, BitLocker and drive health can be marked "Unverified". Values that could not be read are never guessed.
+- Masking (`--mask`) hides serial numbers, names, addresses and accounts; the computer gets a stable alias such as HOST-1A2B3C.
+- The packages are not code-signed yet, so Windows SmartScreen may warn. SHA-256 checksums are published with every release.
+
+## Run it without a window
+
+    SysLedger.exe --silent --mode Standard --lang en-US --mask --out C:\ITReports --result C:\ITReports\result.json
+
+Exit code 0 means the reports were written. The program prints nothing; read the result file.
+
+## Documentation
+
+- [Overview](https://github.com/LordofWisdom/SysLedger/blob/main/README.md) and [Turkish overview](https://github.com/LordofWisdom/SysLedger/blob/main/README_TR.md)
+- [Automation](https://github.com/LordofWisdom/SysLedger/blob/main/docs/AUTOMATION.md): arguments, exit codes, result file
+- [JSON schemas](https://github.com/LordofWisdom/SysLedger/tree/main/docs/schema): report, inventory export and result file
+- [Handover forms](https://github.com/LordofWisdom/SysLedger/blob/main/docs/HANDOVER_TEMPLATES.md) and [handover data](https://github.com/LordofWisdom/SysLedger/blob/main/docs/HANDOVER_DATA.md)
+- [Privacy](https://github.com/LordofWisdom/SysLedger/blob/main/PRIVACY.md): every field, masked or not
+- [Security](https://github.com/LordofWisdom/SysLedger/blob/main/SECURITY.md)
+- [Rollback](https://github.com/LordofWisdom/SysLedger/blob/main/docs/ROLLBACK.md)
+- [Known limitations](https://github.com/LordofWisdom/SysLedger/blob/main/docs/KNOWN_LIMITATIONS.md) and [test report](https://github.com/LordofWisdom/SysLedger/blob/main/docs/TEST_REPORT.md)
+- [Sample reports with demo data](https://github.com/LordofWisdom/SysLedger/blob/main/examples/README.md)
+
+## For agents that change the code
+
+- [AGENTS.md](https://github.com/LordofWisdom/SysLedger/blob/main/AGENTS.md): commands and conventions
