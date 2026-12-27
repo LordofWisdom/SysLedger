@@ -121,7 +121,9 @@
                                       FontWeight="SemiBold"
                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                       VerticalAlignment="Center"
-                                      Click="OnSelectAllClicked">
+                                      Checked="OnSelectAllToggled"
+                                      Unchecked="OnSelectAllToggled"
+                                      Indeterminate="OnSelectAllToggled">
                                 <CheckBox.ContentTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"/>
@@ -337,7 +339,7 @@
                     </DockPanel>
 
                     <!-- Row 3: In-App Preview Surface -->
-                    <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource SurfaceAltBrush}" MinHeight="200">
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource SurfaceAltBrush}">
                         <Grid>
                             <wv2:WebView2 x:Name="PreviewWebView" Visibility="Collapsed"/>
                             <Border x:Name="PanelPreviewFallback" Background="{DynamicResource SurfaceAltBrush}" Padding="24">

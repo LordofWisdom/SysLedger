@@ -418,8 +418,8 @@ public sealed class ReportDiffService
         if (swAdded + swRemoved + swUpdated > 0)
         {
             highlights.Add(isTr
-                ? $"Yazılım değişimleri: +{swAdded} yeni, -{swRemoved} kaldırılan, {swUpdated} güncellenen."
-                : $"Software changes: +{swAdded} installed, -{swRemoved} removed, {swUpdated} updated.");
+                ? $"Yazılım değişimleri: {swAdded} yeni, {swRemoved} kaldırılan, {swUpdated} güncellenen."
+                : $"Software changes: {swAdded} installed, {swRemoved} removed, {swUpdated} updated.");
         }
 
         if (highlights.Count == 0)

@@ -36,6 +36,7 @@ public partial class ReportCenterView : UserControl, IDisposable
     private bool _isActive;
     private bool _disposed;
     private int _previewLoadSeq;
+    private bool _updatingSelectAll;
     private bool _isBulkDeleting;
 
     public int ArchiveCount => _vm.Count;
@@ -341,9 +342,10 @@ public partial class ReportCenterView : UserControl, IDisposable
         }
     }
 
-    private void OnSelectAllClicked(object sender, RoutedEventArgs e)
+    // State events instead of Click: a screen reader changes the box without a click.
+    private void OnSelectAllToggled(object sender, RoutedEventArgs e)
     {
-        if (_currentItems.Count == 0) return;
+        if (_updatingSelectAll || _currentItems.Count == 0) return;
 
         // If all visible items are already checked, clear all; otherwise check all visible items
         bool allVisibleChecked = _currentItems.All(i => i.IsChecked);
@@ -369,6 +371,7 @@ public partial class ReportCenterView : UserControl, IDisposable
     {
         if (_loc is null) return;
 
+        _updatingSelectAll = true;
         int visibleTotal = _currentItems.Count;
         int visibleChecked = _currentItems.Count(i => i.IsChecked);
 
@@ -387,6 +390,7 @@ public partial class ReportCenterView : UserControl, IDisposable
             ChkSelectAll.IsChecked = null;
             ChkSelectAll.Content = _loc.Get("center.bulk.selectAll");
         }
+        _updatingSelectAll = false;
 
         BadgeSelectedCount.Visibility = visibleChecked > 0 ? Visibility.Visible : Visibility.Collapsed;
         PanelBulkActions.Visibility = BadgeSelectedCount.Visibility;
@@ -540,7 +544,8 @@ public partial class ReportCenterView : UserControl, IDisposable
             ColRightPreview.Width = new GridLength(0);
             VerticalSplitter.Visibility = Visibility.Collapsed;
 
-            RowSplitTop.Height = new GridLength(225, GridUnitType.Pixel);
+            // The preview is a real window: WPF cannot clip it, so the list gives way before the preview leaves the card.
+            RowSplitTop.Height = new GridLength(Math.Clamp(e.NewSize.Height * 0.28, 130, 225), GridUnitType.Pixel);
             RowSplitGap.Height = new GridLength(10, GridUnitType.Pixel);
             RowSplitBottom.Height = new GridLength(1, GridUnitType.Star);
 
