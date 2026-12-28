@@ -19,12 +19,17 @@ This guide provides structured test plans for validating **SysLedger v0.9.6** ac
 | **ENV-09** | Multi-NIC / VPN / VLAN Endpoint | Corporate | Standard / Admin | Physical (Ethernet + Wi-Fi) + VPN (Cisco/WireGuard/OpenVPN/FortiClient/GlobalProtect) + WSL/Hyper-V classification, 4G/5G card as *Mobile Broadband*, IPv4/IPv6 + subnet masks, optional VLAN registry detection |
 | **ENV-10** | High-DPI Display (125% / 150%) | Windows 10 / 11 | Standard | Header responsiveness, Settings cards, Search input focus/placeholder/clear button, Report Center preview & empty-state return |
 
+| **ENV-11** | Windows 10 / 11, Entra ID or domain joined | Standard user, password of **another** administrator account typed | Admin (other account) | Reports and diagnostic packages in the folders of the signed-in user; *Open Folder* works without *access denied*; signed-in user and that user's programs in the report |
+| **ENV-12** | Windows 10 / 11, Entra ID or domain joined | Signed-in user is a local administrator | Admin (same account) | No password asked; same folder as without administrator rights |
+
 ---
 
 ## 2. Functional Verification Checklist per Device
 
 1. **UI & Navigation:**
-   - [ ] Generate a One-Page Summary report -> open **Report Center** -> delete the generated report -> click **Generate Report** tab (or empty-state **Generate Another Report** button) and confirm immediate return to mode selection cards.
+   - [ ] Create a One-Page Summary -> open **Report Center** -> delete the report -> click the **Create Report** tab (or the button of the empty list) and confirm that the start screen appears at once.
+   - [ ] Press **Share** on the result screen: *Copy Report* and Ctrl+V in Teams or Outlook adds the PDF; with *Hide identifying data* the file is called `HOST-…` and shows no name, serial number or address.
+   - [ ] Turn on the administrator switch and type another account's password: the report is in the `Documents` folder of the signed-in user, and that user can open and delete it.
    - [ ] Click inside the **Report Center** search box without typing: verify placeholder disappears cleanly on focus, caret sits cleanly at index 0, no accidental full-box highlight occurs, typing filters results, `✕` button and `Esc` key clear cleanly.
 2. **One-Page Summary PDF & HTML (Windows 10 & 11):**
    - [ ] Confirm PDF is strictly **1 page** (`Page 1 / 1`).

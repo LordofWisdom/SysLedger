@@ -686,6 +686,40 @@
     </Style>
     <Style TargetType="RadioButton" BasedOn="{StaticResource ThemedRadioButton}"/>
 
+    <!-- One answer of a short list, with a line that explains it. The whole row can be clicked. -->
+    <Style x:Key="ChoiceRow" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,2">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Left" Width="18" Height="18" VerticalAlignment="Top" Margin="0,2,13,0">
+                                <Ellipse x:Name="ring" Fill="{DynamicResource InputBgBrush}" Stroke="{DynamicResource InputBorderBrush}" StrokeThickness="1.4"/>
+                                <Ellipse x:Name="mark" Width="7" Height="7" Fill="White" Visibility="Collapsed"/>
+                            </Grid>
+                            <ContentPresenter/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="row" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="row" Property="Background" Value="{DynamicResource RowSelectedBrush}"/>
+                            <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                            <Setter TargetName="ring" Property="Fill" Value="{DynamicResource PrimaryButtonBrush}"/>
+                            <Setter TargetName="ring" Property="Stroke" Value="{DynamicResource PrimaryBrush}"/>
+                            <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Fluent-Style Toggle Switch for Settings Rows -->
     <Style x:Key="ToggleSwitchCheckBox" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>

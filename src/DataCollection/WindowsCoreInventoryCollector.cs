@@ -377,7 +377,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                         using RegistryKey? sub = root.OpenSubKey(childName);
                         if (sub is null) continue;
                         UninstallEntry entry = ReadUninstallEntry(sub);
-                        string file = architecture == "32-bit" ? ReadProgramArchitecture(entry.DisplayIcon) : string.Empty;
+                        string file = architecture != "64-bit" ? ReadProgramArchitecture(entry.DisplayIcon) : string.Empty;
                         if (SoftwareInventoryRules.ToProgram(entry, scope, architecture, source, file) is { } program)
                         {
                             SoftwareInventoryRules.AddOrMerge(programs, program);

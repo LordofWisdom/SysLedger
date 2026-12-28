@@ -93,8 +93,8 @@ public sealed class InstalledSoftwareNoticeTests : IDisposable
     }
 
     [Theory]
-    [InlineData("tr-TR", "Yüklü Uygulamalar: Kapalı", "Yüklü Uygulamalar: Açık")]
-    [InlineData("en-US", "Installed Apps: Off", "Installed Apps: On")]
+    [InlineData("tr-TR", "Yüklü programlar: Kapalı", "Yüklü programlar: Açık")]
+    [InlineData("en-US", "Installed programs: Off", "Installed programs: On")]
     public void OptionButtonTextNamesItsState(string lang, string off, string on)
     {
         var loc = new JsonLocalizer(lang);

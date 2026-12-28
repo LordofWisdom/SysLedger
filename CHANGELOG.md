@@ -5,6 +5,10 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 ## [Unreleased]
 
 ### Changed
+- **Creating a report takes one choice and one button.** The start screen asks which report you need and remembers the answer. Options are folded away and one line says what is on. The three-step guide is gone.
+- **No question before the report:** the program no longer stops to ask about administrator rights. A switch beside the button turns them on, and the result screen offers to create the report again as administrator when fields are missing.
+- **Result screen:** *Open Report*, *Share* and *Create Handover Form* come first; the single files are folded. The number of warnings appears only when there are any.
+- **Plain words:** *Mask Sensitive Data* is now *Hide identifying data* (Turkish: *Kimlik bilgilerini gizle*), and the steps of a running report say what is being read. The command line keeps `--mask`.
 - **Drives with a Windows warning:** the report showed *Warning* in the drive table only. It now adds a medium finding and lowers the storage score by 25, so scores can be lower than in v0.9.6. A drive that already has a finding for failure or wear is not counted twice.
 - **Administrator question answered with *No*:** the program says that the report continues without administrator rights. When Windows could not start it as administrator, it says that instead and how to try again.
 - **BitLocker finding:** it is now called *Not Protected by BitLocker*, because it also appears while BitLocker is suspended or still encrypting. The recommendation mentions resuming it.
@@ -16,6 +20,13 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - `SECURITY.md` says which version is supported, what to expect after a report and how to install the program on managed computers. The two reports about v0.9.3 moved to `docs/history/`.
 
 ### Fixed
+- **Reports went to the administrator's folders** when a standard user typed the password of another account, as is usual on Entra ID and domain computers. Reports, diagnostic packages and the suggested folders now belong to the person signed in to Windows. The report also names that person, and programs, printers and the work account are read from that person's settings instead of the administrator's. When those settings cannot be read, the report has a warning.
+- **Folders opened by the program** in that case are shown in the Windows Explorer of the signed-in user, so they no longer end with *access denied*. A folder that only the administrator can open is named in a message.
+- **Computers without a TPM** say so instead of *Unverified*, when the program ran as administrator and Windows answered.
+- **Programs marked as 32-bit** that are 64-bit: the program file is checked when the entry in Windows leaves it open.
+- **Drive state and driver version** that Windows gave were missing for some drives and network cards.
+- **IP-HTTPS and similar tunnels** are virtual adapters and are listed only while connected.
+- **Program categories:** Acronis Cyber Protect, the Teams installer and printer software of Ricoh, Lexmark, Kyocera, Xerox and Konica Minolta were under *Other*.
 - **Printed HTML report:** the program list was cut off at the right edge of the paper, so the installation date, architecture and scope were missing. All columns fit on A4 now.
 - **Program categories in Turkish reports** were in English (*Other*, *Development Tools*). HTML, PDF, Word and CSV show them in Turkish now; the JSON file keeps the English values, so programs that read it need no change.
 - **Processor load** is read a second time when Windows gives no value the first time, so the health score changes less between two reports. With several processors it is the average instead of the value of the first one.
@@ -38,6 +49,8 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **Unread values are visible:** program entries, restart indicators and join states that cannot be read add a collection warning. Settings that cannot be read or saved, an unusable report folder, a damaged report list and unreadable report files are written to the log.
 
 ### Added
+- **Share a report** from the result screen, the start screen or Report Center: copy the file to paste it into a chat or mail, start a mail, save a copy or show it in its folder. The program itself sends nothing.
+- **Share without identifying data** also after the report was created: a switch in the Share window makes a masked PDF from the saved report. The original stays as it is. When the copy cannot be made, nothing is shared.
 - `Sprint10ConsistencyTests` creates reports under five Windows regions and compares them. The build now rejects text comparisons that depend on the Windows language (CA1304, CA1309, CA1310, CA1311).
 - `GoldenReportTests` compares whole reports with stored ones; `Sprint08ReadingRulesTests` covers the answers Windows can give about BitLocker and drives, `Sprint09ReadingRulesTests` those about network adapters, installed programs and the join state.
 

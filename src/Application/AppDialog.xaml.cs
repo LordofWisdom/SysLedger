@@ -17,8 +17,7 @@ public enum DialogKind
 public enum DialogAnswer
 {
     Cancel,
-    Primary,
-    Secondary
+    Primary
 }
 
 /// <summary>
@@ -59,7 +58,7 @@ public partial class AppDialog : Window
     public static void Inform(DependencyObject? host, ILocalizer loc, string title, string message, DialogKind kind = DialogKind.Info)
     {
         var dialog = new AppDialog(title, message, kind);
-        dialog.SetButtons(loc.Get("dialog.ok"), secondary: null, cancel: null);
+        dialog.SetButtons(loc.Get("dialog.ok"), cancel: null);
         dialog.ShowFor(host);
     }
 
@@ -67,39 +66,13 @@ public partial class AppDialog : Window
     public static bool Confirm(DependencyObject? host, ILocalizer loc, string title, string message, string action, DialogKind kind = DialogKind.Info)
     {
         var dialog = new AppDialog(title, message, kind);
-        dialog.SetButtons(action, secondary: null, loc.Get("dialog.cancel"), dangerous: kind is DialogKind.Danger or DialogKind.Warning);
+        dialog.SetButtons(action, loc.Get("dialog.cancel"), dangerous: kind is DialogKind.Danger or DialogKind.Warning);
         return dialog.ShowFor(host) == DialogAnswer.Primary;
     }
 
-    /// <summary>Offers two ways to go on, with an optional check box such as "do not ask again".</summary>
-    public static DialogAnswer Choose(
-        DependencyObject? host,
-        ILocalizer loc,
-        string title,
-        string message,
-        string primary,
-        string secondary,
-        string? option,
-        out bool optionChecked)
-    {
-        var dialog = new AppDialog(title, message, DialogKind.Info);
-        dialog.SetButtons(primary, secondary, loc.Get("dialog.cancel"));
-        if (option is not null)
-        {
-            dialog.ChkOption.Content = option;
-            dialog.ChkOption.Visibility = Visibility.Visible;
-        }
-
-        DialogAnswer answer = dialog.ShowFor(host);
-        optionChecked = dialog.ChkOption.IsChecked == true;
-        return answer;
-    }
-
-    private void SetButtons(string primary, string? secondary, string? cancel, bool dangerous = false)
+    private void SetButtons(string primary, string? cancel, bool dangerous = false)
     {
         BtnPrimary.Content = primary;
-        BtnSecondary.Content = secondary;
-        BtnSecondary.Visibility = secondary is null ? Visibility.Collapsed : Visibility.Visible;
         BtnCancel.Content = cancel;
         BtnCancel.Visibility = cancel is null ? Visibility.Collapsed : Visibility.Visible;
 
@@ -134,6 +107,5 @@ public partial class AppDialog : Window
     }
 
     private void OnPrimary(object sender, RoutedEventArgs e) => Finish(DialogAnswer.Primary);
-    private void OnSecondary(object sender, RoutedEventArgs e) => Finish(DialogAnswer.Secondary);
     private void OnCancel(object sender, RoutedEventArgs e) => Finish(DialogAnswer.Cancel);
 }

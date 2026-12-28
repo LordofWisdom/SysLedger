@@ -298,6 +298,7 @@
                     <!-- Row 1: one main action, the frequent ones beside it, the rest in a menu -->
                     <WrapPanel Grid.Row="1" Margin="0,2,0,6">
                         <Button x:Name="BtnCenterOpen" Style="{StaticResource PrimaryButton}" Height="34" Padding="17,0" FontSize="12.5" Click="OnCenterOpen" Margin="0,0,8,6" IsEnabled="False"/>
+                        <Button x:Name="BtnCenterShare" Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Click="OnCenterShare" Margin="0,0,8,6" IsEnabled="False"/>
                         <Button x:Name="BtnCenterHandover" Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Click="OnCenterHandover" Margin="0,0,8,6" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                         <Button x:Name="BtnCenterCompare" Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Click="OnCenterCompare" Margin="0,0,8,6" IsEnabled="False" ToolTipService.ShowOnDisabled="True"/>
                         <Button x:Name="BtnCenterMore" Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Click="OnCenterMore" Margin="0,0,0,6" IsEnabled="False">

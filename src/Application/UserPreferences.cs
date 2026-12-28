@@ -38,6 +38,12 @@ public sealed class UserPreferences
     public string? HandoverCommitmentText { get; set; }
     public string? LastInventoryExportFolder { get; set; }
 
+    /// <summary>The report chosen the last time on the home screen.</summary>
+    public string? LastReportMode { get; set; }
+
+    /// <summary>Ask Windows for administrator rights before each report. Off by default: a report must not need a password.</summary>
+    public bool ReadAsAdministrator { get; set; }
+
     /// <summary>Version that wrote the settings last. Another value means the program was updated.</summary>
     public string? LastRunVersion { get; set; }
 

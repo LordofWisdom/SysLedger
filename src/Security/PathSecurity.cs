@@ -103,6 +103,9 @@ public static class PathSecurity
         return fullPath;
     }
 
+    public static bool IsSameFile(string first, string second) =>
+        Path.GetFullPath(first).Equals(Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Verifies that the target directory permits creating and deleting a small probe file so report generation fails fast on read-only folders.
     /// </summary>

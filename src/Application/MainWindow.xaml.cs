@@ -92,7 +92,7 @@ public partial class MainWindow : Window, IDisposable
 
                 if (_autoRunMode.HasValue)
                 {
-                    await GenerateView.ExecuteReportAsync(_autoRunMode.Value, skipUacPrompt: true);
+                    await GenerateView.ExecuteReportAsync(_autoRunMode.Value, asAdministrator: false);
                 }
             }
             catch (Exception ex)
@@ -160,7 +160,6 @@ public partial class MainWindow : Window, IDisposable
         {
             UpdateThemeToggleButton();
             UpdateActiveTabStyles();
-            GenerateView.UpdatePrivilegeBrush();
             ReportCenterViewControl.RefreshThemeVisuals();
         });
     }
@@ -217,7 +216,6 @@ public partial class MainWindow : Window, IDisposable
         string centerBase = _loc.Get("nav.tab.reportCenter");
         int count = ReportCenterViewControl.ArchiveCount;
         TxtTabReportCenter.Text = count > 0 ? $"{centerBase} ({count})" : centerBase;
-        GenerateView.ShowGuide(count == 0);
         GenerateView.ShowLatest(ReportCenterViewControl.LatestEntry);
     }
 

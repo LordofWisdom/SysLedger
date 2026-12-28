@@ -24,7 +24,6 @@ public partial class GenerateReportView : UserControl, IDisposable
     private FullDeviceReport? _lastReport;
     private bool _isRunning;
     private bool _syncingOptionToggles;
-    private bool _skipElevationPrompt;
     private ReportArchiveEntry? _latestEntry;
 
     public bool IsRunning => _isRunning;
@@ -78,22 +77,12 @@ public partial class GenerateReportView : UserControl, IDisposable
     {
         double w = e.NewSize.Width;
 
-        // Reports: 3 beside each other, 2 on half a screen, 1 on narrow windows
-        int cols = w >= 940 ? 3 : (w >= 650 ? 2 : 1);
-        if (GridModeCards.Columns != cols)
-        {
-            GridModeCards.Columns = cols;
-            for (int i = 0; i < GridModeCards.Children.Count; i++)
-            {
-                ((Border)GridModeCards.Children[i]).BorderThickness = new Thickness(i % cols == 0 ? 0 : 1, i < cols ? 0 : 1, 0, 0);
-            }
-        }
+        // The list of contents needs room of its own; without it the choices still explain themselves
+        bool wide = w >= 820;
+        PanelContents.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
+        ColContents.Width = wide ? new GridLength(2, GridUnitType.Star) : new GridLength(0);
 
-        int optionCols = w >= 1040 ? 4 : (w >= 560 ? 2 : 1);
-        if (GridOptions.Columns != optionCols)
-        {
-            GridOptions.Columns = optionCols;
-        }
+        GridOptions.Columns = w >= 560 ? 2 : 1;
 
         // Responsive output path max width
         TxtOutputPath.MaxWidth = Math.Max(180, Math.Min(680, w - 420));
@@ -106,9 +95,6 @@ public partial class GenerateReportView : UserControl, IDisposable
         }
     }
 
-    /// <summary>The three-step guide helps before the first report. Later it only takes the room of the report cards.</summary>
-    public void ShowGuide(bool show) => PanelHowItWorks.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-
     /// <summary>Most people come back for the report they just made, so the home screen leads straight to it.</summary>
     public void ShowLatest(ReportArchiveEntry? entry)
     {
@@ -118,9 +104,12 @@ public partial class GenerateReportView : UserControl, IDisposable
         TxtLatestLabel.Text = $"{_loc.Get("home.latest")} · {entry.CreatedAt.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo(_loc.LanguageCode))}";
         TxtLatestName.Text = entry.DisplayName;
         BtnShowLatest.Content = _loc.Get("home.latestShow");
+        BtnShareLatest.Content = _loc.Get("share.open");
     }
 
     private void OnShowLatest(object sender, RoutedEventArgs e) => OpenReportInCenterRequested?.Invoke(_latestEntry?.Id);
+
+    private void OnShareLatest(object sender, RoutedEventArgs e) => Share(_latestEntry);
 
     private void OnQuickOpenFolder(object sender, RoutedEventArgs e)
     {
@@ -142,13 +131,11 @@ public partial class GenerateReportView : UserControl, IDisposable
 
         TxtHomeTitle.Text = _loc.Get("home.title");
         TxtHomeSubtitle.Text = _loc.Get("home.subtitle");
-        TxtHowTitle.Text = _loc.Get("home.how.title");
-        TxtHowStep1.Text = _loc.Get("home.how.step1");
-        TxtHowStep2.Text = _loc.Get("home.how.step2");
-        TxtHowStep3.Text = _loc.Get("home.how.step3");
-        TxtPrivilegeBadge.Text = _loc.Get(_isAdmin ? "home.privilege.adminShort" : "home.privilege.standardShort");
-        PanelPrivilege.ToolTip = _loc.Get(_isAdmin ? "home.privilege.adminTip" : "home.privilege.standardTip");
-        UpdatePrivilegeBrush();
+        TxtPrivilegeBadge.Text = _loc.Get("home.privilege.adminShort");
+        PanelPrivilege.ToolTip = _loc.Get("home.privilege.adminTip");
+        PanelPrivilege.Visibility = _isAdmin ? Visibility.Visible : Visibility.Collapsed;
+        TglAdministrator.Visibility = _isAdmin ? Visibility.Collapsed : Visibility.Visible;
+        TglAdministrator.ToolTip = _loc.Get("home.admin.tip");
         TxtOutputLabel.Text = _loc.Get("home.outputPathLabel");
         TxtOutputPath.Text = _outputDirectory;
         TxtOutputPath.ToolTip = _outputDirectory;
@@ -156,23 +143,21 @@ public partial class GenerateReportView : UserControl, IDisposable
         BtnQuickChangeFolder.Content = _loc.Get("home.changeFolder");
         UpdateArchiveHealthIndicator();
 
-        TxtOnePageTitle.Text = _loc.Get("mode.onePage.title");
-        TxtOnePageBadge.Text = _loc.Get("mode.onePage.badge");
+        TxtOnePageTitle.Text = _loc.Get("home.choice.onePage");
         TxtOnePageDesc.Text = _loc.Get("mode.onePage.desc");
-        ListOnePageFeatures.ItemsSource = ParseBullets(_loc.Get("mode.onePage.bullets"));
-        BtnStartOnePage.Content = _loc.Get("mode.onePage.button");
-
-        TxtStandardTitle.Text = _loc.Get("mode.standard.title");
-        TxtStandardBadge.Text = _loc.Get("mode.standard.badge");
+        TxtStandardTitle.Text = _loc.Get("home.choice.standard");
+        TxtStandardBadge.Text = _loc.Get("home.choice.recommended");
         TxtStandardDesc.Text = _loc.Get("mode.standard.desc");
-        ListStandardFeatures.ItemsSource = ParseBullets(_loc.Get("mode.standard.bullets"));
-        BtnStartStandard.Content = _loc.Get("mode.standard.button");
-
-        TxtAdvancedTitle.Text = _loc.Get("mode.advanced.title");
-        TxtAdvancedBadge.Text = _loc.Get("mode.advanced.badge");
+        TxtAdvancedTitle.Text = _loc.Get("home.choice.advanced");
         TxtAdvancedDesc.Text = _loc.Get("mode.advanced.desc");
-        ListAdvancedFeatures.ItemsSource = ParseBullets(_loc.Get("mode.advanced.bullets"));
-        BtnStartAdvanced.Content = _loc.Get("mode.advanced.button");
+        foreach ((RadioButton choice, TextBlock title, TextBlock text) in new[] { (RdoOnePage, TxtOnePageTitle, TxtOnePageDesc), (RdoStandard, TxtStandardTitle, TxtStandardDesc), (RdoAdvanced, TxtAdvancedTitle, TxtAdvancedDesc) })
+        {
+            System.Windows.Automation.AutomationProperties.SetName(choice, title.Text);
+            System.Windows.Automation.AutomationProperties.SetHelpText(choice, text.Text);
+        }
+        TxtContentsTitle.Text = _loc.Get("home.contents");
+        BtnStart.Content = _loc.Get("home.start");
+        ShowChosenMode();
 
         TxtProgressTitle.Text = _loc.Get("progress.title");
         TxtWarningsHeading.Text = _loc.Get("progress.warningsTitle");
@@ -184,14 +169,19 @@ public partial class GenerateReportView : UserControl, IDisposable
         TxtResultCoverageLabel.Text = _loc.Get("health.dataCoverage");
         TxtResultWarningsLabel.Text = _loc.Get("result.warningsLabel");
         TxtResultWarningsHint.Text = _loc.Get("result.warningsHint");
-        TglResultWarnings.Content = _loc.Get("result.warningsShow");
+        NameFoldButtons();
         BtnOpenReport.Content = _loc.Get("result.openReport");
+        BtnShareReport.Content = _loc.Get("share.open");
+        System.Windows.Automation.AutomationProperties.SetName(TglResultFiles, _loc.Get("result.filesLabel"));
+        TxtAdminNote.Text = _loc.Get("result.adminNote");
+        BtnRetryAsAdmin.Content = _loc.Get("result.adminRetry");
         BtnViewInCenter.Content = _loc.Get("result.viewInCenter");
         BtnCreateHandover.Content = _loc.Get("result.createHandover");
         BtnOpenFolder.Content = _loc.Get("result.openFolder");
         BtnCopyFolderPath.Content = _loc.Get("result.copyPath");
         BtnNewReport.Content = _loc.Get("result.newReport");
         TxtQuickOptionsLabel.Text = _loc.Get("home.optionsLabel");
+        System.Windows.Automation.AutomationProperties.SetName(TglOptions, _loc.Get("home.optionsLabel"));
         TglIncludeSoftware.ToolTip = _loc.Get("home.toggle.softwareTip");
         TglMaskSensitive.ToolTip = _loc.Get("home.toggle.maskedTip");
         TglIncludeDocx.ToolTip = _loc.Get("home.toggle.docxTip");
@@ -237,6 +227,7 @@ public partial class GenerateReportView : UserControl, IDisposable
             TglIncludeSoftware.IsChecked = _prefs.IncludeSoftwareNow;
             TglMaskSensitive.IsChecked = _prefs.MaskNow;
             TglIncludeDocx.IsChecked = _prefs.IncludeDocxNow;
+            TglAdministrator.IsChecked = _prefs.ReadAsAdministrator;
         }
         finally
         {
@@ -245,10 +236,15 @@ public partial class GenerateReportView : UserControl, IDisposable
         ShowOptionState(TglIncludeSoftware, "home.toggle.software");
         ShowOptionState(TglMaskSensitive, "home.toggle.masked");
         ShowOptionState(TglIncludeDocx, "home.toggle.docx");
-        string docxSuffix = _prefs.IncludeDocxNow ? " · DOCX" : string.Empty;
-        TxtOnePageOutputs.Text = "PDF · HTML · JSON · CSV";
-        TxtStandardOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
-        TxtAdvancedOutputs.Text = $"PDF · HTML · JSON · CSV{docxSuffix}";
+        ShowOptionState(TglAdministrator, "home.admin.label");
+
+        // What is on stays visible while the options are folded away
+        var on = new List<string>();
+        if (_prefs.IncludeSoftwareNow) on.Add(_loc!.Get("home.toggle.software"));
+        if (_prefs.MaskNow) on.Add(_loc!.Get("home.toggle.masked"));
+        if (_prefs.IncludeDocxNow) on.Add(_loc!.Get("home.toggle.docx"));
+        if (TglHandoverDetails.IsChecked == true) on.Add(_loc!.Get("home.toggle.handover"));
+        TxtOptionsSummary.Text = on.Count == 0 ? _loc!.Get("home.optionsNone") : _loc!.Format("home.optionsOn", string.Join(", ", on));
     }
 
     /// <summary>Writes On / Off on the button, so the state does not depend on its color. Screen readers announce the state themselves.</summary>
@@ -265,6 +261,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         _prefs.IncludeSoftwareNow = TglIncludeSoftware.IsChecked == true;
         _prefs.MaskNow = TglMaskSensitive.IsChecked == true;
         _prefs.IncludeDocxNow = TglIncludeDocx.IsChecked == true;
+        _prefs.ReadAsAdministrator = TglAdministrator.IsChecked == true;
         _prefs.Save();
         RefreshActiveOptionBadges();
     }
@@ -274,7 +271,57 @@ public partial class GenerateReportView : UserControl, IDisposable
         PanelHandoverDrawer.Visibility = TglHandoverDetails.IsChecked == true
             ? Visibility.Visible
             : Visibility.Collapsed;
+        RefreshActiveOptionBadges();
     }
+
+    private void OnOptionsToggled(object sender, RoutedEventArgs e)
+    {
+        PanelOptions.Visibility = TglOptions.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        NameFoldButtons();
+    }
+
+    /// <summary>A button that folds something out says so, and says Hide while it is open.</summary>
+    private void NameFoldButtons()
+    {
+        if (_loc is null) return;
+        TglOptions.Content = _loc.Get(TglOptions.IsChecked == true ? "result.warningsHide" : "home.optionsShow");
+        TglResultFiles.Content = _loc.Get(TglResultFiles.IsChecked == true ? "result.warningsHide" : "result.warningsShow");
+        TglResultWarnings.Content = _loc.Get(TglResultWarnings.IsChecked == true ? "result.warningsHide" : "result.warningsShow");
+    }
+
+    private ReportMode ChosenMode => RdoOnePage.IsChecked == true ? ReportMode.OnePageSummary
+        : RdoAdvanced.IsChecked == true ? ReportMode.Advanced
+        : ReportMode.Standard;
+
+    private void OnModeChosen(object sender, RoutedEventArgs e)
+    {
+        if (_prefs is null || _loc is null || _syncingOptionToggles) return;
+        _prefs.LastReportMode = ChosenMode.ToString();
+        _prefs.Save();
+        ShowContents();
+    }
+
+    /// <summary>The report chosen the last time, or the standard report.</summary>
+    private void ShowChosenMode()
+    {
+        _syncingOptionToggles = true;
+        RadioButton choice = _prefs?.LastReportMode switch
+        {
+            nameof(ReportMode.OnePageSummary) => RdoOnePage,
+            nameof(ReportMode.Advanced) => RdoAdvanced,
+            _ => RdoStandard,
+        };
+        choice.IsChecked = true;
+        _syncingOptionToggles = false;
+        ShowContents();
+    }
+
+    private void ShowContents() => ListContents.ItemsSource = ParseBullets(_loc!.Get(ChosenMode switch
+    {
+        ReportMode.OnePageSummary => "mode.onePage.bullets",
+        ReportMode.Advanced => "mode.advanced.bullets",
+        _ => "mode.standard.bullets",
+    }));
 
     private void OnClearHandover(object sender, RoutedEventArgs e)
     {
@@ -299,15 +346,6 @@ public partial class GenerateReportView : UserControl, IDisposable
         return metadata.HasAnyValue ? metadata : null;
     }
 
-    public void UpdatePrivilegeBrush()
-    {
-        string key = _isAdmin ? "SuccessBrush" : "WarningBrush";
-        if (TryFindResource(key) is Brush b)
-        {
-            IconPrivilege.Fill = b;
-        }
-    }
-
     private bool _isHostClosing;
 
     public void CancelIfRunning(bool isHostClosing = false)
@@ -324,11 +362,11 @@ public partial class GenerateReportView : UserControl, IDisposable
         GC.SuppressFinalize(this);
     }
 
-    public async Task ExecuteReportAsync(ReportMode mode, bool skipUacPrompt)
+    public async Task ExecuteReportAsync(ReportMode mode, bool asAdministrator)
     {
         if (_isRunning || _loc is null || _prefs is null) return;
 
-        // Fail fast if destination folder is inaccessible/read-only before prompting for UAC
+        // Fail fast if destination folder is inaccessible/read-only before Windows asks for a password
         try
         {
             _outputDirectory = PathSecurity.ValidateOutputDirectory(_outputDirectory);
@@ -345,42 +383,30 @@ public partial class GenerateReportView : UserControl, IDisposable
         bool maskSensitive = _prefs.MaskNow;
         bool enableNetProbe = _prefs.NetworkProbeNow;
 
-        if (!_isAdmin && !skipUacPrompt && !_skipElevationPrompt)
+        if (asAdministrator && !_isAdmin)
         {
             // Names never go on a command line (other users could see them), so the elevated window starts without them.
-            string message = _loc.Get("uac.message");
-            if (BuildHandoverMetadata() is not null) message += "\n\n" + _loc.Get("uac.handoverNote");
-            DialogAnswer choice = AppDialog.Choose(
+            if (BuildHandoverMetadata() is not null &&
+                !AppDialog.Confirm(this, _loc, _loc.Get("home.admin.label"), _loc.Get("uac.handoverNote"), _loc.Get("uac.elevate")))
+            {
+                return;
+            }
+
+            ElevationResult elevation = ElevationHelper.TryRestartElevated(_loc.LanguageCode, mode, _outputDirectory, autoRun: true, includeSoftware, includeDocx, maskSensitive, enableNetProbe);
+            if (elevation == ElevationResult.Started)
+            {
+                RequestHostWindowClose?.Invoke();
+                return;
+            }
+
+            bool declined = elevation == ElevationResult.Declined;
+            if (!declined) App.Logger.Warning("Elevation", "Windows could not start the program as administrator.");
+            AppDialog.Inform(
                 this,
                 _loc,
-                _loc.Get("uac.title"),
-                message,
-                _loc.Get("uac.elevate"),
-                _loc.Get("uac.continueStandard"),
-                _loc.Get("uac.dontAsk"),
-                out bool dontAskAgain);
-
-            if (choice == DialogAnswer.Cancel) return;
-            _skipElevationPrompt = dontAskAgain && choice == DialogAnswer.Secondary;
-
-            if (choice == DialogAnswer.Primary)
-            {
-                ElevationResult elevation = ElevationHelper.TryRestartElevated(_loc.LanguageCode, mode, _outputDirectory, autoRun: true, includeSoftware, includeDocx, maskSensitive, enableNetProbe);
-                if (elevation == ElevationResult.Started)
-                {
-                    RequestHostWindowClose?.Invoke();
-                    return;
-                }
-
-                bool declined = elevation == ElevationResult.Declined;
-                if (!declined) App.Logger.Warning("Elevation", "Windows could not start the program as administrator.");
-                AppDialog.Inform(
-                    this,
-                    _loc,
-                    _loc.Get(declined ? "uac.declinedTitle" : "uac.failedTitle"),
-                    _loc.Get(declined ? "uac.declinedInfo" : "uac.failedInfo"),
-                    declined ? DialogKind.Info : DialogKind.Warning);
-            }
+                _loc.Get(declined ? "uac.declinedTitle" : "uac.failedTitle"),
+                _loc.Get(declined ? "uac.declinedInfo" : "uac.failedInfo"),
+                declined ? DialogKind.Info : DialogKind.Warning);
         }
 
         _isHostClosing = false;
@@ -493,8 +519,10 @@ public partial class GenerateReportView : UserControl, IDisposable
     private void DisplayResult(FullDeviceReport report)
     {
         TglResultWarnings.IsChecked = false;
+        TglResultFiles.IsChecked = false;
         FillResult(report);
         ShowPanel(PanelResult);
+        BtnOpenReport.Focus();
     }
 
     private void FillResult(FullDeviceReport report)
@@ -523,6 +551,8 @@ public partial class GenerateReportView : UserControl, IDisposable
             .Select(f => new ResultFile(f.Format, Path.GetFileName(f.Path!), f.Path!, _loc.Get("result.openFile"), _loc.Format("result.openFileNamed", f.Format)))
             .ToList();
         ListResultFiles.ItemsSource = files;
+        TxtResultFormats.Text = string.Join(", ", files.Select(f => f.Format));
+        PanelAdminNote.Visibility = report.IsAdministrator ? Visibility.Collapsed : Visibility.Visible;
 
         bool pdfMissing = files.All(f => f.Format != "PDF") && !string.IsNullOrWhiteSpace(report.Files.PdfSkippedReason);
         PdfSkippedBanner.Visibility = pdfMissing ? Visibility.Visible : Visibility.Collapsed;
@@ -530,7 +560,7 @@ public partial class GenerateReportView : UserControl, IDisposable
 
         TxtResultWarningsCount.Text = report.Warnings.Count.ToString(CultureInfo.InvariantCulture);
         ListResultWarnings.ItemsSource = report.Warnings.Select(DescribeWarning).ToList();
-        TglResultWarnings.Visibility = report.Warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TileWarnings.Visibility = report.Warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         Visibility health = report.Health is null ? Visibility.Collapsed : Visibility.Visible;
         TileScore.Visibility = health;
@@ -548,9 +578,38 @@ public partial class GenerateReportView : UserControl, IDisposable
     private sealed record ResultFile(string Format, string FileName, string Path, string OpenLabel, string AccessibleName);
 
     private void OnChangeFolderClicked(object sender, RoutedEventArgs e) => OpenSettingsRequested?.Invoke();
-    private async void OnStartOnePage(object sender, RoutedEventArgs e) => await ExecuteReportAsync(ReportMode.OnePageSummary, skipUacPrompt: false);
-    private async void OnStartStandard(object sender, RoutedEventArgs e) => await ExecuteReportAsync(ReportMode.Standard, skipUacPrompt: false);
-    private async void OnStartAdvanced(object sender, RoutedEventArgs e) => await ExecuteReportAsync(ReportMode.Advanced, skipUacPrompt: false);
+    private async void OnStart(object sender, RoutedEventArgs e) => await ExecuteReportAsync(ChosenMode, asAdministrator: _prefs?.ReadAsAdministrator == true);
+
+    private async void OnRetryAsAdmin(object sender, RoutedEventArgs e)
+    {
+        if (_lastReport is not null) await ExecuteReportAsync(_lastReport.Mode, asAdministrator: true);
+    }
+
+    private void OnShareReport(object sender, RoutedEventArgs e)
+    {
+        if (_lastReport is null) return;
+        ReportOutputFiles files = _lastReport.Files;
+        // The list has the name a person may have given the report; right after a run it can still be empty
+        Share(_latestEntry?.Id == files.ReportId ? _latestEntry : new ReportArchiveEntry
+        {
+            Id = files.ReportId,
+            DisplayName = files.BaseFileName,
+            PdfPath = files.PdfPath,
+            HtmlPath = files.HtmlPath,
+            JsonPath = files.JsonPath,
+        });
+    }
+
+    private void Share(ReportArchiveEntry? entry)
+    {
+        if (_loc is not null) ShareReportWindow.ShowFor(this, _loc, entry, _outputDirectory);
+    }
+
+    private void OnResultFilesToggled(object sender, RoutedEventArgs e)
+    {
+        PanelResultFiles.Visibility = TglResultFiles.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        NameFoldButtons();
+    }
 
     private void OnCancelRun(object sender, RoutedEventArgs e)
     {
@@ -565,8 +624,11 @@ public partial class GenerateReportView : UserControl, IDisposable
 
     private void OnOpenResultFile(object sender, RoutedEventArgs e) => TryOpenFile((sender as Button)?.Tag as string);
 
-    private void OnResultWarningsToggled(object sender, RoutedEventArgs e) =>
+    private void OnResultWarningsToggled(object sender, RoutedEventArgs e)
+    {
         PanelResultWarnings.Visibility = TglResultWarnings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        NameFoldButtons();
+    }
 
     private void OnCreateHandover(object sender, RoutedEventArgs e)
     {
@@ -591,6 +653,7 @@ public partial class GenerateReportView : UserControl, IDisposable
     {
         if (_isRunning) return;
         ShowPanel(PanelHome);
+        BtnStart.Focus();
     }
 
     public void OnArchivedReportsDeleted(IReadOnlyCollection<string> deletedReportIds)

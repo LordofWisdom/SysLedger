@@ -4,17 +4,20 @@ How the windows are built and which rules they follow. Changes are listed in [CH
 
 ## 1. Who It Is For
 
-An IT technician who opens the program a few times a week, often with somebody waiting. The common path is short: **create a report → open it → make a handover form**. Everything else stays available but out of the way.
+Two people: an IT technician who opens the program a few times a week, often with somebody waiting, and an employee who was asked to "send a report of your computer" and sees the program for the first time. The common path is short enough for both: **create a report → open or share it**. Everything else stays available but out of the way.
 
 ```mermaid
 flowchart LR
-    H["Home<br/>choose a report type"] -->|"one click"| P["Progress"]
+    H["Home<br/>one choice, one button"] --> P["Progress"]
     P --> R["Your report is ready"]
     R -->|"main action"| O["Open Report"]
+    R --> S["Share<br/>copy, mail, save, folder"]
     R --> F["Create Handover Form"]
+    H -->|"last report"| S
     R --> C["Report Center"]
     H -->|"last report"| C
     C --> O
+    C --> S
     C --> F
     C --> D["Compare two reports"]
     C --> M["More: PDF, browser, folder,<br/>copy, rename, delete"]
@@ -26,15 +29,17 @@ flowchart LR
 1. **One main action per screen.** Only one button is filled. Rare actions are in the *More* menu.
 2. **Buttons say what happens.** “Delete 2 Reports”, not “Yes”.
 3. **Nothing dangerous on Enter.** When something would be lost, the focus is on *Cancel*, the action button is red, and Escape changes nothing.
-4. **Show it when it matters.** The three-step guide appears only while there is no report, bulk buttons only while reports are ticked, a status label only when something is wrong.
-5. **No false praise, no guesses.** A value that could not be read is `Unverified` / `Doğrulanamadı`. An empty warning list is not the same as a complete report, so the two are worded differently.
-6. **Color is never the only signal.** Every colored label also has text or an icon.
-7. **Both languages, both themes, small windows.** Every change is checked in Turkish and English, light and dark, and at a narrow width.
+4. **Show it when it matters.** Options and single files are folded away with a line that says what is inside, bulk buttons only while reports are ticked, a status label only when something is wrong.
+5. **Do not ask before the work.** The report starts with one click. What needs a decision, such as administrator rights, is offered on the result screen, where it is clear what is missing.
+6. **Everyday words.** "Hide identifying data", not "mask". Technical terms stay where a technician looks for them.
+7. **No false praise, no guesses.** A value that could not be read is `Unverified` / `Doğrulanamadı`. An empty warning list is not the same as a complete report, so the two are worded differently.
+8. **Color is never the only signal.** Every colored label also has text or an icon.
+9. **Both languages, both themes, small windows.** Every change is checked in Turkish and English, light and dark, and at a narrow width.
 
 ### Look
 
 - **Neutral surfaces, color for meaning.** Navy and blue come from the logo and mark the main action, links and the selected state. Icons take the text color.
-- **Group with space and hairlines, not with boxes in boxes.** The three reports are one panel with three columns.
+- **Group with space and hairlines, not with boxes in boxes.** The three reports are one list with one button below it.
 - **A setting that is on or off is a switch** with its state in words. A choice between views is a segmented control.
 - **One type scale:** page title 22 to 26, section 15 to 18, text 12.5 to 13.5, never below 12. SemiBold for emphasis; no capital-letter labels.
 - **The preview of a report is a real window** that WPF cannot clip. Give it a star-sized row, never a minimum height.
@@ -45,10 +50,11 @@ flowchart LR
 
 | Screen | File | Main action | Shown only when needed |
 | --- | --- | --- | --- |
-| Home | `Views/GenerateReportView.xaml` | *Generate Standard Report* | guide (no report yet), last report, handover fields |
+| Home | `Views/GenerateReportView.xaml` | *Create Report* | options, handover fields, last report; the contents list needs 820 px |
 | Progress | same view | — | notes box (when there is a note), *Cancel* |
-| Result | same view | *Open Report* | list of collection warnings |
+| Result | same view | *Open Report* | administrator note, collection warnings, single files |
 | Report Center | `Views/ReportCenterView.xaml` | *Open Report* | bulk buttons, *Clear search*, status label |
+| Share | `ShareReportWindow.xaml` | *Copy Report* | status line after each action |
 | Handover form | `HandoverFormWindow.xaml` | *Create Form* | end date, return reason, own form |
 | Comparison | `ReportDiffWindow.xaml` | — | filters |
 | Settings | `SettingsWindow.xaml` | *Save* | developer options |
@@ -63,7 +69,6 @@ All messages use `AppDialog`. Two system message boxes remain in `App.xaml.cs`, 
 | --- | --- |
 | `AppDialog.Inform` | something finished or failed, one button |
 | `AppDialog.Confirm` | one action that can be cancelled; pass the action name |
-| `AppDialog.Choose` | two ways forward plus *Cancel*, optional check box (“do not ask again until the app closes”) |
 
 Kinds: `Info`, `Success`, `Warning`, `Danger`. `Danger` turns the action button red and puts the focus on *Cancel*.
 

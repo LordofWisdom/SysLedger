@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using ITDeviceReporting.DataCollection;
 using ITDeviceReporting.Localization;
+using ITDeviceReporting.Security;
 
 namespace ITDeviceReporting.App;
 
@@ -32,6 +33,15 @@ internal static class ShellLauncher
         if (!ElevationHelper.IsHiddenFromSessionUser(path)) return Open(path);
         AppDialog.Inform(owner, localizer, localizer.Get("folder.otherAccountTitle"), localizer.Format("folder.otherAccount", Path.GetFullPath(path)));
         return true;
+    }
+
+    /// <summary>Opens a new mail in the mail program of the person signed in. Nothing is sent.</summary>
+    public static bool OpenMailDraft(string subject, string body)
+    {
+        string draft = ExternalLinkGuard.MailDraft(subject, body);
+        return Start(SessionUser.Current.IsOtherAccount
+            ? new ProcessStartInfo { FileName = Explorer, Arguments = $"\"{draft}\"", UseShellExecute = false }
+            : new ProcessStartInfo { FileName = draft, UseShellExecute = true });
     }
 
     /// <summary>Opens Explorer with the file selected. The full path keeps a file called explorer.exe next to the app from being started.</summary>

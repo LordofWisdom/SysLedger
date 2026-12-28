@@ -49,6 +49,10 @@ public static partial class ExternalLinkGuard
         return false;
     }
 
+    /// <summary>A new mail without a receiver. Subject and text are escaped, so they cannot add a receiver or an attachment.</summary>
+    public static string MailDraft(string subject, string body) =>
+        $"mailto:?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
+
     public static bool TryOpenWhitelistedUrl(string? url)
     {
         if (!IsAllowedExternalUrl(url))

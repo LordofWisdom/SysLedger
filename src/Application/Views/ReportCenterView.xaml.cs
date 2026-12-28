@@ -252,6 +252,7 @@ public partial class ReportCenterView : UserControl, IDisposable
         BtnCenterOpen.Content = _loc.Get("result.openReport");
         TxtCenterMore.Text = _loc.Get("center.action.more");
         AutomationProperties.SetName(BtnCenterMore, _loc.Get("center.action.more"));
+        BtnCenterShare.Content = _loc.Get("share.open");
         MnuOpenPdf.Header = _loc.Get("center.action.openPdf");
         MnuOpenHtml.Header = _loc.Get("center.action.openHtml");
         MnuOpenFolder.Header = _loc.Get("center.action.openFolder");
@@ -621,6 +622,7 @@ public partial class ReportCenterView : UserControl, IDisposable
 
         BtnCenterCompare.IsEnabled = hasJson && _vm.JsonCapableCount >= 2;
         BtnCenterOpen.IsEnabled = hasPdf || hasHtml;
+        BtnCenterShare.IsEnabled = hasPdf || hasHtml;
         BtnCenterMore.IsEnabled = hasEntry;
         MnuOpenPdf.IsEnabled = hasPdf;
         MnuOpenHtml.IsEnabled = hasHtml;
@@ -891,6 +893,11 @@ public partial class ReportCenterView : UserControl, IDisposable
     {
         if (File.Exists(_selectedArchiveEntry?.PdfPath)) OnCenterOpenPdf(sender, e);
         else OnCenterOpenHtml(sender, e);
+    }
+
+    private void OnCenterShare(object sender, RoutedEventArgs e)
+    {
+        if (_loc is not null && !ShareReportWindow.ShowFor(this, _loc, _selectedArchiveEntry, _outputDirectory)) RefreshArchiveList();
     }
 
     private void OnCenterOpenPdf(object sender, RoutedEventArgs e)

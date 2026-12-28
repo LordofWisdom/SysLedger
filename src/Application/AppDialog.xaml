@@ -25,7 +25,6 @@
             </Border>
             <DockPanel Grid.Column="1">
                 <TextBlock x:Name="TxtHeading" DockPanel.Dock="Top" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap"/>
-                <CheckBox x:Name="ChkOption" DockPanel.Dock="Bottom" Visibility="Collapsed" FontSize="12.5" Margin="0,14,0,0"/>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,7,0,0">
                     <TextBlock x:Name="TxtMessage" FontSize="13" LineHeight="20" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                 </ScrollViewer>
@@ -35,7 +34,6 @@
         <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Padding="24,14">
             <WrapPanel HorizontalAlignment="Right">
                 <Button x:Name="BtnCancel" Style="{StaticResource SecondaryButton}" Padding="15,9" Click="OnCancel"/>
-                <Button x:Name="BtnSecondary" Style="{StaticResource SecondaryButton}" Padding="15,9" Margin="8,0,0,0" Click="OnSecondary"/>
                 <Button x:Name="BtnPrimary" Style="{StaticResource PrimaryButton}" Padding="17,8.5" FontSize="12.5" Margin="8,0,0,0" Click="OnPrimary"/>
             </WrapPanel>
         </Border>

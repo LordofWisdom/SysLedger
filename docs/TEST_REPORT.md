@@ -1,10 +1,25 @@
 # Test & Verification Report — SysLedger v0.9.6
 
-**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i and 0j to 0k) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i and 0j to 0l) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
+
+## 0l. Reports for the Signed-In User, Faster Reports and Sharing (after `v0.9.6`)
+
+**Date:** 2026-12-29 · Windows 11 (`x64`), `.NET 10 SDK` · branch `feature/session-user-quick-report` · standard user
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **844 / 844**; no vulnerable packages. New: `ReportFolderRulesTests`, `FieldTestFindingsTests`, `MaskedReportCopyTests` |
+| **Two diagnostic packages of Entra ID devices** | Read locally, not stored in the repository | **PASSED (after fix)** | Showed reports in the administrator's profile, 64-bit programs listed as 32-bit, missing drive states and driver versions, a computer without TPM shown as unread, and programs under *Other* |
+| **Signed-in user and that user's folders** | Live query on one laptop with a single account | **PASSED** | Same folders as Windows reports; an unknown account gives no folder instead of a guess |
+| **Start, progress and result screens** | Debug build with its own settings: Standard, Advanced and One-Page report; Turkish and English, light and dark, 1186 px and 660 px wide | **PASSED (after fix)** | Advanced report in about 23 s. Corrected on the way: a tile that showed zero warnings, a line break inside *Ctrl+V*, two names for the same list in English |
+| **Share: copy the report** | Clipboard read by another program | **PASSED** | One existing PDF on the clipboard |
+| **Share without identifying data** | Unmasked Advanced report, then the masked copy; 29 values of the computer searched in the text of the PDF | **PASSED** | No computer name, user, serial number, address or UUID; the original file unchanged |
+| **Another administrator account, Entra ID or domain computer after the change** | — | **NOT TESTED** | Needs a second account and such a computer; see ENV-11 and ENV-12 in [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md) |
+| **Share: mail, save dialog, show in folder** | — | **NOT TESTED** | The address of the mail is covered by a test; the programs of Windows were not opened |
 
 ## 0k. Program Categories and Footer (after `v0.9.6`)
 

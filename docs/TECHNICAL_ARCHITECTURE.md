@@ -90,10 +90,10 @@ Installed software is an option in every mode; DOCX is an option in Standard and
 
 | Layer | Target | Key Components |
 | --- | --- | --- |
-| **`src/Application`** | `net10.0-windows` (`SysLedger.exe`) | Responsive WPF UI (`MainWindow`, `GenerateReportView`, `ReportCenterView`, `SettingsWindow`, `ReportDiffWindow`, `AboutWindow`, `LanguageWindow`, `UpdateDialog`, `RenameReportDialog`, `HandoverFormWindow`, `InventoryExportDialog`, `AppDialog`), Light/Dark themes, hardened WebView2 local preview, headless `--silent` CLI entrypoint. |
+| **`src/Application`** | `net10.0-windows` (`SysLedger.exe`) | Responsive WPF UI (`MainWindow`, `GenerateReportView`, `ReportCenterView`, `SettingsWindow`, `ReportDiffWindow`, `AboutWindow`, `LanguageWindow`, `UpdateDialog`, `RenameReportDialog`, `ShareReportWindow`, `HandoverFormWindow`, `InventoryExportDialog`, `AppDialog`), Light/Dark themes, hardened WebView2 local preview, headless `--silent` CLI entrypoint. |
 | **`src/Core`** | `net10.0` | `ReportOrchestrator`, `ReportArchiveService` (cross-process named `Mutex`, index sanitization, rollback rename, root-validated export), `ReportDiffService`, `HealthEvaluator`, reading rules that turn answers of Windows into report values without guessing (`BitLockerRules`, `DiskHealthRules`, `JoinStateRules`, `NetworkAdapterClassifier`, `SoftwareInventoryRules`, `SoftwareCategorizer`, `SerialNumberVerifier`), `SensitiveDataMasker`, `InventoryExporter` (offline Snipe-IT CSV / JSON), `Handover/*` (form rules, detected items, readable device details, immutable register), domain models (`CorporateHandoverMetadata`, `ReportOptions`, `HealthAnalysisResult`). |
-| **`src/DataCollection`** | `net10.0-windows` | `WmiClient` (timeout-guarded, caches successful queries only), `Win32HardwareNative` (`CfgMgr32`, 220-byte `DEVMODEW` `User32`, non-admin `IShellItem2` BitLocker), `EdidHelper`, `WindowsCoreInventoryCollector` (3-view Uninstall scan without `HKCU` 32-bit duplication, `SafeProcessRunner` for `nvidia-smi`/`dsregcmd`, accurate BitLocker WMI states), `WindowsPeripheralCollector`, `WindowsHealthTelemetryCollector` (2-pass 30-day XPath EventLog, PNP-correlated SMART, COM-released timeout-guarded offline WUA, deduplicated Minidump/`MEMORY.DMP`, opt-in LAN probe). |
-| **`src/Reporting`** | `net10.0` | `PdfReportGenerator` (+ `.OnePage` + `PdfFontResolver` with `volatile` DCL & user-fonts fallback), `HtmlReportGenerator` (+ `.OnePage`, deterministic `script-src 'sha256-...'` CSP, `th.cellIndex` sorting, unified JS filters), `JsonReportGenerator` (`schemaVersion: 1`), `CsvReportGenerator`, `DocxReportGenerator`, `Handover/*` (`DocxTemplateEngine`, `HandoverStandardForm`, `HandoverTemplateAutoTagger`, `HandoverFormGenerator`, template and branding stores). |
+| **`src/DataCollection`** | `net10.0-windows` | `SessionUser` (person signed in to the Windows session, when another account runs the program), `WmiClient` (timeout-guarded, caches successful queries only), `Win32HardwareNative` (`CfgMgr32`, 220-byte `DEVMODEW` `User32`, non-admin `IShellItem2` BitLocker), `EdidHelper`, `WindowsCoreInventoryCollector` (3-view Uninstall scan without `HKCU` 32-bit duplication, `SafeProcessRunner` for `nvidia-smi`/`dsregcmd`, accurate BitLocker WMI states), `WindowsPeripheralCollector`, `WindowsHealthTelemetryCollector` (2-pass 30-day XPath EventLog, PNP-correlated SMART, COM-released timeout-guarded offline WUA, deduplicated Minidump/`MEMORY.DMP`, opt-in LAN probe). |
+| **`src/Reporting`** | `net10.0` | `PdfReportGenerator` (+ `.OnePage` + `PdfFontResolver` with `volatile` DCL & user-fonts fallback), `HtmlReportGenerator` (+ `.OnePage`, deterministic `script-src 'sha256-...'` CSP, `th.cellIndex` sorting, unified JS filters), `JsonReportGenerator` (`schemaVersion: 1`), `CsvReportGenerator`, `DocxReportGenerator`, `MaskedReportCopy` (masked PDF from a saved report), `Handover/*` (`DocxTemplateEngine`, `HandoverStandardForm`, `HandoverTemplateAutoTagger`, `HandoverFormGenerator`, template and branding stores). |
 | **`src/Security`** | `net10.0` | `PathSecurity` (`IsSymlinkOrJunction` OneDrive-compatible `LinkTarget` check, `IsAllowedReportFilePath`, atomic writes), `SafeProcessRunner` (async stdout/stderr draining + timeout kill + Win32 `EscapeWindowsArgument`), `SafeTextEncoder` (HTML/XML 1.0/CSS/CSV), `CommandLineGuard`, `ExternalLinkGuard`, `UpdateCheckService`, `SafeTempFile`, `SafeDiagnosticLogger`. |
 | **`src/Localization`** | `net10.0` | `JsonLocalizer` loading embedded `en-US.json` and `tr-TR.json` with automated key-parity tests. |
 
@@ -231,6 +231,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 | Location | Content | Lifetime |
 | --- | --- | --- |
 | `<reports>\PDF`, `HTML`, `Archive` | reports; `Archive` holds JSON, CSV, DOCX | until the user deletes them |
+| `<reports>\Shared` | masked PDF copies made in the Share window; not in the list | until the user deletes them |
 | `<reports>\Reports_Index.json` | list shown in Report Center | rebuilt when damaged |
 | `<reports>\Reports_Index.damaged-*.json` | copy of a damaged list | until the user deletes it |
 | `<reports>\Handover` | forms, `.handover.json` records, two CSV files | until the user deletes them |
@@ -241,7 +242,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 | `…\mask-alias.key` | key for `HOST-xxxxxx` | permanent; never in a report |
 | `…\logs` | rotating, redacted logs | 3 files |
 
-`<reports>` is the folder chosen by the user; the default is `Documents\IT Device Reporting\Reports`.
+`<reports>` is the folder chosen by the user; the default is `Documents\IT Device Reporting\Reports` of the person signed in to Windows (`SessionUser`, `ReportFolderRules`), also when another account runs the program. `%LocalAppData%` is that of the account that runs it.
 
 ---
 
@@ -256,8 +257,9 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 7. **Read-Only Comparison:** `ReportDiffService` compares two archived JSON snapshots (`Compare`, `BuildAnalysis`, `BuildMarkdownSummary`) without touching the live system; Report Center passes the two checked entries to `ReportDiffWindow`, which always uses the older one as the baseline.
 8. **The Index Is Replaceable, the Reports Are Not:** an unreadable `Reports_Index.json` is rebuilt from the report files and never overwritten with an empty list; a report whose files are in use is not removed from the list.
 9. **Records Before Convenience:** a handover form exists only together with its immutable `.handover.json`; CSV files are derived and may lag behind while they are open elsewhere.
-10. **No Form From Masked Data:** masked reports cannot produce handover forms or person fields in inventory exports.
-11. **The Windows Region Does Not Change a Report:** `ReportCulture.Use` sets the culture of the report language for collection, evaluation, every generator and the comparison. Files for machines (JSON numbers, register, inventory) use the invariant culture. Text that Windows wrote for its own region is read with `ReportCulture.Windows`.
+10. **Output Belongs to the Person at the Computer:** the account that runs the program decides what can be read, the signed-in person where it is saved.
+11. **No Form From Masked Data:** masked reports cannot produce handover forms or person fields in inventory exports.
+12. **The Windows Region Does Not Change a Report:** `ReportCulture.Use` sets the culture of the report language for collection, evaluation, every generator and the comparison. Files for machines (JSON numbers, register, inventory) use the invariant culture. Text that Windows wrote for its own region is read with `ReportCulture.Windows`.
 
 ---
 

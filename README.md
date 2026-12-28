@@ -19,7 +19,7 @@
 <p align="center">
   <picture>
     <source srcset="docs/screenshots/03-main-dark.png" media="(prefers-color-scheme: dark)">
-    <img src="docs/screenshots/02-main-light.png" alt="SysLedger start screen with three report types: one-page summary, standard and advanced" width="880">
+    <img src="docs/screenshots/02-main-light.png" alt="SysLedger start screen: one choice between three reports and the button Create Report" width="880">
   </picture>
 </p>
 
@@ -47,7 +47,7 @@ Reports are saved as PDF, HTML, JSON and CSV, and as Word (DOCX) if you want. Th
 
 <p align="center"><img src="docs/screenshots/07-report-diff.png" alt="Comparison of two reports with improved, worse and changed values" width="720"></p>
 
-**Share without giving names away.** One switch masks serial numbers, names, addresses and accounts. The computer gets an alias such as `HOST-1A2B3C`, so reports of the same device can still be matched.
+**Share it in seconds.** Copy the report into a chat or mail, save it to a USB drive or start a mail. One switch hides serial numbers, names, addresses and accounts, also after the report was created. The computer gets an alias such as `HOST-1A2B3C`, so reports of the same device can still be matched.
 
 **Run it on many computers.** Start it without a window from Intune, SCCM, Group Policy or a script, and export saved reports for the Snipe-IT importer.
 
@@ -99,7 +99,7 @@ The exit code is `0` when the files were written, and `--result` writes a small 
 - **Read-only.** SysLedger changes no Windows setting, registry value or service.
 - **Offline.** No telemetry and no server. The only two features that use a connection are off until you switch them on: the check for a new version and the test of the local network (`--net-probe`).
 - **No guesses.** What Windows does not reveal is marked `Unverified`. Some fields, such as TPM, BitLocker and drive health, need administrator rights.
-- **Your files.** Reports are saved in `Documents\IT Device Reporting\Reports` or a folder you choose, and stay there.
+- **Your files.** Reports are saved in `Documents\IT Device Reporting\Reports` of the signed-in user or a folder you choose, and stay there.
 
 Every collected field, and whether masking hides it, is listed in [PRIVACY.md](PRIVACY.md). The security design and how to report a vulnerability are in [SECURITY.md](SECURITY.md).
 
