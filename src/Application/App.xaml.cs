@@ -43,6 +43,10 @@ public partial class App : System.Windows.Application
         try
         {
             Logger.Info("AppLifecycle", "Application starting.");
+            if (SessionUser.Current.IsOtherAccount)
+            {
+                Logger.Info("AppLifecycle", "The program runs under another account than the person signed in to Windows; reports go to that person.", "OTHER_ACCOUNT");
+            }
             SafeTempFile.CleanupStaleTempFiles();
 
             LaunchArguments launch = CommandLineGuard.Parse(e.Args);
@@ -275,19 +279,15 @@ public partial class App : System.Windows.Application
             return launchOut;
         }
 
-        if (!string.IsNullOrWhiteSpace(savedOut))
+        try
         {
-            try
-            {
-                return PathSecurity.ValidateOutputDirectory(savedOut);
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("AppLifecycle", "The saved report folder cannot be used; the default folder is used.", ex);
-            }
+            return ElevationHelper.ResolveReportsDirectory(savedOut);
         }
-
-        return ElevationHelper.ResolveDefaultReportsDirectory();
+        catch (Exception ex)
+        {
+            Logger.Error("AppLifecycle", "The saved report folder cannot be used; the default folder is used.", ex);
+            return ElevationHelper.ResolveDefaultReportsDirectory();
+        }
     }
 
     private void RegisterGlobalExceptionHandlers()

@@ -31,7 +31,7 @@ public sealed partial class WindowsCoreInventoryCollector
             warnings,
             false);
 
-        Dictionary<string, string> vlanByGuid = ReadAdapterVlansFromRegistry();
+        Dictionary<string, AdapterDriver> driverByGuid = ReadAdapterDriversFromRegistry();
 
         var cfgByGuid = new Dictionary<string, WmiRow>(StringComparer.OrdinalIgnoreCase);
         var cfgByIndex = new Dictionary<int, WmiRow>();
@@ -189,7 +189,7 @@ public sealed partial class WindowsCoreInventoryCollector
                 : (wmiRow?.GetULong("Speed") is ulong ws && ws > 0 && ws < 1_000_000_000_000UL ? ws : 0UL);
             string linkSpeed = (isUp && effectiveBps > 0) ? FormatLinkSpeed(effectiveBps) : string.Empty;
 
-            vlanByGuid.TryGetValue(guid, out string? vlanId);
+            driverByGuid.TryGetValue(guid, out AdapterDriver? driver);
 
             string v4Joined = string.Join(", ", ipv4List);
             string v6Joined = string.Join(", ", ipv6List);
@@ -209,7 +209,8 @@ public sealed partial class WindowsCoreInventoryCollector
                 SubnetMasks = string.Join(", ", subnetList),
                 DefaultGateway = string.Join(", ", gwList),
                 DnsServers = string.Join(", ", dnsList),
-                VlanId = vlanId ?? string.Empty,
+                VlanId = driver?.VlanId ?? string.Empty,
+                DriverVersion = driver?.Version ?? string.Empty,
                 DhcpEnabled = dhcpEnabled,
                 IsUp = isUp,
                 IsVirtual = isVirtual,
@@ -275,9 +276,11 @@ public sealed partial class WindowsCoreInventoryCollector
     private static bool IsNoiseKernelAdapter(string name, string desc) =>
         NetworkAdapterClassifier.IsFilterOrNoiseInterface(name, desc);
 
-    private static Dictionary<string, string> ReadAdapterVlansFromRegistry()
+    private sealed record AdapterDriver(string Version, string VlanId);
+
+    private static Dictionary<string, AdapterDriver> ReadAdapterDriversFromRegistry()
     {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var map = new Dictionary<string, AdapterDriver>(StringComparer.OrdinalIgnoreCase);
         try
         {
             using RegistryKey? classKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}");
@@ -296,12 +299,10 @@ public sealed partial class WindowsCoreInventoryCollector
                     string? rawVlan = sk.GetValue("VlanID")?.ToString()?.Trim()
                         ?? sk.GetValue("VLANID")?.ToString()?.Trim()
                         ?? sk.GetValue("*VlanID")?.ToString()?.Trim();
-                    if (!string.IsNullOrWhiteSpace(rawVlan) &&
-                        int.TryParse(rawVlan, NumberStyles.Integer, CultureInfo.InvariantCulture, out int vid) &&
-                        vid > 0 && vid <= 4094)
-                    {
-                        map[guid] = vid.ToString(CultureInfo.InvariantCulture);
-                    }
+                    string vlan = int.TryParse(rawVlan, NumberStyles.Integer, CultureInfo.InvariantCulture, out int vid) && vid is > 0 and <= 4094
+                        ? vid.ToString(CultureInfo.InvariantCulture)
+                        : string.Empty;
+                    map[guid] = new AdapterDriver(sk.GetValue("DriverVersion")?.ToString()?.Trim() ?? string.Empty, vlan);
                 }
                 catch { /* skip inaccessible subkey */ }
             }
@@ -330,7 +331,7 @@ public sealed partial class WindowsCoreInventoryCollector
         SecuritySummary sec = data.Security;
 
         // 1. Domain / Entra ID / Workplace Join (Entra ID Registered)
-        (bool? workplaceJoined, string tenantName) = CheckWorkplaceJoined(warnings);
+        (bool? workplaceJoined, string tenantName) = CheckWorkplaceJoined(loc, warnings);
         var join = new JoinReading(
             cs?.GetBool("PartOfDomain"),
             CheckEntraIdJoined(warnings),
@@ -372,7 +373,9 @@ public sealed partial class WindowsCoreInventoryCollector
         }
 
         // 3. TPM (Win32_Tpm in Admin mode; read-only PnP SecurityDevices fallback in Standard mode)
-        WmiRow? tpm = _wmi.Query(@"root\CIMV2\Security\MicrosoftTpm", "SELECT IsActivated_InitialValue, IsEnabled_InitialValue, SpecVersion FROM Win32_Tpm", "Security", "TPM", warnings, false).FirstOrDefault();
+        const string tpmNamespace = @"root\CIMV2\Security\MicrosoftTpm";
+        const string tpmQuery = "SELECT IsActivated_InitialValue, IsEnabled_InitialValue, SpecVersion FROM Win32_Tpm";
+        WmiRow? tpm = _wmi.Query(tpmNamespace, tpmQuery, "Security", "TPM", warnings, false).FirstOrDefault();
         if (tpm is not null)
         {
             bool enabled = tpm.GetBool("IsEnabled_InitialValue") ?? false;
@@ -410,6 +413,13 @@ public sealed partial class WindowsCoreInventoryCollector
                 sec.TpmReady = null;
                 sec.TpmReliability = DataReliability.Supported;
                 sec.TpmText = loc.Format("common.tpmDetectedPnp", string.IsNullOrEmpty(ver) ? "" : ver).Replace("  ", " ").Trim();
+            }
+            else if (ElevationHelper.IsAdministrator() && _wmi.WasAnswered(tpmNamespace, tpmQuery))
+            {
+                // Windows was asked with administrator rights and knows no TPM
+                sec.TpmPresent = false;
+                sec.TpmReliability = DataReliability.Verified;
+                sec.TpmText = loc.Get("common.tpmNotFound");
             }
             else
             {
@@ -597,18 +607,26 @@ public sealed partial class WindowsCoreInventoryCollector
         }
     }
 
-    private static (bool? Joined, string TenantName) CheckWorkplaceJoined(IList<CollectionWarning> warnings)
+    private static (bool? Joined, string TenantName) CheckWorkplaceJoined(ILocalizer loc, IList<CollectionWarning> warnings)
     {
+        // The work account of the person at the computer, not of an administrator whose password was typed
+        SessionUser person = SessionUser.Current;
+        if (!person.CanReadRegistry)
+        {
+            warnings.Add(new CollectionWarning { Category = "Security", FieldName = "WorkplaceJoin", Reason = loc.Get("warning.userDataUnread") });
+            return (null, string.Empty);
+        }
+
         try
         {
-            using RegistryKey? joinInfo = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\WorkplaceJoin\JoinInfo");
+            using RegistryKey? joinInfo = person.OpenRegistry(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\WorkplaceJoin\JoinInfo");
             if (joinInfo is null || joinInfo.GetSubKeyNames().Length == 0)
             {
                 return (false, string.Empty);
             }
 
             string tenantName = string.Empty;
-            using RegistryKey? tenantInfo = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\WorkplaceJoin\TenantInfo");
+            using RegistryKey? tenantInfo = person.OpenRegistry(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\WorkplaceJoin\TenantInfo");
             if (tenantInfo is not null)
             {
                 foreach (string sub in tenantInfo.GetSubKeyNames())
@@ -624,8 +642,9 @@ public sealed partial class WindowsCoreInventoryCollector
                 }
             }
 
-            // Fallback: read WorkplaceTenantName from dsregcmd /status if registry didn't store friendly tenant name
-            if (string.IsNullOrEmpty(tenantName))
+            // Fallback: read WorkplaceTenantName from dsregcmd /status if registry didn't store friendly tenant name.
+            // dsregcmd answers for the account of this process, so it cannot help when that is another one.
+            if (string.IsNullOrEmpty(tenantName) && !person.IsOtherAccount)
             {
                 tenantName = TryReadWorkplaceTenantFromDsregCmd();
             }

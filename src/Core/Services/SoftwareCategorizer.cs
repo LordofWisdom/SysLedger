@@ -122,7 +122,7 @@ public static class SoftwareCategorizer
             "Malwarebytes", "Avast", "AVG ", "Defender", "Carbon Black", "Cortex XDR", "Trellix",
             "Symantec", "F-Secure", "Webroot", "Check Point", "KeePass", "1Password", "Bitwarden",
             "LastPass", "YubiKey", "Duo Authentication", "Okta Verify", "Sysinternals", "AppLocker",
-            "Windows Security", "Zscaler"))
+            "Windows Security", "Zscaler", "Cyber Protect", "Acronis"))
         {
             return CatSecurity;
         }
@@ -189,7 +189,7 @@ public static class SoftwareCategorizer
         // 8. Office & Productivity & Communication
         if (ContainsAny(combined,
             "Microsoft 365", "Microsoft Office", "Office ", "Word", "Excel", "PowerPoint",
-            "Outlook", "OneNote", "OneDrive", "Microsoft Teams", "LibreOffice", "OpenOffice",
+            "Outlook", "OneNote", "OneDrive", "Microsoft Teams", "Teams Machine-Wide Installer", "LibreOffice", "OpenOffice",
             "WPS Office", "OnlyOffice", "Adobe Acrobat", "Acrobat Reader", "Foxit", "PDF-XChange",
             "Nitro PDF", "SumatraPDF", "Slack", "Zoom", "Webex", "Discord", "Notion", "Obsidian",
             "Evernote", "Trello", "Asana", "Jira", "Confluence", "Miro", "Figma", "Canva",
@@ -207,6 +207,7 @@ public static class SoftwareCategorizer
             "Lenovo Vantage", "Lenovo System", "HP Support Assistant", "HP ", "ASUS ", "MSI ",
             "Gigabyte", "Chipset", "Audio", "Bluetooth", "Wireless", "Wi-Fi", "Ethernet",
             "Thunderbolt", "DisplayLink", "Printer", "Scanner", "Epson", "Canon", "Brother",
+            "Ricoh", "Lexmark", "Kyocera", "Xerox", "Konica Minolta",
             "7-Zip", "WinRAR", "PeaZip", "PowerToys", "Everything", "CCleaner", "HWiNFO",
             "CPU-Z", "GPU-Z", "CrystalDisk", "Rufus", "Ventoy", "BalenaEtcher", "SysLedger",
             "WebView2 Runtime", "DirectX", "Vulkan", "OpenAL", "PhysX", "Samsung Magician",

@@ -121,7 +121,8 @@ public sealed class Sprint09ReadingRulesTests
     {
         UninstallEntry entry = Entry with { DisplayName = name, InstallLocation = location, UninstallString = uninstall };
         Assert.Equal(architecture, Read(entry)!.Architecture);
-        Assert.Equal("32-bit", Read(entry, "32-bit")!.Architecture);
+        // The registry counts unless the program calls itself x64
+        Assert.Equal(name.Contains("x64", StringComparison.Ordinal) ? "64-bit" : "32-bit", Read(entry, "32-bit")!.Architecture);
     }
 
     [Theory]

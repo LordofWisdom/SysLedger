@@ -348,6 +348,7 @@ public sealed partial class WindowsCoreInventoryCollector
                     SerialNumber = string.IsNullOrEmpty(serial) ? loc.Get("common.serialNotProvided") : serial,
                     FirmwareVersion = HardwareValueValidator.CleanOrEmpty(d.GetString("FirmwareVersion")),
                     HealthStatus = health,
+                    OperationalStatus = DiskHealthRules.OperationalText((d.GetRaw("OperationalStatus") as Array)?.Cast<object>().Select(code => Convert.ToInt32(code, CultureInfo.InvariantCulture)) ?? []),
                     DeviceNumber = int.TryParse(d.GetString("DeviceId"), out int dn) ? dn : null,
                     Reliability = DataReliability.Verified
                 };

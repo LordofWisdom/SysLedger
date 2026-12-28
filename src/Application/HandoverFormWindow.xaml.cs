@@ -677,7 +677,7 @@ public partial class HandoverFormWindow : Window
         try
         {
             Directory.CreateDirectory(HandoverTemplateStore.DefaultDirectory);
-            ShellLauncher.Open(HandoverTemplateStore.DefaultDirectory);
+            ShellLauncher.OpenFolder(this, _loc, HandoverTemplateStore.DefaultDirectory);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

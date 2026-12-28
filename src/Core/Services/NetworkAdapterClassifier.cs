@@ -37,6 +37,12 @@ public static class NetworkAdapterClassifier
                          pnpDeviceId.StartsWith("USB\\", StringComparison.OrdinalIgnoreCase));
         string combined = isDevice && !string.IsNullOrWhiteSpace(description) ? description.Trim() : $"{name} {description}".Trim();
 
+        // The DirectAccess tunnel exists on every computer, also where nobody set it up. It is listed only while connected.
+        if (ContainsAny(combined, "IP-HTTPS"))
+        {
+            return ("Virtual", "Virtual", IsVirtual: true, IsVpn: false);
+        }
+
         // 1. VPN / Tunnel adapters first (many VPNs present as Ethernet or Tunnel)
         bool isVpn = interfaceType == NetworkInterfaceType.Tunnel ||
                      interfaceType == NetworkInterfaceType.Ppp ||

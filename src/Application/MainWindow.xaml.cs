@@ -267,7 +267,8 @@ public partial class MainWindow : Window, IDisposable
         if (win.ShowDialog() == true)
         {
             _outputDirectory = win.SelectedOutputDirectory;
-            _prefs.OutputDirectory = _outputDirectory;
+            // The default folder is not saved: it depends on who is signed in when the program starts the next time
+            _prefs.OutputDirectory = _outputDirectory.Equals(ElevationHelper.ResolveDefaultReportsDirectory(), StringComparison.OrdinalIgnoreCase) ? null : _outputDirectory;
             _prefs.LanguageCode = _loc.LanguageCode;
             _prefs.Theme = win.SelectedTheme.ToString();
             _prefs.IncludeDocxNow = win.IncludeDocx;

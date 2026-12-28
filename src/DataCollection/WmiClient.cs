@@ -150,6 +150,9 @@ public sealed class WmiClient
         return rows;
     }
 
+    /// <summary>True when Windows answered this query before, also with "nothing there". A failed query proves nothing.</summary>
+    public bool WasAnswered(string wmiNamespace, string wqlQuery) => _cache.ContainsKey($"{wmiNamespace}|{wqlQuery}");
+
     public void ClearCache() => _cache.Clear();
 }
 
@@ -169,79 +172,69 @@ public static class ElevationHelper
         }
     }
 
+    /// <summary>
+    /// The default report folder. It belongs to the person signed in to Windows, also when the program runs under an
+    /// administrator account whose password was typed.
+    /// </summary>
     public static string ResolveDefaultReportsDirectory()
     {
-        try
+        SessionUser person = SessionUser.Current;
+        if (person.IsOtherAccount && FirstUsable(ReportFolderRules.Candidates(person.Folders), person.Folders.Profile) is { } folder)
         {
-            string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            if (!string.IsNullOrWhiteSpace(documents) && Directory.Exists(documents))
-            {
-                string reportsDir = Path.Combine(documents, "IT Device Reporting", "Reports");
-                Directory.CreateDirectory(reportsDir);
-                return reportsDir;
-            }
-        }
-        catch
-        {
-            // Fallback to Desktop below
+            return folder;
         }
 
-        string desktop = ResolveDefaultDesktopDirectory();
-        try
-        {
-            string fallback = Path.Combine(desktop, "IT Device Reporting", "Reports");
-            Directory.CreateDirectory(fallback);
-            return fallback;
-        }
-        catch
-        {
-            return desktop;
-        }
+        AccountFolders own = SessionUser.OwnFolders();
+        return FirstUsable(ReportFolderRules.Candidates(own), linksBelow: null) ?? ResolveDefaultDesktopDirectory();
     }
 
+    /// <summary>The folder of the last run when the person at the computer can open it, otherwise the default folder.</summary>
+    public static string ResolveReportsDirectory(string? savedFolder)
+    {
+        SessionUser person = SessionUser.Current;
+        bool usable = !string.IsNullOrWhiteSpace(savedFolder)
+            && (!person.IsOtherAccount || ReportFolderRules.IsSavedFolderFor(savedFolder, person.Folders, SessionUser.OwnFolders()));
+        return usable ? PathSecurity.ValidateOutputDirectory(savedFolder) : ResolveDefaultReportsDirectory();
+    }
+
+    /// <summary>True when the folder lies in the profile of the administrator account, where the person at the computer cannot open it.</summary>
+    public static bool IsHiddenFromSessionUser(string folder) =>
+        SessionUser.Current.IsOtherAccount && ReportFolderRules.IsSameOrBelow(folder, SessionUser.OwnFolders().Profile);
+
+    /// <summary>The first folder that exists or can be created and accepts files.</summary>
+    /// <param name="linksBelow">
+    /// A profile whose owner is someone else: a link in it could send files of an elevated program to any place, so such
+    /// a folder is skipped. Null for the folders of the own account.
+    /// </param>
+    private static string? FirstUsable(IEnumerable<string> folders, string? linksBelow)
+    {
+        foreach (string folder in folders)
+        {
+            try
+            {
+                if (linksBelow is not null && PathSecurity.HasReparsePointInChain(folder, linksBelow)) continue;
+                return PathSecurity.ValidateOutputDirectory(folder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+            {
+                // The next folder may work
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The desktop where dialogs start: the one of the person signed in to Windows.</summary>
     public static string ResolveDefaultDesktopDirectory()
     {
-        try
-        {
-            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            if (!string.IsNullOrWhiteSpace(desktop) && Directory.Exists(desktop))
-            {
-                return desktop;
-            }
-        }
-        catch
-        {
-            // Fallback below
-        }
-
-        string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (!string.IsNullOrWhiteSpace(userProfile))
-        {
-            string candidate = Path.Combine(userProfile, "Desktop");
-            if (Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            return userProfile;
-        }
-
-        return AppContext.BaseDirectory;
+        AccountFolders own = SessionUser.OwnFolders();
+        AccountFolders person = SessionUser.Current.Folders;
+        return new[] { person.Desktop, person.Profile, own.Desktop, Path.Combine(own.Profile, "Desktop"), own.Profile }
+            .FirstOrDefault(folder => !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder)) ?? AppContext.BaseDirectory;
     }
 
-    public static string GetCurrentUserDisplay()
-    {
-        try
-        {
-            string domain = Environment.UserDomainName;
-            string user = Environment.UserName;
-            return string.IsNullOrWhiteSpace(domain) ? user : $"{domain}\\{user}";
-        }
-        catch
-        {
-            return Environment.UserName;
-        }
-    }
+    /// <summary>DOMAIN\name of the person signed in to Windows, not of an administrator whose password was typed.</summary>
+    public static string GetCurrentUserDisplay() => SessionUser.Current.DisplayName;
 
     /// <summary>
     /// Relaunches the current executable with UAC elevation using whitelist-validated arguments.

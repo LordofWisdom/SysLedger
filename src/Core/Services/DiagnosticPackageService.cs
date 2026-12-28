@@ -16,6 +16,9 @@ public sealed class DiagnosticExportRequest
     public string AppVersion { get; init; } = ITDeviceReporting.Core.AppInfo.Version;
     public string LanguageCode { get; init; } = "en-US";
     public bool IsAdministrator { get; init; }
+
+    /// <summary>The program ran under another account than the person signed in to Windows, for example after an administrator password was typed.</summary>
+    public bool RunsAsOtherAccount { get; init; }
     public bool RedactSensitiveData { get; init; } = true;
     public bool DeveloperModeEnabled { get; init; }
     public bool VerboseLoggingEnabled { get; init; }
@@ -278,6 +281,7 @@ public sealed class DiagnosticPackageService
             is64BitProcess = Environment.Is64BitProcess,
             processorCount = Environment.ProcessorCount,
             isAdministrator = request.IsAdministrator,
+            runsAsOtherAccount = request.RunsAsOtherAccount,
             uiCulture = CultureInfo.CurrentUICulture.Name,
             systemCulture = CultureInfo.CurrentCulture.Name,
             sessionCorrelationId = snap.SessionCorrelationId,

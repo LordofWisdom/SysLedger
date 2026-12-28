@@ -404,6 +404,7 @@ public partial class SettingsWindow : Window
                     AppVersion = ITDeviceReporting.Core.AppInfo.Version,
                     LanguageCode = lang,
                     IsAdministrator = isAdmin,
+                    RunsAsOtherAccount = SessionUser.Current.IsOtherAccount,
                     RedactSensitiveData = redact,
                     DeveloperModeEnabled = devMode,
                     VerboseLoggingEnabled = verbose,
@@ -439,6 +440,15 @@ public partial class SettingsWindow : Window
         {
             string logDir = App.Logger.LogDirectory;
             if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
+            if (ElevationHelper.IsHiddenFromSessionUser(logDir))
+            {
+                // The log lies in the profile of the administrator; the person at the computer gets a copy
+                string copies = Path.Combine(PathSecurity.ValidateOutputDirectory(TxtFolder.Text), "Diagnostics", "Logs");
+                Directory.CreateDirectory(copies);
+                foreach (string log in Directory.EnumerateFiles(logDir)) File.Copy(log, PathSecurity.SafeCombine(copies, Path.GetFileName(log)), overwrite: true);
+                logDir = copies;
+            }
+
             ShellLauncher.Open(logDir);
         }
         catch

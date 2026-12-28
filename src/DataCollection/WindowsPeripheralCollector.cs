@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using ITDeviceReporting.Core.Interfaces;
 using ITDeviceReporting.Core.Models;
 using ITDeviceReporting.Localization;
+using Microsoft.Win32;
 
 namespace ITDeviceReporting.DataCollection;
 
@@ -341,11 +342,20 @@ public sealed partial class WindowsPeripheralCollector : IPeripheralCollector
         string printerCategory = loc.Get("periph.cat.printer");
         string registeredNetText = loc.Get("common.registeredNetwork");
 
-        foreach (WmiRow pr in printers)
+        // Windows lists the printers of the account that runs the program. Printers on a print server belong to one person,
+        // so with an administrator account the ones of the person at the computer come from the registry.
+        SessionUser person = SessionUser.Current;
+        List<(string Name, string Driver, string Port, bool Offline, bool Network)> found = printers
+            .Select(p => (p.GetString("Name"), p.GetString("DriverName"), p.GetString("PortName"), p.GetBool("WorkOffline") ?? false, p.GetBool("Network") ?? false))
+            .Where(p => !person.IsOtherAccount || !p.Item1.StartsWith(@"\\", StringComparison.Ordinal))
+            .ToList();
+        if (person.IsOtherAccount)
         {
-            string name = pr.GetString("Name");
-            string driver = pr.GetString("DriverName");
-            string port = pr.GetString("PortName");
+            found.AddRange(ReadServerPrinters(person, warnings, loc).Select(name => (name, string.Empty, name, false, true)));
+        }
+
+        foreach ((string name, string driver, string port, bool offline, bool network) in found)
+        {
             if (string.IsNullOrWhiteSpace(name)) continue;
 
             // Strictly exclude virtual/software/remote-desktop printers
@@ -356,10 +366,9 @@ public sealed partial class WindowsPeripheralCollector : IPeripheralCollector
                 continue;
             }
 
-            bool offline = pr.GetBool("WorkOffline") ?? false;
             bool isTcpIp = port.StartsWith("IP_", StringComparison.OrdinalIgnoreCase);
             bool isWsd = port.StartsWith("WSD-", StringComparison.OrdinalIgnoreCase);
-            bool isNet = (pr.GetBool("Network") ?? false) || isTcpIp || isWsd || port.StartsWith(@"\\", StringComparison.Ordinal);
+            bool isNet = network || isTcpIp || isWsd || port.StartsWith(@"\\", StringComparison.Ordinal);
             bool isUsb = port.StartsWith("USB", StringComparison.OrdinalIgnoreCase);
 
             string conn = isWsd
@@ -396,6 +405,27 @@ public sealed partial class WindowsPeripheralCollector : IPeripheralCollector
 
             AddDeduplicated(offline ? result.DisconnectedRegistered : result.OtherPeripherals, dev, seenKeys);
         }
+    }
+
+    /// <summary>The printers a person connected on print servers, as \\server\printer.</summary>
+    private static List<string> ReadServerPrinters(SessionUser person, IList<CollectionWarning> warnings, ILocalizer loc)
+    {
+        try
+        {
+            if (person.CanReadRegistry)
+            {
+                using RegistryKey? connections = person.OpenRegistry(@"Printers\Connections");
+                // Windows writes the backslashes of the name as commas: ",,server,printer"
+                return (connections?.GetSubKeyNames() ?? []).Where(n => n.StartsWith(",,", StringComparison.Ordinal)).Select(n => n.Replace(',', '\\')).ToList();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            // Reported below
+        }
+
+        warnings.Add(new CollectionWarning { Category = "Peripherals", FieldName = "Printers", Reason = loc.Get("warning.userDataUnread") });
+        return [];
     }
 
     private static PeripheralDevice BuildVerifiedPeripheral(

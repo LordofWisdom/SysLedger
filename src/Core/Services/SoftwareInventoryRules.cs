@@ -27,7 +27,8 @@ public sealed record UninstallEntry
 public static partial class SoftwareInventoryRules
 {
     /// <summary>The program an entry stands for, or null when Windows does not show it as a program (updates, components).</summary>
-    public static InstalledSoftwareInfo? ToProgram(UninstallEntry entry, string scope, string registryArchitecture, string source)
+    /// <param name="fileArchitecture">What the program file says about itself; empty when it was not read.</param>
+    public static InstalledSoftwareInfo? ToProgram(UninstallEntry entry, string scope, string registryArchitecture, string source, string fileArchitecture = "")
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.IsSystemComponent || IsUpdate(entry.ReleaseType)) return null;
@@ -52,7 +53,7 @@ public static partial class SoftwareInventoryRules
             Publisher = publisher,
             InstallDate = HardwareValueValidator.NormalizeInstallDate(entry.InstallDate),
             Scope = scope,
-            Architecture = string.IsNullOrWhiteSpace(registryArchitecture) ? ArchitectureOf(entry, name) : registryArchitecture,
+            Architecture = ArchitectureOf(entry, name, registryArchitecture, fileArchitecture),
             InstallerType = entry.IsWindowsInstaller ? "MSI" : "EXE",
             InstallSource = source,
             Category = SoftwareCategorizer.Categorize(name, publisher),
@@ -93,13 +94,18 @@ public static partial class SoftwareInventoryRules
     }
 
     /// <summary>
-    /// Entries of a user do not say their architecture. What the program calls itself counts first, then its folder.
-    /// System32 and SysWOW64 say nothing: they hold the uninstaller of Windows, not the program.
+    /// The 32-bit part of the registry says how the installer ran, not what the program is: Chrome, Edge and the x64
+    /// Visual C++ packages are registered there. Entries of a user do not say anything. So the name of the program counts
+    /// first, then the program file, the registry and the folder. System32 and SysWOW64 say nothing: they hold the
+    /// uninstaller of Windows, not the program.
     /// </summary>
-    private static string ArchitectureOf(UninstallEntry entry, string name)
+    private static string ArchitectureOf(UninstallEntry entry, string name, string registryArchitecture, string fileArchitecture)
     {
+        if (Same(registryArchitecture, "64-bit")) return registryArchitecture;
         if (ContainsAny(name, "(x86)", "(32-bit)", " 32-bit")) return "32-bit";
         if (ContainsAny(name, "x64", "(64-bit)", " 64-bit")) return "64-bit";
+        if (fileArchitecture.Length > 0) return fileArchitecture;
+        if (!string.IsNullOrWhiteSpace(registryArchitecture)) return registryArchitecture;
 
         string paths = $"{entry.InstallLocation} {entry.UninstallString} {entry.DisplayIcon}";
         if (ContainsAny(paths, "Program Files (x86)")) return "32-bit";

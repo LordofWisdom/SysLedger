@@ -322,7 +322,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
         // 11. Optional Installed Software Inventory (read-only registry scan when enabled)
         if (options.IncludeInstalledSoftware)
         {
-            RunSectionSafely("Software", "InstalledSoftware", warnings, () => CollectInstalledSoftware(data, warnings));
+            RunSectionSafely("Software", "InstalledSoftware", warnings, () => CollectInstalledSoftware(data, loc, warnings));
         }
 
         // Build standardized ordered fields and 4 groups
@@ -352,7 +352,7 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
         }
     }
 
-    private static void CollectInstalledSoftware(CoreInventoryData data, IList<CollectionWarning> warnings)
+    private static void CollectInstalledSoftware(CoreInventoryData data, ILocalizer loc, IList<CollectionWarning> warnings)
     {
         var programs = new List<InstalledSoftwareInfo>();
         int unreadable = 0;
@@ -363,12 +363,11 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             if (unreadable++ == 0) firstError = ex.Message;
         }
 
-        void ScanRoot(RegistryHive hive, RegistryView view, string subKeyPath, string scope, string architecture, string source)
+        void ScanRoot(Func<RegistryKey?> openRoot, string scope, string architecture, string source)
         {
             try
             {
-                using RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, view);
-                using RegistryKey? root = baseKey.OpenSubKey(subKeyPath);
+                using RegistryKey? root = openRoot();
                 if (root is null) return;
 
                 foreach (string childName in root.GetSubKeyNames())
@@ -376,7 +375,10 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
                     try
                     {
                         using RegistryKey? sub = root.OpenSubKey(childName);
-                        if (sub is not null && SoftwareInventoryRules.ToProgram(ReadUninstallEntry(sub), scope, architecture, source) is { } program)
+                        if (sub is null) continue;
+                        UninstallEntry entry = ReadUninstallEntry(sub);
+                        string file = architecture == "32-bit" ? ReadProgramArchitecture(entry.DisplayIcon) : string.Empty;
+                        if (SoftwareInventoryRules.ToProgram(entry, scope, architecture, source, file) is { } program)
                         {
                             SoftwareInventoryRules.AddOrMerge(programs, program);
                         }
@@ -395,11 +397,27 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
 
         const string uninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
         const string wow64UninstallPath = @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
-        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry64, uninstallPath, "System", "64-bit", "HKLM (64-bit)");
-        ScanRoot(RegistryHive.LocalMachine, RegistryView.Registry32, uninstallPath, "System", "32-bit", "HKLM (32-bit)");
+        RegistryKey? OfMachine(RegistryView view)
+        {
+            using RegistryKey baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+            return baseKey.OpenSubKey(uninstallPath);
+        }
+
+        ScanRoot(() => OfMachine(RegistryView.Registry64), "System", "64-bit", "HKLM (64-bit)");
+        ScanRoot(() => OfMachine(RegistryView.Registry32), "System", "32-bit", "HKLM (32-bit)");
+
+        // Programs of the person at the computer, not of an administrator whose password was typed.
         // HKCU\SOFTWARE\...\Uninstall is shared between views; scan primary + explicit WOW6432Node if present
-        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry64, uninstallPath, "User", string.Empty, "HKCU (User)");
-        ScanRoot(RegistryHive.CurrentUser, RegistryView.Registry64, wow64UninstallPath, "User", "32-bit", "HKCU (32-bit)");
+        SessionUser person = SessionUser.Current;
+        if (person.CanReadRegistry)
+        {
+            ScanRoot(() => person.OpenRegistry(uninstallPath, RegistryView.Registry64), "User", string.Empty, "HKCU (User)");
+            ScanRoot(() => person.OpenRegistry(wow64UninstallPath, RegistryView.Registry64), "User", "32-bit", "HKCU (32-bit)");
+        }
+        else
+        {
+            warnings.Add(new CollectionWarning { Category = "Software", FieldName = "InstalledSoftware", Reason = loc.Get("warning.userDataUnread") });
+        }
 
         if (unreadable > 0)
         {
@@ -414,6 +432,22 @@ public sealed partial class WindowsCoreInventoryCollector : ICoreInventoryCollec
             .ToList();
 
         data.SoftwareSummary = SoftwareCategorizer.BuildSummary(data.InstalledSoftware);
+    }
+
+    /// <summary>What the program file itself says. Only files on a drive of this computer are opened, never a network path.</summary>
+    private static string ReadProgramArchitecture(string? displayIcon)
+    {
+        try
+        {
+            string? path = ExecutableArchitecture.ProgramFileOf(displayIcon);
+            if (path is null || !File.Exists(path) || new DriveInfo(path).DriveType != DriveType.Fixed) return string.Empty;
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return ExecutableArchitecture.Read(stream);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        {
+            return string.Empty;
+        }
     }
 
     private static UninstallEntry ReadUninstallEntry(RegistryKey key) => new()

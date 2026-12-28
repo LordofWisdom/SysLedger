@@ -40,6 +40,28 @@ public static class DiskHealthRules
         _ => Unknown
     };
 
+    /// <summary>MSFT_PhysicalDisk.OperationalStatus. Empty when Windows gave no value or one without a known meaning.</summary>
+    public static string OperationalText(IEnumerable<int> codes)
+    {
+        ArgumentNullException.ThrowIfNull(codes);
+        return string.Join(", ", codes.Select(code => code switch
+        {
+            2 => "OK",
+            3 => "Degraded",
+            4 => "Stressed",
+            5 => "Predictive Failure",
+            6 => "Error",
+            7 => "Non-Recoverable Error",
+            8 => "Starting",
+            9 => "Stopping",
+            10 => "Stopped",
+            11 => "In Service",
+            12 => "No Contact",
+            13 => "Lost Communication",
+            _ => string.Empty
+        }).Where(text => text.Length > 0).Distinct());
+    }
+
     /// <summary>Win32_DiskDrive.Status, used when the storage classes are not available. "Pred Fail" is a SMART failure prediction.</summary>
     public static string FromWin32Status(string? status) => status?.Trim().ToUpperInvariant() switch
     {

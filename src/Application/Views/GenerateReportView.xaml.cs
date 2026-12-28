@@ -128,7 +128,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         try
         {
             if (!Directory.Exists(_outputDirectory)) Directory.CreateDirectory(_outputDirectory);
-            ShellLauncher.Open(_outputDirectory);
+            ShellLauncher.OpenFolder(this, _loc!, _outputDirectory);
         }
         catch (Exception ex)
         {
@@ -629,7 +629,7 @@ public partial class GenerateReportView : UserControl, IDisposable
         string? dir = _lastReport?.Files.OutputDirectory;
         if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
         {
-            ShellLauncher.Open(dir);
+            ShellLauncher.OpenFolder(this, _loc!, dir);
         }
     }
 
