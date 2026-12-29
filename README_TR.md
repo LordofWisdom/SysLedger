@@ -49,7 +49,7 @@ Raporlar PDF, HTML, JSON ve CSV olarak, isterseniz Word (DOCX) olarak da kaydedi
 
 **Raporu yeniden bulun.** Bütün raporlar arama, filtre ve önizlemeyle tek listededir.
 
-<p align="center"><img src="docs/screenshots/tr/04-report-center.png" alt="Raporlar sayfası: günlere ayrılmış liste, arama ve filtreler, yanında seçilen raporun önizlemesi" width="820"></p>
+<p align="center"><img src="docs/screenshots/tr/04-report-center.png" alt="Raporlarım sayfası: günlere ayrılmış liste, arama ve filtreler, yanında seçilen raporun önizlemesi" width="820"></p>
 
 **Neyin değiştiğini görün.** Aynı bilgisayarın iki raporunu karşılaştırın: onarımdan önce ve sonra ya da zimmette ve iadede.
 

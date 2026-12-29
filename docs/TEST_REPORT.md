@@ -20,6 +20,7 @@
 | **Hostile report folder** | `HostileFolderTests`: list entries that point outside, damaged list and reports, strange names and dates | **PASSED** | Nothing outside the folder is opened, shown or deleted |
 | **Preview without network** | HTML page in the report folder that tries images, frames, fetch, WebSocket, event stream, beacon and WebRTC against a local listener | **PASSED (after fix)** | 13 contacts before, 0 after. The same gap is in `v0.9.6` |
 | **Folder on a server that does not answer, drive letters, closed WMI, run as `SYSTEM`** | `NetworkFolderTests`, `CompanyNetworkTests` with prepared answers | **PASSED** | The rules were tested, not a real server, domain or management tool |
+| **Finished packages** | Built from `54c7f68` with `build/publish.ps1`; `build/dev.ps1 smoke`; Portable package in its window | **PASSED** | Portable and Slim write masked reports with exit code 0. The window appears after about 1 s, all three pages open, normal exit, saved settings unchanged. The setup was built and not started |
 | **Active Directory, Entra ID and hybrid devices, another administrator account, Intune / SCCM** | — | **NOT TESTED** | ENV-02 to ENV-05 and ENV-11 to ENV-14 in [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md) |
 | **Mouse, screen reader, real contrast theme, scaling above 100 %, Windows 10** | — | **NOT TESTED** | |
 | **Mail, save dialog, copy buttons, printing, setup with `/ALLUSERS`** | — | **NOT TESTED** | Not opened, so that the clipboard and the programs of the person at the computer stay untouched |
