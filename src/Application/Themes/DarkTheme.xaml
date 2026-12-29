@@ -1,86 +1,80 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark: the same places, for rooms with little light. Names and use: docs/UI_DESIGN.md -->
 
-    <!-- Surfaces & Backgrounds (High-Clarity Dark Slate Palette) -->
-    <SolidColorBrush x:Key="AppBgBrush" Color="#1C1C1E"/>
-    <SolidColorBrush x:Key="SurfaceBrush" Color="#28282B"/>
-    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#2E2E32"/>
-    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#36363A"/>
-    <SolidColorBrush x:Key="RowHoverBrush" Color="#323237"/>
-    <SolidColorBrush x:Key="RowSelectedBrush" Color="#21394B"/>
-    <SolidColorBrush x:Key="FooterBgBrush" Color="#1C1C1E"/>
+    <!-- The cover: title bar and navigation. Navy in both themes, taken from the logo -->
+    <SolidColorBrush x:Key="CoverBrush" Color="#081627"/>
+    <SolidColorBrush x:Key="CoverEdgeBrush" Color="#081627"/>
+    <SolidColorBrush x:Key="CoverTextBrush" Color="#E3EBF4"/>
+    <SolidColorBrush x:Key="CoverMutedBrush" Color="#9DB1C6"/>
+    <SolidColorBrush x:Key="CoverHoverBrush" Color="#15293F"/>
+    <SolidColorBrush x:Key="CoverFocusBrush" Color="#FFFFFF"/>
 
-    <!-- Top Header -->
-    <SolidColorBrush x:Key="HeaderBgBrush" Color="#28282B"/>
-    <SolidColorBrush x:Key="HeaderTrackBrush" Color="#1C1C1E"/>
-    <SolidColorBrush x:Key="HeaderButtonBgBrush" Color="#28282B"/>
-    <SolidColorBrush x:Key="HeaderButtonHoverBrush" Color="#3A3A3F"/>
-    <SolidColorBrush x:Key="HeaderTabActiveBrush" Color="#47474D"/>
-    <SolidColorBrush x:Key="HeaderTabActiveFgBrush" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="HeaderTitleBrush" Color="#F5F5F7"/>
-    <SolidColorBrush x:Key="HeaderSubtitleBrush" Color="#B0B0B8"/>
-    <SolidColorBrush x:Key="DevBadgeBgBrush" Color="#36363A"/>
-    <SolidColorBrush x:Key="DevBadgeFgBrush" Color="#D2D2D8"/>
+    <!-- The page and what lies on it -->
+    <SolidColorBrush x:Key="AppBgBrush" Color="#0F1926"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#121D2B"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#182637"/>
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#233449"/>
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#1C2C3F"/>
+    <SolidColorBrush x:Key="RowSelectedBrush" Color="#1B3A5A"/>
+    <SolidColorBrush x:Key="BorderBrushMain" Color="#2A3B50"/>
+    <SolidColorBrush x:Key="BorderBrushStrong" Color="#45596F"/>
+    <SolidColorBrush x:Key="SpineBrush" Color="#35506B"/>
 
-    <!-- Borders -->
-    <SolidColorBrush x:Key="BorderBrushMain" Color="#3B3B40"/>
-    <SolidColorBrush x:Key="BorderBrushStrong" Color="#54545B"/>
+    <!-- Text -->
+    <SolidColorBrush x:Key="TextHeadingBrush" Color="#F2F6FA"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E4ECF4"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#C6D1DD"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#A6B5C5"/>
 
-    <!-- Typography (WCAG AA+ Verified Contrast on Dark Surfaces) -->
-    <SolidColorBrush x:Key="TextHeadingBrush" Color="#F5F5F7"/>
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F0F0F3"/>
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#D2D2D8"/>
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#B0B0B8"/>
+    <!-- What can be pressed or is chosen -->
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#74B4F0"/>
+    <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#1F74BD"/>
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#1B69AC"/>
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#175C98"/>
+    <SolidColorBrush x:Key="OnPrimaryBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#1B2A3C"/>
+    <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#25384E"/>
+    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#E4ECF4"/>
+    <SolidColorBrush x:Key="TonalBrush" Color="#1B3A5A"/>
+    <SolidColorBrush x:Key="OnTonalBrush" Color="#BFDFFC"/>
+    <SolidColorBrush x:Key="InputBgBrush" Color="#0F1926"/>
+    <SolidColorBrush x:Key="InputFgBrush" Color="#E4ECF4"/>
+    <SolidColorBrush x:Key="InputBorderBrush" Color="#7E92A8"/>
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#8CC4F7"/>
 
-    <!-- Brand & Actions -->
-    <SolidColorBrush x:Key="PrimaryBrush" Color="#66B6E6"/>
-    <!-- Under white button text: at least 4.5:1 -->
-    <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#0B78B7"/>
-    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#086496"/>
-    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#06527B"/>
+    <!-- Danger, success and warning -->
+    <SolidColorBrush x:Key="DangerSolidBrush" Color="#B3261E"/>
+    <SolidColorBrush x:Key="DangerSolidHoverBrush" Color="#9A2019"/>
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#FF9D94"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#5CC894"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#F0B95A"/>
+    <SolidColorBrush x:Key="DoneBrush" Color="#15804F"/>
 
-    <!-- Secondary / Danger Controls -->
-    <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#38383D"/>
-    <SolidColorBrush x:Key="SecondaryBtnHoverBrush" Color="#44444A"/>
-    <SolidColorBrush x:Key="SecondaryBtnFgBrush" Color="#F5F5F7"/>
-    <SolidColorBrush x:Key="DangerBgBrush" Color="#3E2625"/>
-    <SolidColorBrush x:Key="DangerHoverBrush" Color="#523130"/>
-    <SolidColorBrush x:Key="DangerBorderBrush" Color="#7D4541"/>
-    <SolidColorBrush x:Key="DangerFgBrush" Color="#FFC6C0"/>
-    <SolidColorBrush x:Key="DangerSolidBrush" Color="#C4322B"/>
-    <SolidColorBrush x:Key="DangerSolidHoverBrush" Color="#A32720"/>
+    <!-- The kinds of report: one page, standard, advanced. OnKind lies on them -->
+    <SolidColorBrush x:Key="OnKindBrush" Color="#0B1622"/>
+    <SolidColorBrush x:Key="KindPageBrush" Color="#56B7BF"/>
+    <SolidColorBrush x:Key="KindStandardBrush" Color="#6FB1EE"/>
+    <SolidColorBrush x:Key="KindAdvancedBrush" Color="#E59C68"/>
 
-    <!-- Format Pills & Semantic Badges -->
-    <SolidColorBrush x:Key="FormatPillBgBrush" Color="#3A3A3F"/>
-    <SolidColorBrush x:Key="FormatPillFgBrush" Color="#D2D2D8"/>
-    <SolidColorBrush x:Key="BadgeBlueBgBrush" Color="#2B4A61"/>
-    <SolidColorBrush x:Key="BadgeBlueFgBrush" Color="#A6D5F2"/>
-    <SolidColorBrush x:Key="BadgeGreenBgBrush" Color="#203C2E"/>
-    <SolidColorBrush x:Key="BadgeGreenFgBrush" Color="#9ADDB9"/>
-    <SolidColorBrush x:Key="BadgePurpleBgBrush" Color="#36334A"/>
-    <SolidColorBrush x:Key="BadgePurpleFgBrush" Color="#D0CBEA"/>
-    <SolidColorBrush x:Key="BadgeAmberBgBrush" Color="#43351B"/>
-    <SolidColorBrush x:Key="BadgeAmberFgBrush" Color="#F4D08F"/>
-    <SolidColorBrush x:Key="BadgeRedBgBrush" Color="#4A2826"/>
-    <SolidColorBrush x:Key="BadgeRedFgBrush" Color="#FFC6C0"/>
+    <!-- Badges -->
+    <SolidColorBrush x:Key="BadgeBlueBgBrush" Color="#1B3A5A"/>
+    <SolidColorBrush x:Key="BadgeBlueFgBrush" Color="#BFDFFC"/>
+    <SolidColorBrush x:Key="BadgeGreenBgBrush" Color="#173C2D"/>
+    <SolidColorBrush x:Key="BadgeGreenFgBrush" Color="#A9E6C6"/>
+    <SolidColorBrush x:Key="BadgePurpleBgBrush" Color="#2F2C4A"/>
+    <SolidColorBrush x:Key="BadgePurpleFgBrush" Color="#D3CDF5"/>
+    <SolidColorBrush x:Key="BadgeAmberBgBrush" Color="#45330F"/>
+    <SolidColorBrush x:Key="BadgeAmberFgBrush" Color="#F8D596"/>
+    <SolidColorBrush x:Key="BadgeRedBgBrush" Color="#4B2220"/>
+    <SolidColorBrush x:Key="BadgeRedFgBrush" Color="#FFBEB8"/>
+    <SolidColorBrush x:Key="InfoBoxBgBrush" Color="#172B40"/>
+    <SolidColorBrush x:Key="InfoBoxBorderBrush" Color="#2F4A66"/>
 
-    <SolidColorBrush x:Key="SuccessBrush" Color="#5FCB93"/>
-    <SolidColorBrush x:Key="WarningBrush" Color="#EDB25A"/>
-    <SolidColorBrush x:Key="DangerTextBrush" Color="#FF9A91"/>
-    <SolidColorBrush x:Key="InfoBoxBgBrush" Color="#26323A"/>
-    <SolidColorBrush x:Key="InfoBoxBorderBrush" Color="#3C5262"/>
+    <!-- The ring of the score -->
+    <SolidColorBrush x:Key="RingTrackBrush" Color="#2B4058"/>
 
-    <!-- Inputs & Icons -->
-    <SolidColorBrush x:Key="InputBgBrush" Color="#222225"/>
-    <!-- Outline of inputs and check boxes: at least 3:1 -->
-    <SolidColorBrush x:Key="InputBorderBrush" Color="#85858F"/>
-    <SolidColorBrush x:Key="FocusRingBrush" Color="#66B6E6"/>
-    <SolidColorBrush x:Key="InputFgBrush" Color="#F5F5F7"/>
-    <SolidColorBrush x:Key="GitHubIconBrush" Color="#D2D2D8"/>
-
-    <!-- Theme-aware Logo Resource -->
+    <!-- The approved logo, for the page and for the cover -->
     <BitmapImage x:Key="BrandLogoLightBg" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui-dark.png"/>
-    <BitmapImage x:Key="BrandLogoHeader" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui-dark.png"/>
-    <sys:String x:Key="ThemeName">Dark</sys:String>
+    <BitmapImage x:Key="BrandLogoCover" UriSource="pack://application:,,,/SysLedger;component/Resources/logo-ui-dark.png"/>
 </ResourceDictionary>

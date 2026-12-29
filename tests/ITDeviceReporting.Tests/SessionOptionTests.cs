@@ -45,8 +45,8 @@ public sealed class SessionOptionTests
 
     /// <summary>The window ignored --mask because it read the saved setting directly.</summary>
     [Theory]
-    [InlineData("MainWindow.xaml.cs")]
-    [InlineData("Views/GenerateReportView.xaml.cs")]
+    [InlineData("ViewModels/MainViewModel.cs")]
+    [InlineData("ViewModels/MainViewModel.Reports.cs")]
     public void TheWindowReadsTheCurrentValueOfAnOption(string file)
     {
         string code = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "Application", file));

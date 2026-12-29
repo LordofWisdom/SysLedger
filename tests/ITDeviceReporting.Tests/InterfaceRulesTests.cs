@@ -39,11 +39,12 @@ public sealed class InterfaceRulesTests
         Assert.DoesNotMatch("(Fill|Stroke|Background|Foreground|BorderBrush|Value)=\"#[0-9A-Fa-f]{3,8}\"", Read(file));
     }
 
+    /// <summary>A name that does not exist gives no error in WPF; the control just has no color.</summary>
     [Theory]
     [MemberData(nameof(Windows))]
     public void EveryThemeColorExists(string file)
     {
-        string light = Read(Path.Combine("Themes", "LightTheme.xaml"));
+        string light = string.Concat(((string[])["LightTheme.xaml", "Controls.xaml", "Parts.xaml"]).Select(name => Read(Path.Combine("Themes", name))));
         IEnumerable<string> missing = Regex.Matches(Read(file), @"DynamicResource (\w+)\}")
             .Select(m => m.Groups[1].Value)
             .Distinct()

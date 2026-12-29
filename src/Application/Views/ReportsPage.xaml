@@ -1,0 +1,178 @@
+<UserControl x:Class="ITDeviceReporting.App.Views.ReportsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:ITDeviceReporting.App.Controls">
+    <!-- All saved reports with the chosen one beside them. A narrow window shows the list alone. -->
+    <UserControl.Resources>
+        <Style x:Key="ReportRow" TargetType="ListBoxItem" BasedOn="{StaticResource PlainRow}">
+            <Setter Property="Padding" Value="8,9,12,9"/>
+            <Setter Property="Margin" Value="0,0,6,2"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
+            <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick"/>
+        </Style>
+
+        <!-- PDF or web page: two halves of one control -->
+        <Style x:Key="PreviewKind" TargetType="RadioButton" BasedOn="{StaticResource ChoiceButton}">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="s:Look.Corner" Value="6"/>
+            <Setter Property="GroupName" Value="PreviewKind"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                    <Setter Property="s:Look.Hover" Value="{DynamicResource SurfaceBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <DockPanel.Style>
+            <Style TargetType="DockPanel">
+                <Setter Property="Margin" Value="32,26,0,0"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="Margin" Value="20,20,0,0"/></DataTrigger></Style.Triggers>
+            </Style>
+        </DockPanel.Style>
+
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,24,14">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding RefreshCommand}" ToolTip="{s:T center.refresh}" AutomationProperties.Name="{s:T center.refresh}" VerticalAlignment="Center"><s:Icon Kind="refresh" Size="18"/></Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding OpenArchiveCommand}" ToolTip="{s:T result.openFolder}" AutomationProperties.Name="{s:T result.openFolder}" VerticalAlignment="Center"><s:Icon Kind="folder" Size="18"/></Button>
+            <TextBlock Text="{s:T center.title}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1"/>
+            <TextBlock Text="{Binding ReportCountText}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Bottom" Margin="14,0,0,4"/>
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition>
+                    <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                            <Setter Property="Width" Value="400"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Width}" Value="Medium"><Setter Property="Width" Value="318"/></DataTrigger>
+                                <DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="Width" Value="*"/></DataTrigger>
+                                <DataTrigger Binding="{Binding HasReports}" Value="False"><Setter Property="Width" Value="*"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ColumnDefinition.Style>
+                </ColumnDefinition>
+                <ColumnDefinition>
+                    <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                            <Setter Property="Width" Value="*"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="Width" Value="0"/></DataTrigger>
+                                <DataTrigger Binding="{Binding HasReports}" Value="False"><Setter Property="Width" Value="0"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ColumnDefinition.Style>
+                </ColumnDefinition>
+            </Grid.ColumnDefinitions>
+
+            <DockPanel>
+                <TextBox DockPanel.Dock="Top" Style="{StaticResource SearchField}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=150}" s:Look.Hint="{s:T center.searchPlaceholder}" Margin="0,0,18,10" Visibility="{s:Show HasReports}"/>
+                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Filters}" Focusable="False" Margin="0,0,12,6" Visibility="{s:Show HasReports}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource FilterChip}" GroupName="Filter" IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding Title}" Margin="0,0,6,6">
+                                <TextBlock><Run Text="{Binding Title, Mode=OneWay}"/> <Run Text="{Binding CountText, Mode=OneWay}"/></TextBlock>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- What can be done with the reports that are ticked -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="12" Padding="14,8,8,8" Margin="0,2,18,8" Visibility="{s:Show HasChecked}" s:Motion.Enter="Rise">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Command="{Binding CheckAllCommand}" Content="{Binding CheckAllText}"/>
+                            <TextBlock Text="{Binding CheckedText}" Style="{StaticResource ItemHeading}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <WrapPanel Margin="0,4,0,0">
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding CompareCheckedCommand}" Content="{s:T center.action.compare}" ToolTip="{s:T center.bulk.compareSelectedTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,6"/>
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding InventoryCommand}" Content="{s:T center.bulk.exportInventory}" ToolTip="{s:T center.bulk.exportInventoryTip}" Margin="0,0,6,6"/>
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding DeleteCheckedCommand}" Content="{s:T center.bulk.deleteSelected}" Foreground="{DynamicResource DangerTextBrush}" Margin="0,0,6,6"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- A narrow window has no room for the preview, but for what one does with a report -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Padding="0,10,14,12" Visibility="{s:Show Width, Narrow}">
+                    <WrapPanel Visibility="{s:Show Selected}">
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding OpenCommand}" Content="{s:T main.open}" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding ShareCommand}" Content="{s:T main.share}" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding HandoverCommand}" Content="{s:T center.action.handover}" Margin="0,0,4,0"/>
+                        <s:MenuButton Style="{StaticResource IconButton}" DataContext="{Binding Selected}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" ContextMenu="{StaticResource ReportMenu}" ToolTip="{s:T center.action.more}" AutomationProperties.Name="{s:T center.action.more}"><s:Icon Kind="more" Size="18"/></s:MenuButton>
+                    </WrapPanel>
+                </Border>
+
+                <Grid>
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource EmptyList}" Focusable="False"/>
+                    <ListBox x:Name="List" Style="{StaticResource PlainList}" ItemsSource="{Binding ReportsView}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource ReportRow}" Visibility="{s:Show HasMatches}" Margin="-6,0,0,0"
+                             ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource SmallText}" FontWeight="SemiBold" Margin="5,12,0,5"/></DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding CheckName}" ToolTip="{Binding CheckName}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Border Style="{StaticResource KindTint}" Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <ContentPresenter DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ScoreDot}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    <s:Icon DockPanel.Dock="Right" Kind="warning" Size="18" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="{s:Show HasProblem}"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource ItemHeading}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                        <TextBlock Text="{Binding Line}" Style="{StaticResource SmallText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                        <TextBlock Text="{Binding ProblemText}" Style="{StaticResource SmallText}" Foreground="{DynamicResource WarningBrush}" Visibility="{s:Show HasProblem}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </DockPanel>
+
+            <!-- The chosen report -->
+            <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1,1,0,0" CornerRadius="12,0,0,0" Background="{DynamicResource SurfaceAltBrush}" Visibility="{s:Show Width, !Narrow}">
+                <DockPanel Visibility="{s:Show Selected}">
+                    <StackPanel DockPanel.Dock="Top" Margin="22,16,14,12">
+                        <TextBlock Text="{Binding Selected.Title}" Style="{StaticResource SectionHeading}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Selected.Name}" AutomationProperties.HeadingLevel="Level2"/>
+                        <WrapPanel Margin="0,2,0,12">
+                            <TextBlock Text="{Binding Selected.Line}" Style="{StaticResource SmallText}" Margin="0,0,18,0"/>
+                            <TextBlock Text="{Binding SelectedDevice.FindingsLine}" Style="{StaticResource SmallText}" Foreground="{DynamicResource TextPrimaryBrush}" Visibility="{s:Show SelectedDevice.FindingsLine}"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding OpenCommand}" Content="{s:T main.open}" Margin="0,0,8,6"/>
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding ShareCommand}" Content="{s:T main.share}" Margin="0,0,8,6"/>
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding HandoverCommand}" Content="{s:T center.action.handover}" Margin="0,0,4,6"/>
+                            <s:MenuButton Style="{StaticResource IconButton}" DataContext="{Binding Selected}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" ContextMenu="{StaticResource ReportMenu}" ToolTip="{s:T center.action.more}" AutomationProperties.Name="{s:T center.action.more}" Margin="0,0,0,6"><s:Icon Kind="more" Size="18"/></s:MenuButton>
+                        </WrapPanel>
+                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="22,0,14,10">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource IconButton}" Command="{Binding ZoomOutCommand}" ToolTip="{s:T center.zoomOut}" AutomationProperties.Name="{s:T center.zoomOut}"><TextBlock Text="−" FontSize="18"/></Button>
+                            <Button Style="{StaticResource FlatButton}" Command="{Binding ZoomResetCommand}" Content="{Binding PreviewZoomText}" MinWidth="54" Padding="6,0" FontSize="13"/>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding ZoomInCommand}" ToolTip="{s:T center.zoomIn}" AutomationProperties.Name="{s:T center.zoomIn}"><s:Icon Kind="plus" Size="17"/></Button>
+                        </StackPanel>
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" CornerRadius="8" Padding="3" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource PreviewKind}" Content="PDF" IsChecked="{Binding PreviewsPdf}"/>
+                                <RadioButton Style="{StaticResource PreviewKind}" Content="{s:T main.webPage}" IsChecked="{Binding PreviewsWebPage}"/>
+                            </StackPanel>
+                        </Border>
+                    </DockPanel>
+                    <Border BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0">
+                        <s:ReportPreview Entry="{Binding Preview}" Folder="{Binding OutputDirectory}" PrefersWebPage="{Binding PreviewsWebPage}" Zoom="{Binding PreviewZoom}" AutomationProperties.Name="{s:T main.preview}"/>
+                    </Border>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

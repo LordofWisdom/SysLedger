@@ -9,7 +9,10 @@ public static class UserDataFolder
     /// <summary>Debug builds only: a different folder, so development and screenshots never touch the real settings.</summary>
     public const string DevelopmentVariable = "SYSLEDGER_DEV_DATA";
 
-    public static string Root { get; } = Resolve();
+    public static string Root { get; private set; } = Resolve();
+
+    /// <summary>For tests, so they never read or write the settings of the person at the computer.</summary>
+    internal static void UseFolder(string folder) => Root = folder;
 
     private static string Resolve()
     {

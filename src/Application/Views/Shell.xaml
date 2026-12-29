@@ -1,0 +1,190 @@
+<UserControl x:Class="ITDeviceReporting.App.Views.Shell"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:ITDeviceReporting.App.Controls"
+             xmlns:v="clr-namespace:ITDeviceReporting.App.Views">
+    <!-- The cover with the index tabs on the left, the page beside it. The chosen tab is part of the page. -->
+    <UserControl.Resources>
+        <Style x:Key="CoverFocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate><Rectangle Margin="1,1,9,1" RadiusX="7" RadiusY="7" StrokeThickness="2" Stroke="{DynamicResource CoverFocusBrush}" SnapsToDevicePixels="True"/></ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="IndexTab" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="Nav"/>
+            <Setter Property="Command" Value="{Binding GoCommand}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CoverTextBrush}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource CoverFocusRing}"/>
+            <Setter Property="ToolTipService.IsEnabled" Value="False"/>
+            <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <Border x:Name="over" Background="{DynamicResource CoverHoverBrush}" CornerRadius="8" Margin="0,0,8,0" Visibility="Collapsed"/>
+                            <Border x:Name="tab" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource CoverEdgeBrush}" BorderThickness="1,1,0,1" CornerRadius="10,0,0,10" Margin="0,0,-1,0" Visibility="Collapsed"/>
+                            <Border x:Name="mark" Background="{DynamicResource PrimaryBrush}" Width="3" Height="20" CornerRadius="1.5" HorizontalAlignment="Left" Margin="6,0,0,0" Visibility="Collapsed"/>
+                            <DockPanel x:Name="inside" Margin="17,0,14,0" VerticalAlignment="Center">
+                                <s:Icon x:Name="icon" Kind="{TemplateBinding Tag}" Size="20" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="word" Text="{TemplateBinding Content}" VerticalAlignment="Center" Margin="13,0,0,0" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="over" Property="Visibility" Value="Visible"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="inside" Property="Opacity" Value="0.55"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="over" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="tab" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                <Setter TargetName="word" Property="FontWeight" Value="SemiBold"/>
+                                <Setter TargetName="inside" Property="Opacity" Value="1"/>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter TargetName="word" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource TextHeadingBrush}"/>
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInside}"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="ToolTipService.IsEnabled" Value="True"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CoverButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+            <Setter Property="Foreground" Value="{DynamicResource CoverTextBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource CoverFocusRing}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="ToolTipService.IsEnabled" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Border x:Name="over" Background="{DynamicResource CoverHoverBrush}" CornerRadius="8" Margin="0,0,8,0" Visibility="Collapsed"/>
+                            <DockPanel x:Name="inside" Margin="18,0,14,0" VerticalAlignment="Center">
+                                <s:Icon Kind="{TemplateBinding Tag}" Size="18" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="word" Text="{TemplateBinding Content}" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="over" Property="Visibility" Value="Visible"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="inside" Property="Opacity" Value="0.55"/></Trigger>
+                            <DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter TargetName="word" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="ToolTipService.IsEnabled" Value="True"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CoverLink" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+            <Setter Property="Foreground" Value="{DynamicResource CoverMutedBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="5,4"/>
+            <Setter Property="s:Look.Corner" Value="6"/>
+            <Setter Property="s:Look.Hover" Value="{DynamicResource CoverHoverBrush}"/>
+            <Setter Property="s:Look.Pressed" Value="{DynamicResource CoverHoverBrush}"/>
+            <Setter Property="FocusVisualStyle">
+                <Setter.Value>
+                    <Style>
+                        <Setter Property="Control.Template">
+                            <Setter.Value>
+                                <ControlTemplate><Rectangle RadiusX="6" RadiusY="6" StrokeThickness="2" Stroke="{DynamicResource CoverFocusBrush}"/></ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel Background="{DynamicResource CoverBrush}">
+        <DockPanel DockPanel.Dock="Left" Panel.ZIndex="1" LastChildFill="False">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Setter Property="Width" Value="216"/>
+                    <Setter Property="Margin" Value="10,0,0,12"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Width}" Value="Medium"><Setter Property="Width" Value="190"/></DataTrigger>
+                        <DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="Width" Value="56"/><Setter Property="Margin" Value="6,0,0,12"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,14,0,22">
+                <Image Source="{DynamicResource BrandLogoCover}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Text="SysLedger" FontFamily="{DynamicResource DisplayFont}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource CoverTextBrush}" VerticalAlignment="Center" Margin="11,0,0,0" Visibility="{s:Show Width, !Narrow}"/>
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Top">
+                <RadioButton Style="{StaticResource IndexTab}" Tag="home" Content="{s:T main.nav.home}" CommandParameter="Home" IsChecked="{Binding IsHomePage}"/>
+                <RadioButton Style="{StaticResource IndexTab}" Tag="laptop" Content="{s:T main.nav.device}" CommandParameter="Device" IsChecked="{Binding IsDevicePage}"/>
+                <RadioButton Style="{StaticResource IndexTab}" Tag="docs" Content="{s:T center.title}" CommandParameter="Reports" IsChecked="{Binding IsReportsPage}"/>
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Bottom" Margin="13,8,8,0" Visibility="{s:Show Width, !Narrow}">
+                <StackPanel Orientation="Horizontal" ToolTip="{s:T home.privilege.adminTip}" Margin="5,0,0,5" Visibility="{s:Show IsAdmin}">
+                    <s:Icon Kind="shield" Size="16" Foreground="{DynamicResource CoverTextBrush}"/>
+                    <TextBlock Text="{s:T home.privilege.adminShort}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CoverTextBrush}" Margin="7,0,0,0"/>
+                </StackPanel>
+                <TextBlock Text="{Binding Version}" FontSize="12" Foreground="{DynamicResource CoverMutedBrush}" Margin="5,0,0,1"/>
+                <TextBlock Text="{s:T about.createdBy}" FontSize="12" Foreground="{DynamicResource CoverMutedBrush}" TextWrapping="Wrap" Margin="5,0,0,0"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource CoverLink}" Command="{Binding GitHubCommand}" Content="GitHub"/>
+                    <Button Style="{StaticResource CoverLink}" Command="{Binding LinkedInCommand}" Content="LinkedIn" Margin="4,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Bottom">
+                <Button Style="{StaticResource CoverButton}" Tag="{Binding ThemeIcon}" Content="{Binding OtherTheme}" Command="{Binding ToggleThemeCommand}"/>
+                <Button Style="{StaticResource CoverButton}" Tag="globe" Content="{Binding OtherLanguageName}" Command="{Binding ToggleLanguageCommand}"/>
+                <Button Style="{StaticResource CoverButton}" Tag="settings" Content="{s:T nav.settings}" Command="{Binding SettingsCommand}"/>
+                <Button Style="{StaticResource CoverButton}" Tag="info" Content="{s:T nav.about}" Command="{Binding AboutCommand}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource CoverEdgeBrush}" BorderThickness="1,1,0,0" CornerRadius="14,0,0,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Background="{DynamicResource InfoBoxBgBrush}" CornerRadius="13,0,0,0" Padding="24,9,14,9" Visibility="{s:Show HasUpdate}">
+                    <DockPanel>
+                        <s:Icon Kind="download" Size="18" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding DismissUpdateCommand}" AutomationProperties.Name="{s:T update.later}" ToolTip="{s:T update.later}"><s:Icon Kind="close" Size="16"/></Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Command="{Binding UpdateDetailsCommand}" Content="{s:T update.viewDetails}"/>
+                        <TextBlock Text="{Binding UpdateText}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Below the page and not over it: the preview is a window of its own and would cover it -->
+                <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="0,1,0,0" Padding="24,8,14,8" Visibility="{s:Show Toast}" s:Motion.Enter="Rise">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding DismissToastCommand}" AutomationProperties.Name="{s:T about.close}" ToolTip="{s:T about.close}"><s:Icon Kind="close" Size="16"/></Button>
+                        <s:Icon Kind="check" Size="18" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="{s:Show ToastIsError, !}"/>
+                        <s:Icon Kind="warning" Size="18" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="{s:Show ToastIsError}"/>
+                        <TextBlock Text="{Binding Toast}" s:Announce.On="{Binding Toast}" Style="{StaticResource BodyText}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+
+                <Grid>
+                    <v:HomePage Visibility="{s:Show Page, Home}"/>
+                    <v:DevicePage Visibility="{s:Show Page, Device}"/>
+                    <v:ReportsPage Visibility="{s:Show Page, Reports}"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>

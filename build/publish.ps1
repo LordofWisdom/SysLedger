@@ -102,7 +102,7 @@ try {
 
         if (-not $SkipTests) {
             Write-Host '==> [2/6] Running automated xUnit test suite...' -ForegroundColor Cyan
-            dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build
+            dotnet test SysLedger.sln -c Release --no-build
             if ($LASTEXITCODE -ne 0) { throw "Tests failed with exit code $LASTEXITCODE" }
         }
 

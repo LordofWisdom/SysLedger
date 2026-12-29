@@ -1,6 +1,9 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace ITDeviceReporting.App;
 
@@ -11,116 +14,111 @@ public enum AppTheme
 }
 
 /// <summary>
-/// Extensible theme manager supporting instant runtime Light/Dark theme switching across all open WPF windows,
-/// including native Windows 10/11 Immersive Dark Title Bars via DwmSetWindowAttribute.
-/// Report HTML/PDF exports remain print-friendly Light style independent of the application UI theme.
+/// The colors of all open windows: light, dark, or the ones a person chose in the contrast themes of Windows, which
+/// always win. The title bar continues the navy cover of the main window. Reports do not depend on the theme.
 /// </summary>
 public static partial class ThemeManager
 {
-    private const string LightUri = "pack://application:,,,/SysLedger;component/Themes/LightTheme.xaml";
-    private const string DarkUri = "pack://application:,,,/SysLedger;component/Themes/DarkTheme.xaml";
+    private const string Folder = "pack://application:,,,/SysLedger;component/Themes/";
+    private const int DwmwaUseImmersiveDarkModeLegacy = 19;
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaCaptionColor = 35;
-    private const int DwmwaUseImmersiveDarkModeLegacy = 19;
+    private const int DwmwaDefaultColor = -1;
+    private static bool _followsWindows;
 
     public static AppTheme CurrentTheme { get; private set; } = AppTheme.Light;
 
+    /// <summary>For tests, which cannot switch the contrast theme of the person at the computer.</summary>
+    internal static bool? HighContrastOverride { get; set; }
+
+    public static bool IsHighContrast => HighContrastOverride ?? SystemParameters.HighContrast;
+
     public static event Action<AppTheme>? ThemeChanged;
 
-    public static AppTheme Parse(string? value)
-    {
-        if (!string.IsNullOrWhiteSpace(value) && value.Equals("Dark", StringComparison.OrdinalIgnoreCase))
-        {
-            return AppTheme.Dark;
-        }
-
-        return AppTheme.Light;
-    }
+    public static AppTheme Parse(string? value) =>
+        string.Equals(value, "Dark", StringComparison.OrdinalIgnoreCase) ? AppTheme.Dark : AppTheme.Light;
 
     public static void Apply(AppTheme theme)
     {
         CurrentTheme = theme;
-        if (System.Windows.Application.Current is null)
+        if (System.Windows.Application.Current is not { } application) return;
+        FollowWindows();
+
+        string name = IsHighContrast ? "HighContrastTheme" : $"{theme}Theme";
+        var merged = application.Resources.MergedDictionaries;
+        ResourceDictionary? old = merged.FirstOrDefault(d => d.Source?.OriginalString.EndsWith("Theme.xaml", StringComparison.OrdinalIgnoreCase) == true);
+
+        // Contrast themes are read again: the person may have changed from one to another
+        if (old is null || IsHighContrast || old.Source.OriginalString != $"{Folder}{name}.xaml")
         {
-            return;
+            var next = new ResourceDictionary { Source = new Uri($"{Folder}{name}.xaml", UriKind.Absolute) };
+            if (old is null) merged.Insert(0, next);
+            else merged[merged.IndexOf(old)] = next;
         }
 
-        var dictUri = new Uri(theme == AppTheme.Dark ? DarkUri : LightUri, UriKind.Absolute);
-        var newDict = new ResourceDictionary { Source = dictUri };
-
-        var merged = System.Windows.Application.Current.Resources.MergedDictionaries;
-        ResourceDictionary? existingTheme = merged.FirstOrDefault(d =>
-            d.Source is not null &&
-            (d.Source.OriginalString.EndsWith("Themes/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
-             d.Source.OriginalString.EndsWith("Themes/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase)));
-
-        if (existingTheme is not null)
-        {
-            int idx = merged.IndexOf(existingTheme);
-            merged[idx] = newDict;
-        }
-        else
-        {
-            merged.Insert(0, newDict);
-        }
-
-        // Update native Windows title bars on every open window immediately
-        foreach (Window win in System.Windows.Application.Current.Windows)
-        {
-            ApplyTitleBarTheme(win, theme);
-        }
-
+        foreach (Window window in application.Windows) ColorTitleBar(window);
         ThemeChanged?.Invoke(theme);
     }
 
     public static AppTheme Toggle()
     {
-        AppTheme next = CurrentTheme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark;
-        Apply(next);
-        return next;
+        Apply(CurrentTheme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark);
+        return CurrentTheme;
     }
 
-    /// <summary>
-    /// Hooks a WPF window so its native Windows title bar automatically matches the active Light/Dark theme.
-    /// </summary>
+    /// <summary>Gives a window the font, the sharp text and the title bar of the program.</summary>
     public static void AttachTitleBarTheme(Window window)
     {
-        window.SourceInitialized += (_, _) => ApplyTitleBarTheme(window, CurrentTheme);
-        if (PresentationSource.FromVisual(window) is not null)
-        {
-            ApplyTitleBarTheme(window, CurrentTheme);
-        }
+        window.SetResourceReference(Control.FontFamilyProperty, "BodyFont");
+        window.UseLayoutRounding = true;
+        TextOptions.SetTextFormattingMode(window, TextFormattingMode.Display);
+        window.SourceInitialized += (_, _) => ColorTitleBar(window);
+        ColorTitleBar(window);
     }
 
-    public static void ApplyTitleBarTheme(Window window, AppTheme theme)
+    private static void FollowWindows()
+    {
+        if (_followsWindows) return;
+        _followsWindows = true;
+        SystemParameters.StaticPropertyChanged += OnWindowsChanged;
+    }
+
+    private static void OnWindowsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SystemParameters.HighContrast)) return;
+
+        // The new system colors arrive just after this message
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Apply(CurrentTheme), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private static void ColorTitleBar(Window window)
     {
         try
         {
-            nint hwnd = new WindowInteropHelper(window).Handle;
-            if (hwnd == 0) return;
+            nint handle = new WindowInteropHelper(window).Handle;
+            if (handle == 0) return;
 
-            int useDark = theme == AppTheme.Dark ? 1 : 0;
-            int hr = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref useDark, sizeof(int));
-            if (hr != 0)
+            // The cover is navy in both themes, so the text on it is always white. Contrast themes keep the title bar of Windows.
+            int dark = IsHighContrast ? 0 : 1;
+            if (DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int)) != 0)
             {
-                _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkModeLegacy, ref useDark, sizeof(int));
+                _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkModeLegacy, ref dark, sizeof(int));
             }
 
-            // Windows 11: the title bar continues the toolbar below it. Windows 10 ignores this attribute.
-            if (window.TryFindResource("HeaderBgBrush") is System.Windows.Media.SolidColorBrush header)
-            {
-                int captionColor = header.Color.R | (header.Color.G << 8) | (header.Color.B << 16);
-                _ = DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref captionColor, sizeof(int));
-            }
+            // Windows 10 ignores this attribute
+            int color = DwmwaDefaultColor;
+            if (!IsHighContrast && window.TryFindResource("CoverBrush") is SolidColorBrush cover) color = cover.Color.R | (cover.Color.G << 8) | (cover.Color.B << 16);
+            _ = DwmSetWindowAttribute(handle, DwmwaCaptionColor, ref color, sizeof(int));
         }
-        catch
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            // Ignore on older OS builds without DWM dark title bar support
+            // Windows without these attributes keeps its own title bar
         }
     }
 
 #pragma warning disable SYSLIB1054
     [DllImport("dwmapi.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int attrValue, int attrSize);
 #pragma warning restore SYSLIB1054
 }

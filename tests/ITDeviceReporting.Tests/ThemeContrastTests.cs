@@ -14,21 +14,28 @@ public sealed class ThemeContrastTests
     private static readonly string[] Texts = ["TextHeadingBrush", "TextPrimaryBrush", "TextSecondaryBrush", "TextMutedBrush"];
     private static readonly string[] Surfaces = ["AppBgBrush", "SurfaceBrush", "SurfaceAltBrush", "RowSelectedBrush", "RowHoverBrush"];
 
-    private static readonly string[] FocusSurfaces = ["AppBgBrush", "SurfaceBrush", "SurfaceAltBrush", "SurfaceElevatedBrush", "HeaderBgBrush", "FooterBgBrush"];
+    private static readonly string[] FocusSurfaces = ["AppBgBrush", "SurfaceBrush", "SurfaceAltBrush", "SurfaceElevatedBrush"];
 
     private static readonly (string Text, string Background)[] TextPairs =
     [
         .. from text in Texts from surface in Surfaces select (text, surface),
         .. from color in new[] { "Blue", "Green", "Purple", "Amber", "Red" } select ($"Badge{color}FgBrush", $"Badge{color}BgBrush"),
-        (White, "PrimaryButtonBrush"), (White, "PrimaryHoverBrush"), (White, "PrimaryPressedBrush"),
-        ("HeaderTabActiveFgBrush", "HeaderTabActiveBrush"), ("HeaderTitleBrush", "HeaderBgBrush"),
-        ("HeaderSubtitleBrush", "HeaderBgBrush"), ("HeaderSubtitleBrush", "HeaderTrackBrush"), ("HeaderSubtitleBrush", "HeaderButtonHoverBrush"),
-        ("HeaderSubtitleBrush", "SurfaceElevatedBrush"), ("PrimaryBrush", "SurfaceBrush"), ("TextMutedBrush", "SurfaceElevatedBrush"),
-        ("SecondaryBtnFgBrush", "SecondaryBtnHoverBrush"), ("DangerFgBrush", "DangerHoverBrush"),
-        (White, "DangerSolidBrush"), (White, "DangerSolidHoverBrush"),
-        ("DangerFgBrush", "DangerBgBrush"), ("DangerTextBrush", "SurfaceBrush"),
-        ("SecondaryBtnFgBrush", "SecondaryBtnBgBrush"), ("FormatPillFgBrush", "FormatPillBgBrush"),
-        ("DevBadgeFgBrush", "DevBadgeBgBrush"), ("TextSecondaryBrush", "FooterBgBrush"), ("InputFgBrush", "InputBgBrush"),
+        .. from button in new[] { "PrimaryButtonBrush", "PrimaryHoverBrush", "PrimaryPressedBrush" } select ("OnPrimaryBrush", button),
+        .. from surface in new[] { "SurfaceBrush", "SurfaceAltBrush", "AppBgBrush", "RowHoverBrush", "InfoBoxBgBrush" } select ("PrimaryBrush", surface),
+        ("CoverTextBrush", "CoverBrush"), ("CoverMutedBrush", "CoverBrush"), ("CoverTextBrush", "CoverHoverBrush"), ("CoverMutedBrush", "CoverHoverBrush"),
+        ("TextPrimaryBrush", "InfoBoxBgBrush"), ("TextMutedBrush", "InfoBoxBgBrush"), ("TextMutedBrush", "SurfaceElevatedBrush"), ("TextPrimaryBrush", "SurfaceElevatedBrush"),
+        ("OnTonalBrush", "TonalBrush"), ("OnPrimaryBrush", "DangerSolidBrush"), ("OnPrimaryBrush", "DangerSolidHoverBrush"), ("DangerTextBrush", "SurfaceBrush"),
+        ("SecondaryBtnFgBrush", "SecondaryBtnBgBrush"), ("SecondaryBtnFgBrush", "SecondaryBtnHoverBrush"), ("InputFgBrush", "InputBgBrush"),
+        ("WarningBrush", "SurfaceBrush"), ("WarningBrush", "RowSelectedBrush"), ("SuccessBrush", "SurfaceBrush"), (White, "CoverBrush"),
+    ];
+
+    /// <summary>Icons, marks and outlines that carry a meaning.</summary>
+    private static readonly (string Mark, string Background)[] MarkPairs =
+    [
+        ("InputBorderBrush", "InputBgBrush"), ("InputBorderBrush", "SurfaceBrush"), ("InputBorderBrush", "RowHoverBrush"), ("PrimaryButtonBrush", "SurfaceBrush"),
+        ("OnPrimaryBrush", "DoneBrush"), ("DoneBrush", "SurfaceBrush"), ("CoverFocusBrush", "CoverBrush"), ("SuccessBrush", "SurfaceAltBrush"), ("WarningBrush", "SurfaceAltBrush"),
+        .. from kind in new[] { "KindPageBrush", "KindStandardBrush", "KindAdvancedBrush" } from surface in new[] { "SurfaceBrush", "RowHoverBrush", "RowSelectedBrush", "OnKindBrush" } select (kind, surface),
+        .. from surface in FocusSurfaces select ("FocusRingBrush", surface),
     ];
 
     [Theory]
@@ -38,10 +45,7 @@ public sealed class ThemeContrastTests
     {
         Dictionary<string, string> colors = ReadColors(file);
         List<string> tooWeak = TextPairs.Select(p => (p.Text, p.Background, Minimum: 4.5))
-            .Append(("InputBorderBrush", "InputBgBrush", 3.0))
-            .Append(("InputBorderBrush", "SurfaceBrush", 3.0))
-            .Append(("PrimaryButtonBrush", "SurfaceBrush", 3.0))
-            .Concat(FocusSurfaces.Select(surface => ("FocusRingBrush", surface, 3.0)))
+            .Concat(MarkPairs.Select(p => (p.Mark, p.Background, 3.0)))
             .Select(p => (p.Item1, p.Item2, p.Item3, Ratio: Contrast(Resolve(p.Item1), Resolve(p.Item2))))
             .Where(p => p.Ratio < p.Item3)
             .Select(p => $"{p.Item1} on {p.Item2}: {p.Ratio:F2}")

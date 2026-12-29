@@ -34,7 +34,7 @@
             <TextBlock x:Name="TxtNotesHeading" Grid.Row="0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" Margin="0,0,0,6"/>
 
             <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="8" Padding="10">
-                <TextBox x:Name="TxtReleaseNotes"
+                <TextBox x:Name="TxtReleaseNotes" AutomationProperties.LabeledBy="{Binding ElementName=TxtNotesHeading}"
                          IsReadOnly="True"
                          BorderThickness="0"
                          Background="Transparent"

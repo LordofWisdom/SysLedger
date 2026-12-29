@@ -37,7 +37,7 @@ jobs:
         run: dotnet build SysLedger.sln -c Release --no-restore -warnaserror
 
       - name: Run Unit & Security Tests
-        run: dotnet test tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj -c Release --no-build --verbosity normal
+        run: dotnet test SysLedger.sln -c Release --no-build --verbosity normal
 
       - name: Check Vulnerable Packages
         shell: pwsh

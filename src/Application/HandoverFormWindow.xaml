@@ -72,9 +72,9 @@
                                 <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="pill" Property="Background" Value="{DynamicResource BadgeBlueBgBrush}"/>
+                                <Setter TargetName="pill" Property="Background" Value="{DynamicResource TonalBrush}"/>
                                 <Setter TargetName="pill" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource BadgeBlueFgBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource OnTonalBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -241,13 +241,13 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="150"/>
                                         </Grid.ColumnDefinitions>
-                                        <CheckBox Grid.Column="0" IsChecked="{Binding Include, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding Include, Mode=TwoWay}" AutomationProperties.Name="{Binding Title}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                   ToolTip="{Binding DataContext.IncludeTip, ElementName=Root}"/>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
-                                        <ComboBox Grid.Column="2" MinHeight="30" FontSize="12" Margin="8,0,0,0"
+                                        <ComboBox Grid.Column="2" MinHeight="30" FontSize="12" Margin="8,0,0,0" AutomationProperties.Name="{Binding Title}"
                                                   ItemsSource="{Binding DataContext.ConditionOptions, ElementName=Root}"
                                                   DisplayMemberPath="Label" SelectedValuePath="Value"
                                                   SelectedValue="{Binding Condition, Mode=TwoWay}"/>
@@ -274,7 +274,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="120"/>
                                 <ColumnDefinition Width="52"/>
-                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="134"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="TxtColType" Grid.Column="0" Style="{StaticResource Hint}"/>
@@ -292,20 +292,20 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="120"/>
                                             <ColumnDefinition Width="52"/>
-                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="134"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <ComboBox Grid.Column="0" MinHeight="30" FontSize="12"
+                                        <ComboBox Grid.Column="0" AutomationProperties.LabeledBy="{Binding ElementName=TxtColType}" MinHeight="30" FontSize="12"
                                                   ItemsSource="{Binding DataContext.ItemTypeOptions, ElementName=Root}"
                                                   DisplayMemberPath="Label" SelectedValuePath="Value"
                                                   SelectedValue="{Binding ItemType, Mode=TwoWay}"/>
-                                        <TextBox Grid.Column="1" Style="{StaticResource ThemedTextBox}" Height="30" Padding="6,4" FontSize="12" Margin="6,0,0,0" MaxLength="160"
+                                        <TextBox Grid.Column="1" AutomationProperties.LabeledBy="{Binding ElementName=TxtColName}" Style="{StaticResource ThemedTextBox}" Height="30" Padding="6,4" FontSize="12" Margin="6,0,0,0" MaxLength="160"
                                                  Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                        <TextBox Grid.Column="2" Style="{StaticResource ThemedTextBox}" Height="30" Padding="6,4" FontSize="12" Margin="6,0,0,0" MaxLength="80"
+                                        <TextBox Grid.Column="2" AutomationProperties.LabeledBy="{Binding ElementName=TxtColSerial}" Style="{StaticResource ThemedTextBox}" Height="30" Padding="6,4" FontSize="12" Margin="6,0,0,0" MaxLength="80"
                                                  Text="{Binding Serial, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                        <TextBox Grid.Column="3" Style="{StaticResource ThemedTextBox}" Height="30" Padding="6,4" FontSize="12" Margin="6,0,0,0" MaxLength="4"
+                                        <TextBox Grid.Column="3" AutomationProperties.LabeledBy="{Binding ElementName=TxtColQty}" Style="{StaticResource ThemedTextBox}" Height="30" Padding="6,4" FontSize="12" Margin="6,0,0,0" MaxLength="4"
                                                  Text="{Binding Quantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                                        <ComboBox Grid.Column="4" MinHeight="30" FontSize="12" Margin="6,0,0,0"
+                                        <ComboBox Grid.Column="4" AutomationProperties.LabeledBy="{Binding ElementName=TxtColCondition}" MinHeight="30" FontSize="12" Margin="6,0,0,0"
                                                   ItemsSource="{Binding DataContext.ConditionOptions, ElementName=Root}"
                                                   DisplayMemberPath="Label" SelectedValuePath="Value"
                                                   SelectedValue="{Binding Condition, Mode=TwoWay}"/>

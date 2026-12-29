@@ -4,4 +4,7 @@
     <RootNamespace>ITDeviceReporting.Security</RootNamespace>
     <AssemblyName>ITDeviceReporting.Security</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ITDeviceReporting.App.Tests" />
+  </ItemGroup>
 </Project>

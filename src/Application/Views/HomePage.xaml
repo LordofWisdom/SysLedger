@@ -1,0 +1,350 @@
+<UserControl x:Class="ITDeviceReporting.App.Views.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:ITDeviceReporting.App.Controls"
+             xmlns:v="clr-namespace:ITDeviceReporting.App.Views">
+    <!-- One line runs down the page: at its top the next report is asked for, read and finished; below follow the earlier ones. -->
+    <UserControl.Resources>
+        <Style x:Key="Answer" TargetType="RadioButton" BasedOn="{StaticResource ChoiceButton}">
+            <Setter Property="GroupName" Value="Mode"/>
+            <Setter Property="IsChecked" Value="{Binding IsChosen}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding Hint}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="row" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushMain}" BorderThickness="1" CornerRadius="10" SnapsToDevicePixels="True">
+                            <DockPanel>
+                                <Border x:Name="circle" DockPanel.Dock="Right" Width="22" Height="22" CornerRadius="11" BorderThickness="1.5" BorderBrush="{DynamicResource InputBorderBrush}" VerticalAlignment="Top" Margin="8,14,14,0">
+                                    <s:Icon x:Name="tick" Kind="check" Size="14" Stroke="2.6" Foreground="{DynamicResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
+                                </Border>
+                                <Border Style="{StaticResource KindTint}" Width="38" Height="38" CornerRadius="8" VerticalAlignment="Top" Margin="14,14,15,14">
+                                    <s:Icon Kind="{Binding Icon}" Size="21" Foreground="{DynamicResource OnKindBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Margin="0,12,0,13">
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding Title}" FontSize="15" Style="{StaticResource ItemHeading}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <Border Background="{DynamicResource BadgeGreenBgBrush}" CornerRadius="6" Padding="7,1.5" VerticalAlignment="Center" Visibility="{s:Show Badge}">
+                                            <TextBlock Text="{Binding Badge}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadgeGreenFgBrush}"/>
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding Hint}" Style="{StaticResource SmallText}" FontSize="13" Margin="0,2,0,0"/>
+                                    <ItemsControl x:Name="contents" ItemsSource="{Binding Contents}" Focusable="False" Margin="0,7,0,0" Visibility="Collapsed">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,2.5,0,0">
+                                                    <s:Icon Kind="check" Size="14" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+                                                    <TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="row" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                                <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="row" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                                <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                <Setter TargetName="circle" Property="Background" Value="{DynamicResource PrimaryButtonBrush}"/>
+                                <Setter TargetName="circle" Property="BorderBrush" Value="{DynamicResource PrimaryButtonBrush}"/>
+                                <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="contents" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LiveBar" TargetType="ProgressBar" BasedOn="{StaticResource SlimProgressBar}">
+            <Setter Property="Margin" Value="0,6,0,14"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <s:Beside SideWidth="300" Gap="36" StackBelow="740" MaxWidth="1180">
+            <s:Beside.Style>
+                <Style TargetType="s:Beside">
+                    <Setter Property="Margin" Value="32,30,32,32"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="Margin" Value="20,22,20,24"/></DataTrigger></Style.Triggers>
+                </Style>
+            </s:Beside.Style>
+
+            <Grid VerticalAlignment="Top">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+                <!-- The spine with the place of the next report -->
+                <Rectangle Width="2" Fill="{DynamicResource SpineBrush}" HorizontalAlignment="Left" Margin="18,20,0,8" Grid.RowSpan="2"/>
+                <Grid Width="38" Height="38" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Ellipse Fill="{DynamicResource SurfaceBrush}"/>
+                    <Grid Visibility="{s:Show State, Idle}">
+                        <Ellipse Fill="{DynamicResource PrimaryButtonBrush}"/>
+                        <s:Icon Kind="plus" Size="20" Stroke="2.2" Foreground="{DynamicResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <s:ScoreRing Visibility="{s:Show State, Running}" Value="{Binding Percent}" Thickness="5" Track="{DynamicResource RingTrackBrush}" Fill="{DynamicResource PrimaryBrush}"/>
+                    <Grid Visibility="{s:Show State, Result}" s:Motion.Enter="Rise">
+                        <Ellipse Fill="{DynamicResource DoneBrush}"/>
+                        <s:Icon Kind="check" Size="20" Stroke="2.6" Foreground="{DynamicResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                </Grid>
+
+                <!-- Which report? -->
+                <StackPanel Grid.Column="1" Visibility="{s:Show State, Idle}" s:Motion.Enter="Rise">
+                    <TextBlock Text="{s:T main.question.report}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1"/>
+                    <TextBlock Text="{s:T home.subtitle}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,18"/>
+
+                    <ItemsControl ItemsSource="{Binding Modes}" Focusable="False" KeyboardNavigation.DirectionalNavigation="Cycle">
+                        <ItemsControl.ItemTemplate><DataTemplate><RadioButton Style="{StaticResource Answer}"/></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Expander Margin="0,6,0,0" Padding="0,6,0,0" AutomationProperties.Name="{s:T main.extras}">
+                        <Expander.Header>
+                            <WrapPanel>
+                                <TextBlock Text="{s:T main.extras}" Style="{StaticResource ItemHeading}" Margin="0,0,14,0"/>
+                                <TextBlock Text="{Binding OptionsLine}" Style="{StaticResource SmallText}" FontSize="13" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                        </Expander.Header>
+                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="12" Padding="8">
+                            <StackPanel>
+                                <ItemsControl ItemsSource="{Binding AllOptions}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <ToggleButton Style="{StaticResource SwitchRow}" IsChecked="{Binding IsOn}" Content="{Binding}" ContentTemplate="{StaticResource OptionText}" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Hint}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Expander Margin="14,5,12,6" Padding="35,8,0,4" AutomationProperties.Name="{s:T home.toggle.handover}">
+                                    <Expander.Header>
+                                        <DockPanel>
+                                            <s:Icon Kind="form" Size="21" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,14,0"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{s:T home.toggle.handover}" Style="{StaticResource ItemHeading}"/>
+                                                <TextBlock Text="{s:T home.toggle.handoverTip}" Style="{StaticResource SmallText}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Expander.Header>
+                                    <v:HandoverPanel/>
+                                </Expander>
+                                <DockPanel Margin="14,8,6,6">
+                                    <s:Icon Kind="folder" Size="21" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,14,0"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Command="{Binding SettingsCommand}" Content="{s:T home.changeFolder}" AutomationProperties.HelpText="{s:T home.outputPathLabel}" Margin="8,0,0,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{s:T home.outputPathLabel}" Style="{StaticResource ItemHeading}"/>
+                                        <TextBlock Text="{Binding OutputDirectory}" Style="{StaticResource SmallText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding OutputDirectory}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </Expander>
+
+                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding StartCommand}" Content="{s:T home.start}" IsDefault="{Binding IsHomePage}" FontSize="15" Padding="28,12" HorizontalAlignment="Left" Margin="0,16,0,0"/>
+                </StackPanel>
+
+                <!-- Reading -->
+                <StackPanel Grid.Column="1" Visibility="{s:Show State, Running}" s:Motion.Enter="Rise">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding PercentText}" s:Announce.On="{Binding ProgressText}" AutomationProperties.Name="{Binding ProgressText}" Style="{StaticResource PageTitle}" Foreground="{DynamicResource PrimaryBrush}"/>
+                        <TextBlock Text="{s:T main.reading}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1"/>
+                    </DockPanel>
+                    <TextBlock Text="{s:T main.readingHint}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,16"/>
+                    <ProgressBar Style="{StaticResource SlimProgressBar}" Value="{Binding Percent, Mode=OneWay}" AutomationProperties.Name="{s:T progress.title}"/>
+                    <ItemsControl ItemsSource="{Binding RunSteps}" Focusable="False" Margin="0,16,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,9">
+                                    <Grid Width="18" Height="18" VerticalAlignment="Top" Margin="0,1,11,0">
+                                        <s:Icon Kind="check" Size="18" Stroke="2.4" Foreground="{DynamicResource SuccessBrush}" Visibility="{s:Show IsDone}"/>
+                                        <Ellipse Width="9" Height="9" Fill="{DynamicResource PrimaryBrush}" Visibility="{s:Show IsDone, !}"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Text}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                                <Style.Triggers><DataTrigger Binding="{Binding IsDone}" Value="True"><Setter Property="FontWeight" Value="Normal"/><Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/></DataTrigger></Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Background="{DynamicResource InfoBoxBgBrush}" CornerRadius="12" Padding="16,12" Margin="0,4,0,8" Visibility="{s:Show HasRunNotes}">
+                        <StackPanel>
+                            <TextBlock Text="{s:T progress.warningsTitle}" Style="{StaticResource ItemHeading}" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding RunNotes}" Focusable="False">
+                                <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource SmallText}" Margin="0,2,0,0"/></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" Content="{Binding CancelText}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <!-- Finished -->
+                <StackPanel Grid.Column="1" Visibility="{s:Show State, Result}" s:Motion.Enter="Rise">
+                    <TextBlock Text="{s:T result.title}" s:Announce.On="{Binding ShowsResult}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1"/>
+                    <TextBlock Text="{Binding ResultLine}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,16"/>
+                    <WrapPanel Margin="0,0,0,2">
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding OpenResultCommand}" Content="{s:T result.openReport}" FontSize="15" Padding="24,11" Margin="0,0,8,8"/>
+                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding ShareResultCommand}" Content="{s:T main.share}" Margin="0,0,8,8"/>
+                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding CopyResultCommand}" Content="{s:T main.copy}" Margin="0,0,8,8"/>
+                        <Button Style="{StaticResource SecondaryButton}" Command="{Binding HandoverResultCommand}" Content="{s:T center.action.handover}" Margin="0,0,8,8"/>
+                        <Button Style="{StaticResource QuietButton}" Command="{Binding NewReportCommand}" Content="{s:T result.newReport}" Margin="0,0,0,8"/>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding ResultPdfNote}" Style="{StaticResource SmallText}" Margin="0,2,0,8" Visibility="{s:Show ResultPdfNote}"/>
+
+                    <Border Background="{DynamicResource InfoBoxBgBrush}" CornerRadius="12" Padding="16,13" Margin="0,6,0,8" Visibility="{s:Show ResultLacksAdmin}">
+                        <DockPanel>
+                            <s:Icon Kind="shield" Size="20" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,0,13,0"/>
+                            <StackPanel>
+                                <TextBlock Text="{s:T result.adminNote}" Style="{StaticResource SmallText}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <Button Style="{StaticResource SecondaryButton}" Command="{Binding RetryAsAdminCommand}" Content="{s:T result.adminRetry}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Expander AutomationProperties.Name="{Binding ResultWarningsLine}" Padding="0,4,0,8" Visibility="{s:Show ResultWarningsLine}">
+                        <Expander.Header>
+                            <DockPanel>
+                                <s:Icon Kind="warning" Size="18" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Text="{Binding ResultWarningsLine}" Style="{StaticResource ItemHeading}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Expander.Header>
+                        <StackPanel Margin="28,0,0,0">
+                            <TextBlock Text="{s:T result.warningsHint}" Style="{StaticResource SmallText}" Margin="0,0,0,6"/>
+                            <ItemsControl ItemsSource="{Binding ResultWarnings}" Focusable="False">
+                                <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander AutomationProperties.Name="{s:T result.filesLabel}" Padding="0,4,0,8">
+                        <Expander.Header>
+                            <DockPanel>
+                                <s:Icon Kind="folder" Size="18" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{s:T result.filesLabel}" Style="{StaticResource ItemHeading}" Margin="0,0,14,0"/>
+                                    <TextBlock Text="{Binding ResultFormats}" Style="{StaticResource SmallText}" FontSize="13" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                            </DockPanel>
+                        </Expander.Header>
+                        <StackPanel Margin="28,0,0,0">
+                            <ItemsControl ItemsSource="{Binding ResultFiles}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,1">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Content="{s:T main.open}" AutomationProperties.Name="{Binding OpenName}" Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Path}"/>
+                                            <TextBlock Text="{Binding Format}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Width="50" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding FileName}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileName}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding ResultFolder}" Style="{StaticResource SmallText}" Margin="0,8,0,8"/>
+                            <WrapPanel>
+                                <Button Style="{StaticResource SecondaryButton}" Command="{Binding OpenResultFolderCommand}" Content="{s:T result.openFolder}" Margin="0,0,8,0"/>
+                                <Button Style="{StaticResource SecondaryButton}" Command="{Binding CopyPathCommand}" Content="{s:T result.copyPath}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+
+                <!-- Earlier reports hang on the same line -->
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,30,0,0">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="{s:Show HasReports}"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding State}" Value="Running"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <DockPanel Margin="54,0,0,2">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Command="{Binding GoCommand}" CommandParameter="Reports" Content="{s:T main.seeAll}"/>
+                        <TextBlock Text="{s:T main.recent}" Style="{StaticResource SectionHeading}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2"/>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Recent}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding DayGroup}" Style="{StaticResource SmallText}" FontWeight="SemiBold" Margin="54,8,0,3" Visibility="{s:Show StartsDay}"/>
+                                    <Grid MinHeight="50">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Width="16" Height="16" CornerRadius="8" Background="{DynamicResource SurfaceBrush}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0">
+                                            <Border Style="{StaticResource KindTint}" Width="10" Height="10" CornerRadius="5"/>
+                                        </Border>
+                                        <Button Grid.Column="1" Style="{StaticResource FlatButton}" HorizontalContentAlignment="Stretch" Padding="12,6" AutomationProperties.Name="{Binding AccessibleName}"
+                                                Command="{Binding DataContext.ShowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource ItemHeading}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Line}" Style="{StaticResource SmallText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <ContentPresenter Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource ScoreDot}" VerticalAlignment="Center" Margin="10,0,8,0"/>
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource QuietButton}" Content="{s:T main.open}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource IconButton}" ToolTip="{s:T main.share}" AutomationProperties.Name="{s:T main.share}" Command="{Binding DataContext.ShareCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"><s:Icon Kind="share" Size="18"/></Button>
+                                            <s:MenuButton Style="{StaticResource IconButton}" ToolTip="{s:T center.action.more}" AutomationProperties.Name="{s:T center.action.more}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" ContextMenu="{StaticResource ReportMenu}"><s:Icon Kind="more" Size="18"/></s:MenuButton>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+
+            <!-- This computer at a glance -->
+            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="12" Padding="20,18,20,8" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="{s:T main.thisComputer}" Style="{StaticResource SmallText}" AutomationProperties.HeadingLevel="Level2"/>
+                    <TextBlock Text="{Binding Live.Name}" Style="{StaticResource SectionHeading}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Live.Name}"/>
+                    <ContentControl Content="{Binding ThisDevice}" Focusable="False" Visibility="{s:Show HasThisDevice}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Model}" Style="{StaticResource SmallText}"/>
+                                    <DockPanel Margin="0,16,0,4">
+                                        <Grid Width="74" Height="74" Margin="0,0,16,0" Visibility="{s:Show HasScore}">
+                                            <s:ScoreRing Value="{Binding Score, FallbackValue=0, TargetNullValue=0}" Thickness="8" Track="{DynamicResource RingTrackBrush}" Fill="{DynamicResource PrimaryBrush}"/>
+                                            <TextBlock Text="{Binding ScoreText}" FontFamily="{DynamicResource DisplayFont}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Band}" Style="{StaticResource ItemHeading}"/>
+                                            <TextBlock Text="{Binding FindingsLine}" Style="{StaticResource SmallText}" Margin="0,2,0,0" Visibility="{s:Show FindingsLine}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding TopFindings}" Focusable="False" Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,5" ToolTip="{Binding Advice}">
+                                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource LevelBadge}" Width="80" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding ReadAtLine}" Style="{StaticResource SmallText}" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <TextBlock Text="{s:T main.noDevice.text}" Style="{StaticResource SmallText}" FontSize="13" Margin="0,8,0,0" Visibility="{s:Show HasThisDevice, !}"/>
+
+                    <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,16"/>
+                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding LiveMemoryPercent}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{s:T main.live.memoryLabel}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/></DockPanel>
+                    <ProgressBar Style="{StaticResource LiveBar}" Value="{Binding Live.MemoryUsedPercent, Mode=OneWay}" ToolTip="{Binding LiveMemory}" AutomationProperties.Name="{s:T main.live.memoryLabel}"/>
+                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding LiveDrivePercent}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{s:T main.live.driveLabel}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/></DockPanel>
+                    <ProgressBar Style="{StaticResource LiveBar}" Value="{Binding Live.DriveUsedPercent, Mode=OneWay}" ToolTip="{Binding LiveDrive}" AutomationProperties.Name="{s:T main.live.driveLabel}"/>
+                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding LiveUptime}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{s:T main.live.uptime}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/></DockPanel>
+                    <Button Style="{StaticResource QuietButton}" Command="{Binding GoCommand}" CommandParameter="Device" Content="{s:T main.details}" HorizontalAlignment="Left" Margin="-10,10,0,2" Visibility="{s:Show HasThisDevice}"/>
+                    <Border Height="10" Visibility="{s:Show HasThisDevice, !}"/>
+                </StackPanel>
+            </Border>
+        </s:Beside>
+    </ScrollViewer>
+</UserControl>

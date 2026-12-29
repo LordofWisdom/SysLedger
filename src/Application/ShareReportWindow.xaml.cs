@@ -66,7 +66,7 @@ public partial class ShareReportWindow : Window
         TglHideIdentity.IsChecked = _alreadyMasked;
         TglHideIdentity.IsEnabled = saved is not null && !_alreadyMasked;
         TxtHideIdentityHint.Text = _loc.Get(_alreadyMasked ? "share.mask.already" : saved is null ? "share.mask.unavailable" : "share.mask.hint");
-        ShowMaskState();
+        TglHideIdentity.Content = _loc.Get("share.mask.label");
         Loaded += (_, _) => BtnCopy.Focus();
     }
 
@@ -93,15 +93,7 @@ public partial class ShareReportWindow : Window
 
     private void OnHideIdentityChanged(object sender, RoutedEventArgs e)
     {
-        ShowMaskState();
         PanelStatus.Visibility = Visibility.Hidden;
-    }
-
-    private void ShowMaskState()
-    {
-        string label = _loc.Get("share.mask.label");
-        TglHideIdentity.Content = _loc.Format(TglHideIdentity.IsChecked == true ? "home.toggle.on" : "home.toggle.off", label);
-        System.Windows.Automation.AutomationProperties.SetName(TglHideIdentity, label);
     }
 
     /// <summary>The file to send. The masked copy is made when it is needed for the first time.</summary>
@@ -194,7 +186,7 @@ public partial class ShareReportWindow : Window
     }
 
     /// <summary>Another program can hold the clipboard for a moment, so one failure is not the end.</summary>
-    private static async Task<bool> CopyAsync(string file)
+    internal static async Task<bool> CopyAsync(string file)
     {
         for (int attempt = 0; attempt < 5; attempt++)
         {

@@ -26,7 +26,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$tests = 'tests/ITDeviceReporting.Tests/ITDeviceReporting.Tests.csproj'
+$tests = 'SysLedger.sln' # both test projects, side by side
 $debugExe = Join-Path $repo 'src/Application/bin/Debug/net10.0-windows/SysLedger.exe'
 
 function Invoke-Step([string]$Name, [scriptblock]$Action) {

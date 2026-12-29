@@ -13,7 +13,6 @@ public partial class AboutWindow : Window
         Title = loc.Get("about.title");
         TxtAppTitle.Text = loc.Get("app.fullTitle");
         TxtVersion.Text = loc.Format("app.versionLabel", ITDeviceReporting.Core.AppInfo.Version);
-        TxtDevStatus.Text = loc.Get("devStatus.label");
         TxtCreatedBy.Text = loc.Get("about.createdBy");
         TxtDesc.Text = loc.Get("about.description");
         TxtLicense.Text = loc.Get("about.license");

@@ -15,7 +15,7 @@
 
         <TextBlock x:Name="TxtPrompt" Grid.Row="0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
-        <TextBox x:Name="TxtNewName" Grid.Row="1" Style="{StaticResource ThemedTextBox}" Margin="0,0,0,16" KeyDown="OnInputKeyDown"/>
+        <TextBox x:Name="TxtNewName" AutomationProperties.LabeledBy="{Binding ElementName=TxtPrompt}" Grid.Row="1" Style="{StaticResource ThemedTextBox}" Margin="0,0,0,16" KeyDown="OnInputKeyDown"/>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="BtnCancel" Style="{StaticResource SecondaryButton}" IsCancel="True" Click="OnCancel" Margin="0,0,8,0"/>

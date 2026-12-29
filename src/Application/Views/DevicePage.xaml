@@ -1,0 +1,137 @@
+<UserControl x:Class="ITDeviceReporting.App.Views.DevicePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="clr-namespace:ITDeviceReporting.App.Controls">
+    <!-- What the newest report of this computer says, and the few figures that change every minute. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="FactRow">
+            <Grid>
+                <Border Style="{StaticResource LineAbove}"/>
+                <DockPanel Margin="0,11">
+                    <s:Icon Kind="{Binding Icon}" Size="19" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Top" Margin="0,1,14,0"/>
+                    <TextBlock Text="{Binding Label}" FontSize="13.5" Foreground="{DynamicResource TextMutedBrush}" Width="112" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,0,14,0"/>
+                    <TextBlock Text="{Binding Value}" FontSize="13.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                </DockPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel MaxWidth="1180">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Margin" Value="32,30,32,32"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding Width}" Value="Narrow"><Setter Property="Margin" Value="20,22,20,24"/></DataTrigger></Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+
+            <DockPanel Margin="0,0,0,24">
+                <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="12" Background="{DynamicResource TonalBrush}" VerticalAlignment="Top" Margin="0,2,18,0">
+                    <s:Icon Kind="{Binding ThisDevice.Icon, FallbackValue=desktop, TargetNullValue=desktop}" Size="28" Foreground="{DynamicResource OnTonalBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel>
+                    <TextBlock Text="{Binding Live.Name}" Style="{StaticResource PageTitle}" AutomationProperties.HeadingLevel="Level1"/>
+                    <WrapPanel Margin="0,3,0,0" Visibility="{s:Show HasThisDevice}">
+                        <TextBlock Text="{Binding ThisDevice.Model}" Style="{StaticResource BodyText}" Margin="0,0,22,0"/>
+                        <TextBlock Text="{Binding ThisDevice.SerialLine}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,22,0"/>
+                        <TextBlock Text="{Binding ThisDevice.ReadAtLine}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}"/>
+                    </WrapPanel>
+                    <TextBlock Text="{s:T main.noDevice.title}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" Visibility="{s:Show HasThisDevice, !}"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- The figures Windows answers at once -->
+            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="12" Padding="20,16,20,16">
+                <s:FlowGrid MinItemWidth="200" Gap="28" MaxColumns="3">
+                    <StackPanel>
+                        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding LiveMemoryPercent}" Style="{StaticResource ItemHeading}"/><TextBlock Text="{s:T main.live.memoryLabel}" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}"/></DockPanel>
+                        <ProgressBar Style="{StaticResource SlimProgressBar}" Value="{Binding Live.MemoryUsedPercent, Mode=OneWay}" Margin="0,7" AutomationProperties.Name="{s:T main.live.memoryLabel}"/>
+                        <TextBlock Text="{Binding LiveMemory}" Style="{StaticResource SmallText}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding LiveDrivePercent}" Style="{StaticResource ItemHeading}"/><TextBlock Text="{s:T main.live.driveLabel}" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}"/></DockPanel>
+                        <ProgressBar Style="{StaticResource SlimProgressBar}" Value="{Binding Live.DriveUsedPercent, Mode=OneWay}" Margin="0,7" AutomationProperties.Name="{s:T main.live.driveLabel}"/>
+                        <TextBlock Text="{Binding LiveDrive}" Style="{StaticResource SmallText}"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="{s:T main.live.uptime}" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBlock Text="{Binding LiveUptime}" Style="{StaticResource SectionHeading}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </s:FlowGrid>
+            </Border>
+
+            <!-- Not read yet: an invitation instead of empty fields -->
+            <StackPanel HorizontalAlignment="Left" MaxWidth="560" Margin="0,30,0,0" Visibility="{s:Show HasThisDevice, !}">
+                <TextBlock Text="{s:T main.noDevice.text}" Style="{StaticResource BodyText}"/>
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewReportCommand}" Content="{s:T result.newReport}" HorizontalAlignment="Left" Margin="0,16,0,0"/>
+            </StackPanel>
+
+            <ContentControl Content="{Binding ThisDevice}" Focusable="False" Margin="0,30,0,0" Visibility="{s:Show HasThisDevice}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate>
+                        <s:Beside SideWidth="420" Gap="48" StackBelow="820">
+                            <StackPanel>
+                                <TextBlock Text="{s:T result.scoreLabel}" Style="{StaticResource SectionHeading}" AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,14"/>
+                                <TextBlock Text="{Binding Band}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextMutedBrush}" Visibility="{s:Show HasScore, !}"/>
+                                <DockPanel Visibility="{s:Show HasScore}">
+                                    <Grid DockPanel.Dock="Left" Width="132" Height="132" VerticalAlignment="Top" Margin="0,0,30,0">
+                                        <s:ScoreRing Value="{Binding Score, TargetNullValue=0}" Thickness="12" Track="{DynamicResource RingTrackBrush}" Fill="{DynamicResource PrimaryBrush}"/>
+                                        <TextBlock Text="{Binding ScoreText}" FontFamily="{DynamicResource DisplayFont}" FontSize="42" FontWeight="SemiBold" Foreground="{DynamicResource TextHeadingBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Band}" Style="{StaticResource SectionHeading}"/>
+                                        <WrapPanel Margin="0,3,0,12" Visibility="{s:Show CoverageText}">
+                                            <TextBlock Text="{s:T health.dataCoverage}" Style="{StaticResource SmallText}" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding CoverageText}" Style="{StaticResource SmallText}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        </WrapPanel>
+                                        <ItemsControl ItemsSource="{Binding Parts}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,0,0,9">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ScoreText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="10,0,0,0"/>
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                                        </DockPanel>
+                                                        <ProgressBar Style="{StaticResource SlimProgressBar}" Value="{Binding Bar, Mode=OneWay}" AutomationProperties.Name="{Binding Name}" Margin="0,4,0,0"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <StackPanel Visibility="{s:Show HasScore}" Margin="0,24,0,0">
+                                    <TextBlock Text="{Binding FindingsLine}" Style="{StaticResource SectionHeading}" AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,4"/>
+                                    <ItemsControl ItemsSource="{Binding Findings}" Focusable="False" AlternationCount="1000">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Border Style="{StaticResource LineAbove}"/>
+                                                    <DockPanel Margin="0,12">
+                                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource LevelBadge}" Width="80" Margin="0,0,10,0"/>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Title}" Style="{StaticResource ItemHeading}"/>
+                                                            <TextBlock Text="{Binding Advice}" Style="{StaticResource SmallText}" FontSize="13" Margin="0,3,0,0" Visibility="{s:Show Advice}"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel>
+                                <TextBlock Text="{s:T main.hardware}" Style="{StaticResource SectionHeading}" AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,3"/>
+                                <ItemsControl ItemsSource="{Binding Facts}" ItemTemplate="{StaticResource FactRow}" Focusable="False" AlternationCount="100"/>
+                                <TextBlock Text="{Binding SoftwareLine}" Style="{StaticResource SmallText}" Margin="33,2,0,0" Visibility="{s:Show SoftwareLine}"/>
+                                <TextBlock Text="{s:T nav.section.security}" Style="{StaticResource SectionHeading}" AutomationProperties.HeadingLevel="Level2" Margin="0,24,0,3"/>
+                                <ItemsControl ItemsSource="{Binding Security}" ItemTemplate="{StaticResource FactRow}" Focusable="False" AlternationCount="100"/>
+                            </StackPanel>
+                        </s:Beside>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

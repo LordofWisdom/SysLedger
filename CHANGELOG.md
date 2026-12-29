@@ -4,6 +4,9 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
+### Added
+- **Names for screen readers** in the about, language, comparison, rename, handover and update windows, where buttons, lists and fields had none.
+
 ### Changed
 - **Creating a report takes one choice and one button.** The start screen asks which report you need and remembers the answer. Options are folded away and one line says what is on. The three-step guide is gone.
 - **No question before the report:** the program no longer stops to ask about administrator rights. A switch beside the button turns them on, and the result screen offers to create the report again as administrator when fields are missing.

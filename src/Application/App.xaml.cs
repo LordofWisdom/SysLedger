@@ -122,11 +122,7 @@ public partial class App : System.Windows.Application
 
             ReportMode? autoRunMode = ResolveMode(launch.Mode, launch.AutoRun);
 
-            var mainWindow = new MainWindow(
-                localizer,
-                outputDir,
-                prefs,
-                autoRunMode);
+            var mainWindow = new MainWindow(localizer, outputDir, prefs, autoRunMode);
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             mainWindow.Show();

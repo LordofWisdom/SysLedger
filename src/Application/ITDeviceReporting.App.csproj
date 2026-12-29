@@ -15,6 +15,9 @@
     <Resource Include="..\..\assets\icons\app.ico" Link="Resources\app.ico" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="ITDeviceReporting.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Core\ITDeviceReporting.Core.csproj" />
     <ProjectReference Include="..\DataCollection\ITDeviceReporting.DataCollection.csproj" />
     <ProjectReference Include="..\Localization\ITDeviceReporting.Localization.csproj" />
