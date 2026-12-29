@@ -45,7 +45,7 @@ public partial class App : System.Windows.Application
             Logger.Info("AppLifecycle", "Application starting.");
             if (SessionUser.Current.IsOtherAccount)
             {
-                Logger.Info("AppLifecycle", "The program runs under another account than the person signed in to Windows; reports go to that person.", "OTHER_ACCOUNT");
+                Logger.Info("AppLifecycle", "The program runs under another account than the person signed in to Windows; reports are made for that person.", "OTHER_ACCOUNT");
             }
             SafeTempFile.CleanupStaleTempFiles();
 
@@ -74,7 +74,7 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            string outputDir = ResolveInitialOutputDirectory(launch.OutputDirectory, prefs.OutputDirectory);
+            string outputDir = ResolveInitialOutputDirectory(launch, prefs.OutputDirectory, out string unreachable);
 
             // Headless silent CLI mode (ideal for GPO, Intune, SCCM fleet automation — opens zero windows)
             if (launch.Silent)
@@ -123,6 +123,7 @@ public partial class App : System.Windows.Application
             ReportMode? autoRunMode = ResolveMode(launch.Mode, launch.AutoRun);
 
             var mainWindow = new MainWindow(localizer, outputDir, prefs, autoRunMode);
+            if (unreachable.Length > 0) mainWindow.Model.TellFolderIsAway(unreachable);
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             mainWindow.Show();
@@ -268,11 +269,25 @@ public partial class App : System.Windows.Application
         return ReportMode.Standard;
     }
 
-    private static string ResolveInitialOutputDirectory(string? launchOut, string? savedOut)
+    /// <summary>
+    /// The folder of the arguments, then the saved one, then the usual one. A window opens with the next one when a folder is
+    /// out of reach (a server without the company network) and says so; without a window a wrong argument is a failure.
+    /// </summary>
+    private static string ResolveInitialOutputDirectory(LaunchArguments launch, string? savedOut, out string unreachable)
     {
-        if (!string.IsNullOrWhiteSpace(launchOut))
+        unreachable = string.Empty;
+        if (!string.IsNullOrWhiteSpace(launch.OutputDirectory))
         {
-            return launchOut;
+            if (launch.Silent) return launch.OutputDirectory;
+            try
+            {
+                return NetworkFolder.Validate(launch.OutputDirectory);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("AppLifecycle", "The report folder in the arguments cannot be used.", ex);
+                unreachable = launch.OutputDirectory;
+            }
         }
 
         try
@@ -282,6 +297,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             Logger.Error("AppLifecycle", "The saved report folder cannot be used; the default folder is used.", ex);
+            unreachable = savedOut ?? string.Empty;
             return ElevationHelper.ResolveDefaultReportsDirectory();
         }
     }

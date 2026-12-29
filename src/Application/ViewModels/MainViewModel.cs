@@ -610,6 +610,13 @@ public sealed partial class MainViewModel : Observable, IDisposable
         _toastTimer.Start();
     }
 
+    /// <summary>Stays until the person closes it: reports that seem to be missing have to be explained.</summary>
+    public void TellFolderIsAway(string folder)
+    {
+        ToastIsError = true;
+        Toast = _loc.Format("main.folderAway", folder, OutputDirectory);
+    }
+
     private void Inform(string titleKey, string messageKey, DialogKind kind = DialogKind.Info) =>
         AppDialog.Inform(OwnerElement, _loc, _loc.Get(titleKey), _loc.Get(messageKey), kind);
 
@@ -672,8 +679,14 @@ public sealed partial class MainViewModel : Observable, IDisposable
         };
         if (window.ShowDialog() != true) return;
 
-        OutputDirectory = window.SelectedOutputDirectory;
-        _prefs.OutputDirectory = OutputDirectory.Equals(ElevationHelper.ResolveDefaultReportsDirectory(), StringComparison.OrdinalIgnoreCase) ? null : OutputDirectory;
+        // An unchanged folder is not saved: it may only stand in for a saved one on a server that is out of reach today
+        if (!OutputDirectory.Equals(window.SelectedOutputDirectory, StringComparison.OrdinalIgnoreCase))
+        {
+            OutputDirectory = window.SelectedOutputDirectory;
+            _prefs.OutputDirectory = OutputDirectory.Equals(ElevationHelper.ResolveDefaultReportsDirectory(), StringComparison.OrdinalIgnoreCase) ? null : OutputDirectory;
+            Toast = string.Empty;
+        }
+
         _prefs.LanguageCode = _loc.LanguageCode;
         _prefs.Theme = window.SelectedTheme.ToString();
         _prefs.IncludeDocxNow = window.IncludeDocx;

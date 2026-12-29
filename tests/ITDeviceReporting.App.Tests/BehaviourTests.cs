@@ -273,6 +273,18 @@ public sealed class BehaviourTests(AppHost host)
         Assert.NotEqual(SystemColors.WindowColor, ((System.Windows.Media.SolidColorBrush)content.FindResource("CoverBrush")).Color);
     });
 
+    /// <summary>Reports on a server that is out of reach seem to be missing, so the window says where they are.</summary>
+    [Fact]
+    public void AFolderOutOfReachIsNamedUntilThePersonClosesIt() => Use(model =>
+    {
+        model.TellFolderIsAway(@"\\files.example.test\Reports");
+        Assert.Contains(@"\\files.example.test\Reports", model.Toast, StringComparison.Ordinal);
+        Assert.Contains(model.OutputDirectory, model.Toast, StringComparison.Ordinal);
+        Assert.True(model.ToastIsError);
+        model.DismissToastCommand.Execute(null);
+        Assert.Empty(model.Toast);
+    });
+
     private void Use(Action<MainViewModel> action, string? archive = null) => host.With(AppTheme.Light, "tr-TR", 1100, 800, window => action(window.Model), archive);
 
     /// <summary>Presses a button of the next message window, which waits for its answer.</summary>

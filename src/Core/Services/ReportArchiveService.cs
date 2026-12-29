@@ -59,7 +59,7 @@ public sealed class ReportArchiveService(SafeDiagnosticLogger? logger = null)
         ReportArchiveIndex index = ReadIndex(archiveRoot, forChange: true, out bool damaged);
         if (damaged)
         {
-            string copy = PathSecurity.SafeCombine(archiveRoot, $"Reports_Index.damaged-{DateTime.Now:yyyyMMdd-HHmmss-fff}.json");
+            string copy = PathSecurity.SafeCombine(archiveRoot, FormattableString.Invariant($"Reports_Index.damaged-{DateTime.Now:yyyyMMdd-HHmmss-fff}.json"));
             File.Copy(GetIndexPath(archiveRoot), copy, overwrite: false);
         }
 

@@ -132,6 +132,7 @@
   "error.unexpectedTitle": "Beklenmeyen Uygulama Hatası",
   "error.unexpectedMessage": "İşlem sırasında beklenmeyen bir hata oluştu. Ayrıntılar güvenli yerel tanılama günlüğüne kaydedildi. Lütfen işlemi yeniden deneyin.",
   "error.outputNotWritable": "Seçilen çıktı klasörüne yazma izni yok veya klasöre erişilemiyor. Ayarlar'dan farklı bir klasör seçin.",
+  "main.folderAway": "Rapor klasörüne şu anda ulaşılamıyor: {0}\nRaporlar şimdilik burada: {1}",
 
   "settings.title": "Ayarlar",
   "settings.outputFolder": "Merkezi Rapor Arşiv Klasörü",

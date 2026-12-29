@@ -112,14 +112,14 @@ public sealed class DiagnosticPackageService
     {
         string targetDir = PathSecurity.ValidateOutputDirectory(request.OutputDirectory);
         DateTimeOffset now = DateTimeOffset.Now;
-        string fileName = $"SysLedger_Diagnostic_{now:yyyyMMdd_HHmmss}.zip";
+        string fileName = FormattableString.Invariant($"SysLedger_Diagnostic_{now:yyyyMMdd_HHmmss}.zip");
         string finalZipPath = PathSecurity.SafeCombine(targetDir, fileName);
 
         // Ensure uniqueness if exported twice within the same second
         int suffix = 1;
         while (File.Exists(finalZipPath))
         {
-            finalZipPath = PathSecurity.SafeCombine(targetDir, $"SysLedger_Diagnostic_{now:yyyyMMdd_HHmmss}_{suffix++}.zip");
+            finalZipPath = PathSecurity.SafeCombine(targetDir, FormattableString.Invariant($"SysLedger_Diagnostic_{now:yyyyMMdd_HHmmss}_{suffix++}.zip"));
         }
 
         // Prepare sanitized deep-cloned report payload so live UI report is never mutated
@@ -541,7 +541,7 @@ public sealed class DiagnosticPackageService
             foreach (DiagnosticLogEvent ev in errorsAndWarnings)
             {
                 string codePart = string.IsNullOrWhiteSpace(ev.ErrorCode) ? string.Empty : $" [{ev.ErrorCode}]";
-                sb.AppendLine($"{ev.Timestamp:yyyy-MM-dd HH:mm:ss zzz} [{ev.Level}] [{ev.Module}] [{ev.EventId}]{codePart} [corr={ev.CorrelationId}] {ev.Message}");
+                sb.AppendLine($"{ev.Timestamp.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)} [{ev.Level}] [{ev.Module}] [{ev.EventId}]{codePart} [corr={ev.CorrelationId}] {ev.Message}");
                 if (!string.IsNullOrWhiteSpace(ev.ExceptionType))
                 {
                     sb.AppendLine($"  Exception: {ev.ExceptionType}: {ev.ExceptionMessage}");
@@ -555,7 +555,7 @@ public sealed class DiagnosticPackageService
             sb.AppendLine($"--- Inventory Collection Warnings ({report.Warnings.Count}) ---");
             foreach (CollectionWarning w in report.Warnings)
             {
-                sb.AppendLine($"{w.Timestamp:yyyy-MM-dd HH:mm:ss zzz} [{w.Category}] {w.FieldName}: {w.Reason}");
+                sb.AppendLine($"{w.Timestamp.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)} [{w.Category}] {w.FieldName}: {w.Reason}");
             }
         }
 
@@ -624,7 +624,7 @@ public sealed class DiagnosticPackageService
 
         sb.AppendLine("# SysLedger Developer Diagnostic Summary");
         sb.AppendLine();
-        sb.AppendLine($"> Exported: `{now:yyyy-MM-dd HH:mm:ss zzz}` | Session Correlation ID: `{snap.SessionCorrelationId}` | Sensitive Data Redacted: `{(req.RedactSensitiveData ? "Yes" : "No")}`");
+        sb.AppendLine($"> Exported: `{now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)}` | Session Correlation ID: `{snap.SessionCorrelationId}` | Sensitive Data Redacted: `{(req.RedactSensitiveData ? "Yes" : "No")}`");
         sb.AppendLine();
 
         // 1. Application Version

@@ -13,6 +13,7 @@ namespace ITDeviceReporting.DataCollection;
 public sealed class SessionUser
 {
     private const int CurrentSession = -1;
+    private const uint NoSession = 0xFFFFFFFF;
     private const int WtsUserName = 5;
     private const int WtsDomainName = 7;
     private const string ProfileListPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
@@ -24,6 +25,9 @@ public sealed class SessionUser
 
     /// <summary>True when the program runs under another account than the one signed in to the session.</summary>
     public bool IsOtherAccount { get; private init; }
+
+    /// <summary>True for Intune, SCCM and scheduled tasks: the program runs as Windows itself and nobody sits at the computer.</summary>
+    public bool IsServiceAccount { get; private init; }
 
     /// <summary>DOMAIN\name of the person at the computer.</summary>
     public string DisplayName { get; private init; } = string.Empty;
@@ -77,10 +81,9 @@ public sealed class SessionUser
 
         try
         {
-            string name = QuerySession(WtsUserName);
-            string domain = QuerySession(WtsDomainName);
-            // Empty in the session of services (Intune, SCCM, scheduled tasks): there is no person to write for.
-            if (name.Length == 0) return own;
+            string name = QuerySession(CurrentSession, WtsUserName);
+            string domain = QuerySession(CurrentSession, WtsDomainName);
+            if (name.Length == 0) return DetectAtScreen(own);
             if (name.Equals(ownName, StringComparison.OrdinalIgnoreCase) && domain.Equals(ownDomain, StringComparison.OrdinalIgnoreCase)) return own;
 
             string sid = FindSid(domain, name);
@@ -101,10 +104,27 @@ public sealed class SessionUser
         }
     }
 
+    /// <summary>
+    /// The session of services (Intune, SCCM, scheduled tasks) has no person. The one at the screen is named in the report
+    /// and that person's programs are read, but nothing is written into that profile: the folders stay empty, so reports go to
+    /// the folder in the arguments or to the own one.
+    /// </summary>
+    private static SessionUser DetectAtScreen(SessionUser own)
+    {
+        uint screen = WTSGetActiveConsoleSessionId();
+        string name = screen == NoSession ? string.Empty : QuerySession((int)screen, WtsUserName);
+        string domain = name.Length == 0 ? string.Empty : QuerySession((int)screen, WtsDomainName);
+        using WindowsIdentity process = WindowsIdentity.GetCurrent();
+        return name.Length == 0
+            ? new SessionUser { DisplayName = own.DisplayName, Folders = own.Folders, IsServiceAccount = process.IsSystem }
+            : new SessionUser { IsOtherAccount = true, DisplayName = domain.Length == 0 ? name : $"{domain}\\{name}", Sid = FindSid(domain, name) };
+    }
+
+    /// <summary>Where the folders should be. Whether they can be reached is asked later, because that can take long on a server.</summary>
     internal static AccountFolders OwnFolders() => new(
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
+        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolderOption.DoNotVerify));
 
     /// <summary>
     /// The registry of a signed-in person is loaded and names its owner. That works for local, domain and Entra ID
@@ -209,14 +229,14 @@ public sealed class SessionUser
         return known.Length > 0 ? known : Existing(Path.Combine(profile, usualName));
     }
 
-    private static string Existing(string folder) => folder.Length > 0 && Directory.Exists(folder) ? folder : string.Empty;
+    private static string Existing(string folder) => folder.Length > 0 && NetworkFolder.Exists(folder) ? folder : string.Empty;
 
     private static bool IsExpected(Exception ex) =>
         ex is UnauthorizedAccessException or IOException or System.Security.SecurityException or ArgumentException;
 
-    private static string QuerySession(int infoClass)
+    private static string QuerySession(int session, int infoClass)
     {
-        if (!WTSQuerySessionInformationW(IntPtr.Zero, CurrentSession, infoClass, out IntPtr buffer, out _)) return string.Empty;
+        if (!WTSQuerySessionInformationW(IntPtr.Zero, session, infoClass, out IntPtr buffer, out _)) return string.Empty;
         try
         {
             return Marshal.PtrToStringUni(buffer)?.Trim() ?? string.Empty;
@@ -230,6 +250,9 @@ public sealed class SessionUser
     [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WTSQuerySessionInformationW(IntPtr server, int sessionId, int infoClass, out IntPtr buffer, out int bytesReturned);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint WTSGetActiveConsoleSessionId();
 
     [DllImport("wtsapi32.dll")]
     private static extern void WTSFreeMemory(IntPtr memory);

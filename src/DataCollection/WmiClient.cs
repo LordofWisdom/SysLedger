@@ -194,7 +194,7 @@ public static class ElevationHelper
         SessionUser person = SessionUser.Current;
         bool usable = !string.IsNullOrWhiteSpace(savedFolder)
             && (!person.IsOtherAccount || ReportFolderRules.IsSavedFolderFor(savedFolder, person.Folders, SessionUser.OwnFolders()));
-        return usable ? PathSecurity.ValidateOutputDirectory(savedFolder) : ResolveDefaultReportsDirectory();
+        return usable ? NetworkFolder.Validate(savedFolder!) : ResolveDefaultReportsDirectory();
     }
 
     /// <summary>True when the folder lies in the profile of the administrator account, where the person at the computer cannot open it.</summary>
@@ -213,7 +213,10 @@ public static class ElevationHelper
             try
             {
                 if (linksBelow is not null && PathSecurity.HasReparsePointInChain(folder, linksBelow)) continue;
-                return PathSecurity.ValidateOutputDirectory(folder);
+                // Only the last two folders are ours; a Documents folder that is gone is not created again
+                string? parent = Path.GetDirectoryName(Path.GetDirectoryName(folder));
+                if (parent is null || !NetworkFolder.Exists(parent)) continue;
+                return NetworkFolder.Validate(folder);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
             {
@@ -230,7 +233,7 @@ public static class ElevationHelper
         AccountFolders own = SessionUser.OwnFolders();
         AccountFolders person = SessionUser.Current.Folders;
         return new[] { person.Desktop, person.Profile, own.Desktop, Path.Combine(own.Profile, "Desktop"), own.Profile }
-            .FirstOrDefault(folder => !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder)) ?? AppContext.BaseDirectory;
+            .FirstOrDefault(folder => !string.IsNullOrWhiteSpace(folder) && NetworkFolder.Exists(folder)) ?? AppContext.BaseDirectory;
     }
 
     /// <summary>DOMAIN\name of the person signed in to Windows, not of an administrator whose password was typed.</summary>
@@ -259,7 +262,7 @@ public static class ElevationHelper
         IReadOnlyList<string> args = CommandLineGuard.BuildSafeArgumentList(
             languageCode,
             mode.ToString(),
-            outputDirectory,
+            NetworkFolder.WithoutDriveLetter(outputDirectory),
             autoRun,
             includeInstalledSoftware,
             includeDocx,

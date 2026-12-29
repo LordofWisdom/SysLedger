@@ -21,7 +21,9 @@ public static class JoinStateRules
 
         if (reading.DomainJoined == true)
         {
-            return (reading.EntraJoined == true ? $"Hybrid Joined ({domain} + Entra ID)" : $"Domain ({domain})", reliability);
+            // No name in brackets when it is unknown: masking would take the word there for the name of the company
+            string name = domain.Length == 0 ? string.Empty : reading.EntraJoined == true ? $" ({domain} + Entra ID)" : $" ({domain})";
+            return ((reading.EntraJoined == true ? "Hybrid Joined" : "Domain") + name, reliability);
         }
 
         if (reading.EntraJoined == true) return ("Microsoft Entra ID", reliability);

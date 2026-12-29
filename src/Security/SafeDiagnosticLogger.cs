@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -349,7 +350,7 @@ public sealed partial class SafeDiagnosticLogger
                 string textDetail = ex is null
                     ? safeMsg
                     : $"{safeMsg} | Exception={ex.GetType().Name} ({errCode}): {ev.ExceptionMessage}";
-                string textLine = $"{ev.Timestamp:yyyy-MM-dd HH:mm:ss zzz} [{level}] [{safeCat}] [{ev.EventId}] [corr={corrId}] {textDetail}{Environment.NewLine}";
+                string textLine = $"{ev.Timestamp.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)} [{level}] [{safeCat}] [{ev.EventId}] [corr={corrId}] {textDetail}{Environment.NewLine}";
                 File.AppendAllText(_logFilePath, textLine, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
                 string jsonLine = JsonSerializer.Serialize(ev, CompactJson) + Environment.NewLine;

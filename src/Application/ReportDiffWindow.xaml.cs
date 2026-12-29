@@ -60,7 +60,7 @@ public partial class ReportDiffWindow : Window
         {
             // The automatic names end with the date already
             DateTimeOffset made = entry.CreatedAt.ToLocalTime();
-            string label = entry.DisplayName.Contains($"{made:yyyy-MM-dd_HH-mm}", StringComparison.Ordinal) ? entry.DisplayName : $"{entry.DisplayName} ({made:yyyy-MM-dd HH:mm})";
+            string label = entry.DisplayName.Contains(FormattableString.Invariant($"{made:yyyy-MM-dd_HH-mm}"), StringComparison.Ordinal) ? entry.DisplayName : $"{entry.DisplayName} ({made:yyyy-MM-dd HH:mm})";
             CmbPrimaryReport.Items.Add(new ComboBoxItem { Content = label, Tag = entry });
             CmbCompareTarget.Items.Add(new ComboBoxItem { Content = label, Tag = entry });
         }

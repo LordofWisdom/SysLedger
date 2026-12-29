@@ -332,12 +332,16 @@ public sealed partial class WindowsCoreInventoryCollector
 
         // 1. Domain / Entra ID / Workplace Join (Entra ID Registered)
         (bool? workplaceJoined, string tenantName) = CheckWorkplaceJoined(loc, warnings);
-        var join = new JoinReading(
-            cs?.GetBool("PartOfDomain"),
-            CheckEntraIdJoined(warnings),
-            workplaceJoined,
-            cs?.GetString("Domain") ?? string.Empty,
-            tenantName);
+        bool? domainJoined = cs?.GetBool("PartOfDomain");
+        string domainName = cs?.GetString("Domain") ?? string.Empty;
+        if (domainJoined is null || domainName.Length == 0)
+        {
+            (bool? joined, string name) = JoinNative.Read();
+            domainJoined ??= joined;
+            if (domainName.Length == 0 && joined == domainJoined) domainName = name;
+        }
+
+        var join = new JoinReading(domainJoined, CheckEntraIdJoined(warnings), workplaceJoined, domainName, tenantName);
         sec.IsDomainJoined = join.DomainJoined == true;
         sec.IsEntraIdJoined = join.EntraJoined == true;
         sec.IsWorkplaceJoined = join.WorkplaceJoined == true;
@@ -611,6 +615,8 @@ public sealed partial class WindowsCoreInventoryCollector
     {
         // The work account of the person at the computer, not of an administrator whose password was typed
         SessionUser person = SessionUser.Current;
+        // A service account has no work account, which says nothing about the people who use the computer
+        if (person.IsServiceAccount) return (null, string.Empty);
         if (!person.CanReadRegistry)
         {
             warnings.Add(new CollectionWarning { Category = "Security", FieldName = "WorkplaceJoin", Reason = loc.Get("warning.userDataUnread") });
