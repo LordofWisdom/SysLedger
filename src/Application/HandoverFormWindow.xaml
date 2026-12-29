@@ -82,6 +82,7 @@
             </Setter>
         </Style>
         <Style x:Key="SectionExpander" TargetType="Expander">
+            <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Expander">

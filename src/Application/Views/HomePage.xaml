@@ -286,9 +286,9 @@
                                         </Button>
                                         <ContentPresenter Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource ScoreDot}" VerticalAlignment="Center" Margin="10,0,8,0"/>
                                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Style="{StaticResource QuietButton}" Content="{s:T main.open}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
-                                            <Button Style="{StaticResource IconButton}" ToolTip="{s:T main.share}" AutomationProperties.Name="{s:T main.share}" Command="{Binding DataContext.ShareCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"><s:Icon Kind="share" Size="18"/></Button>
-                                            <s:MenuButton Style="{StaticResource IconButton}" ToolTip="{s:T center.action.more}" AutomationProperties.Name="{s:T center.action.more}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" ContextMenu="{StaticResource ReportMenu}"><s:Icon Kind="more" Size="18"/></s:MenuButton>
+                                            <Button AutomationProperties.HelpText="{Binding AccessibleName}" Style="{StaticResource QuietButton}" Content="{s:T main.open}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <Button AutomationProperties.HelpText="{Binding AccessibleName}" Style="{StaticResource IconButton}" ToolTip="{s:T main.share}" AutomationProperties.Name="{s:T main.share}" Command="{Binding DataContext.ShareCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"><s:Icon Kind="share" Size="18"/></Button>
+                                            <s:MenuButton AutomationProperties.HelpText="{Binding AccessibleName}" Style="{StaticResource IconButton}" ToolTip="{s:T center.action.more}" AutomationProperties.Name="{s:T center.action.more}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" ContextMenu="{StaticResource ReportMenu}"><s:Icon Kind="more" Size="18"/></s:MenuButton>
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>
@@ -333,7 +333,7 @@
                             </DataTemplate>
                         </ContentControl.ContentTemplate>
                     </ContentControl>
-                    <TextBlock Text="{s:T main.noDevice.text}" Style="{StaticResource SmallText}" FontSize="13" Margin="0,8,0,0" Visibility="{s:Show HasThisDevice, !}"/>
+                    <Grid Visibility="{s:Show IsRunning, !}"><TextBlock Text="{s:T main.noDevice.text}" Style="{StaticResource SmallText}" FontSize="13" Margin="0,8,0,0" Visibility="{s:Show HasThisDevice, !}"/></Grid>
 
                     <Border Height="1" Background="{DynamicResource BorderBrushMain}" Margin="0,16"/>
                     <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding LiveMemoryPercent}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{s:T main.live.memoryLabel}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/></DockPanel>

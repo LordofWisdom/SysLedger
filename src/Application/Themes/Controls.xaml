@@ -772,6 +772,9 @@
 
     <!-- Fold-out section -->
     <Style TargetType="Expander">
+        <!-- The header button inside shows the focus -->
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Focusable" Value="False"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="Template">
             <Setter.Value>

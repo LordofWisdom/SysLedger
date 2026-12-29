@@ -44,6 +44,12 @@ public sealed class ReportPreview : Grid, IDisposable
         IsVisibleChanged += (_, _) => Show();
     }
 
+    /// <summary>
+    /// The browser finds no address at all. The filter below does not see every way out: a page that somebody put into the
+    /// report folder could still use web sockets, beacons, event streams or WebRTC.
+    /// </summary>
+    internal const string NoNetwork = "--host-resolver-rules=\"MAP * ~NOTFOUND\" --webrtc-ip-handling-policy=disable_non_proxied_udp";
+
     /// <summary>Tests have no use for a browser; they check everything around it.</summary>
     internal static bool IsOff { get; set; }
 
@@ -174,7 +180,8 @@ public sealed class ReportPreview : Grid, IDisposable
     private static async Task OpenAsync(WebView2 view, string profile)
     {
         Directory.CreateDirectory(profile);
-        await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profile));
+        var options = new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = NoNetwork };
+        await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profile, options));
     }
 
     private void Protect(CoreWebView2 core)

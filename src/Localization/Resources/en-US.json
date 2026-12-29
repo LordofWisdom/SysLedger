@@ -1175,7 +1175,7 @@
   "main.level.medium": "Medium",
   "main.level.low": "Low",
   "main.findings.none": "Nothing needs attention",
-  "main.findings.count": "{0} to look at",
+  "main.findings.count": "Things to look at: {0}",
   "main.software": "{0} installed programs",
   "main.live.days": "{0} d {1} h",
   "main.live.hours": "{0} h {1} min",

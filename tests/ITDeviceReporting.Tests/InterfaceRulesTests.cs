@@ -53,6 +53,20 @@ public sealed class InterfaceRulesTests
         Assert.Empty(missing);
     }
 
+    /// <summary>
+    /// A page in the report folder reached the network through web sockets, beacons, event streams and WebRTC, which the
+    /// request filter does not see. Without addresses the browser reaches nothing (docs/TEST_REPORT.md).
+    /// </summary>
+    [Fact]
+    public void TheBrowserOfThePreviewHasNoNetwork()
+    {
+        string code = Read(Path.Combine("Controls", "ReportPreview.cs"));
+        Assert.Contains("--host-resolver-rules=\\\"MAP * ~NOTFOUND\\\"", code, StringComparison.Ordinal);
+        Assert.Contains("--webrtc-ip-handling-policy=disable_non_proxied_udp", code, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(code, @"CoreWebView2Environment\.CreateAsync\("));
+        Assert.Contains("CreateAsync(null, profile, options)", code, StringComparison.Ordinal);
+    }
+
     private static string Read(string file) => File.ReadAllText(Path.Combine(ApplicationFolder(), file));
 
     private static string ApplicationFolder()
