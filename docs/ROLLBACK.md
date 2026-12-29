@@ -31,7 +31,7 @@ What to do when a version, a release or a change turns out to be wrong. Each cas
 
 **Many computers (Intune, SCCM, GPO):** assign the earlier Setup again with `/VERYSILENT /NORESTART`. The installer has no block against older versions.
 
-*It worked when* the version beside the program name is the earlier one and *Report Center* lists the same reports as before.
+*It worked when* the version beside the program name is the earlier one and the list of reports (*Report Center* up to v0.9.6) is the same as before.
 
 ## 2. Bring settings back
 

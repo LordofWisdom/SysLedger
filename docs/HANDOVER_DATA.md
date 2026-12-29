@@ -71,7 +71,7 @@ Grouping on these codes keeps counts correct even when people type "charger", "a
 
 ## 2. Inventory export (Snipe-IT and others)
 
-In the app: Report Center → tick the reports → **Export Inventory** → choose Snipe-IT CSV, JSON or both → choose a
+In the app: Reports → tick the reports → **Export Inventory** → choose Snipe-IT CSV, JSON or both → choose a
 folder. The same rules as the command line apply to the selected reports. From the command line:
 
 ```powershell

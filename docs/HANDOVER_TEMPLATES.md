@@ -1,6 +1,6 @@
 # Handover Forms
 
-> **In the app:** create a report and click **Create Handover Form**, or open Report Center → select a report →
+> **In the app:** create a report and click **Create Handover Form**, or open Reports → select a report →
 > **Handover Form**. The button explains why it cannot be used for masked reports and for reports without a JSON file.
 
 There are two ways to get a form:

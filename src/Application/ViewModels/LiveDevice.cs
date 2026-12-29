@@ -10,6 +10,10 @@ public sealed record LiveDevice(string Name, TimeSpan Uptime, double MemoryUsedP
 {
     public static LiveDevice Read()
     {
+#if DEBUG
+        // Screenshots of the real window must not show the computer they are taken on
+        if (Environment.GetEnvironmentVariable("SYSLEDGER_DEV_DEVICE") is { Length: > 0 } name) return new LiveDevice(name, new TimeSpan(2, 5, 12, 0), 46, 32, 57, 410, 953);
+#endif
         var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
         bool hasMemory = GlobalMemoryStatusEx(ref memory);
         double total = 0, free = 0;

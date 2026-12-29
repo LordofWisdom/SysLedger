@@ -20,7 +20,7 @@ This document describes the current code on `main`: the version in its title and
 
 ## 1. Layers and Dependencies
 
-Dependencies point in one direction only. `Core`, `Reporting`, `Security` and `Localization` target plain `net10.0` and contain no Windows UI code, so the test project runs them directly. Everything Windows-specific is in `DataCollection` and `Application`.
+Dependencies point in one direction only. `Core`, `Reporting`, `Security` and `Localization` target plain `net10.0` and contain no Windows UI code, so the first test project runs them directly. The second one opens the pages and windows of the program. Everything Windows-specific is in `DataCollection` and `Application`.
 
 ```mermaid
 flowchart TB
@@ -31,11 +31,13 @@ flowchart TB
     LOC["<b>Localization</b> · net10.0<br/>tr-TR, en-US"]
     SEC["<b>Security</b> · net10.0<br/>paths, processes, encoding, logging, links"]
     T["<b>Tests</b> · xUnit, net10.0"]
+    TA["<b>App.Tests</b> · xUnit, net10.0-windows<br/>pages and windows outside the screen"]
     APP --> DC & RP & CORE & LOC & SEC
     DC --> CORE & LOC & SEC
     RP --> CORE & LOC & SEC
     CORE --> LOC & SEC
     T -.-> CORE & RP & SEC & LOC
+    TA -.-> APP & DC
 ```
 
 External packages: `Microsoft.Web.WebView2` (Application, optional at run time), `System.Management` / `System.Diagnostics.EventLog` / `ServiceController` (DataCollection), `PDFsharp 6.2.x` (Reporting, MIT; 6.5.0 and later are refused by a test because of their license).
@@ -46,10 +48,11 @@ External packages: `Microsoft.Web.WebView2` (Application, optional at run time),
 flowchart TD
     A["App.xaml.cs (Entry Point / Global Crash Guard)"] --> B["UserPreferences + CommandLineGuard"]
     B --> C{"--silent CLI?"}
-    C -- "Yes" --> D["ReportOrchestrator (Headless, Exit 0/1)"]
+    C -- "Yes" --> D["ReportOrchestrator (Headless, Exit 0–3)"]
     C -- "No" --> E["MainWindow (WPF Shell, WorkArea-Clamped)"]
-    E --> F["GenerateReportView"]
-    E --> G["ReportCenterView (Hardened WebView2)"]
+    E --> V["MainViewModel: one model for the pages Home, This Computer and Reports"]
+    V --> F["ReportRunner"]
+    V --> G["ReportsPage with ReportPreview (WebView2 without network)"]
     E --> H["SettingsWindow / ReportDiffWindow / HandoverFormWindow / UpdateDialog"]
     F --> D
     D --> I["PathSecurity.ValidateOutputDirectory"]
@@ -90,9 +93,9 @@ Installed software is an option in every mode; DOCX is an option in Standard and
 
 | Layer | Target | Key Components |
 | --- | --- | --- |
-| **`src/Application`** | `net10.0-windows` (`SysLedger.exe`) | Responsive WPF UI (`MainWindow`, `GenerateReportView`, `ReportCenterView`, `SettingsWindow`, `ReportDiffWindow`, `AboutWindow`, `LanguageWindow`, `UpdateDialog`, `RenameReportDialog`, `ShareReportWindow`, `HandoverFormWindow`, `InventoryExportDialog`, `AppDialog`), Light/Dark themes, hardened WebView2 local preview, headless `--silent` CLI entrypoint. |
+| **`src/Application`** | `net10.0-windows` (`SysLedger.exe`) | WPF UI: one window (`MainWindow`, `Views/Shell`) with the pages `HomePage`, `DevicePage` and `ReportsPage`, which share `MainViewModel`; `ReportRunner` creates a report, `LiveDevice` reads the live figures, `ReportPreview` shows a file in a WebView2 without network. Windows of their own (`SettingsWindow`, `ReportDiffWindow`, `AboutWindow`, `LanguageWindow`, `UpdateDialog`, `RenameReportDialog`, `ShareReportWindow`, `HandoverFormWindow`, `InventoryExportDialog`, `AppDialog`), light, dark and contrast themes, headless `--silent` CLI entrypoint. |
 | **`src/Core`** | `net10.0` | `ReportOrchestrator`, `ReportArchiveService` (cross-process named `Mutex`, index sanitization, rollback rename, root-validated export), `ReportDiffService`, `HealthEvaluator`, reading rules that turn answers of Windows into report values without guessing (`BitLockerRules`, `DiskHealthRules`, `JoinStateRules`, `NetworkAdapterClassifier`, `SoftwareInventoryRules`, `SoftwareCategorizer`, `SerialNumberVerifier`), `SensitiveDataMasker`, `InventoryExporter` (offline Snipe-IT CSV / JSON), `Handover/*` (form rules, detected items, readable device details, immutable register), domain models (`CorporateHandoverMetadata`, `ReportOptions`, `HealthAnalysisResult`). |
-| **`src/DataCollection`** | `net10.0-windows` | `SessionUser` (person signed in to the Windows session, when another account runs the program), `WmiClient` (timeout-guarded, caches successful queries only), `Win32HardwareNative` (`CfgMgr32`, 220-byte `DEVMODEW` `User32`, non-admin `IShellItem2` BitLocker), `EdidHelper`, `WindowsCoreInventoryCollector` (3-view Uninstall scan without `HKCU` 32-bit duplication, `SafeProcessRunner` for `nvidia-smi`/`dsregcmd`, accurate BitLocker WMI states), `WindowsPeripheralCollector`, `WindowsHealthTelemetryCollector` (2-pass 30-day XPath EventLog, PNP-correlated SMART, COM-released timeout-guarded offline WUA, deduplicated Minidump/`MEMORY.DMP`, opt-in LAN probe). |
+| **`src/DataCollection`** | `net10.0-windows` | `SessionUser` (person signed in to the Windows session, when another account or Windows itself runs the program), `NetworkFolder` (folders on a server: a limited wait, and the address behind a drive letter), `JoinNative` (domain membership without WMI), `WmiClient` (timeout-guarded, caches successful queries only), `Win32HardwareNative` (`CfgMgr32`, 220-byte `DEVMODEW` `User32`, non-admin `IShellItem2` BitLocker), `EdidHelper`, `WindowsCoreInventoryCollector` (3-view Uninstall scan without `HKCU` 32-bit duplication, `SafeProcessRunner` for `nvidia-smi`/`dsregcmd`, accurate BitLocker WMI states), `WindowsPeripheralCollector`, `WindowsHealthTelemetryCollector` (2-pass 30-day XPath EventLog, PNP-correlated SMART, COM-released timeout-guarded offline WUA, deduplicated Minidump/`MEMORY.DMP`, opt-in LAN probe). |
 | **`src/Reporting`** | `net10.0` | `PdfReportGenerator` (+ `.OnePage` + `PdfFontResolver` with `volatile` DCL & user-fonts fallback), `HtmlReportGenerator` (+ `.OnePage`, deterministic `script-src 'sha256-...'` CSP, `th.cellIndex` sorting, unified JS filters), `JsonReportGenerator` (`schemaVersion: 1`), `CsvReportGenerator`, `DocxReportGenerator`, `MaskedReportCopy` (masked PDF from a saved report), `Handover/*` (`DocxTemplateEngine`, `HandoverStandardForm`, `HandoverTemplateAutoTagger`, `HandoverFormGenerator`, template and branding stores). |
 | **`src/Security`** | `net10.0` | `PathSecurity` (`IsSymlinkOrJunction` OneDrive-compatible `LinkTarget` check, `IsAllowedReportFilePath`, atomic writes), `SafeProcessRunner` (async stdout/stderr draining + timeout kill + Win32 `EscapeWindowsArgument`), `SafeTextEncoder` (HTML/XML 1.0/CSS/CSV), `CommandLineGuard`, `ExternalLinkGuard`, `UpdateCheckService`, `SafeTempFile`, `SafeDiagnosticLogger`. |
 | **`src/Localization`** | `net10.0` | `JsonLocalizer` loading embedded `en-US.json` and `tr-TR.json` with automated key-parity tests. |
@@ -209,7 +212,7 @@ flowchart LR
         G3["damaged file kept, defaults used"]
         G4["size, depth and content limits; the logo is redrawn"]
         G5["SafeTextEncoder: HTML, CSS, XML, CSV"]
-        G6["CSP + WebView2 request filter"]
+        G6["CSP + request filter + browser without network"]
     end
     subgraph O["Result"]
         O1["reports, forms, CSV"]
@@ -232,7 +235,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 | --- | --- | --- |
 | `<reports>\PDF`, `HTML`, `Archive` | reports; `Archive` holds JSON, CSV, DOCX | until the user deletes them |
 | `<reports>\Shared` | masked PDF copies made in the Share window; not in the list | until the user deletes them |
-| `<reports>\Reports_Index.json` | list shown in Report Center | rebuilt when damaged |
+| `<reports>\Reports_Index.json` | list shown under *Reports* | rebuilt when damaged |
 | `<reports>\Reports_Index.damaged-*.json` | copy of a damaged list | until the user deletes it |
 | `<reports>\Handover` | forms, `.handover.json` records, two CSV files | until the user deletes them |
 | `%LocalAppData%\ITDeviceReporting\preferences.json` | settings and remembered handover details (never the recipient) | *Clear remembered details* removes the handover part |
@@ -254,7 +257,7 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 4. **Defense-in-Depth Archive Isolation:** `Reports_Index.json` is treated as untrusted input — every loaded path is validated for archive-root containment and expected extension before preview, shell-open, rename, delete, or export.
 5. **Single Version Source:** `ITDeviceReporting.Core.AppInfo.Version` is read from the assembly version (set once in `Directory.Build.props`); UI, report metadata and diagnostic packages never hard-code a version.
 6. **One Handover Row Builder:** `HtmlReportGenerator.BuildHandoverRows` is the single source for the technician / handover rows rendered by the HTML, PDF, DOCX and CSV generators, so every format shows the same fields in the same order.
-7. **Read-Only Comparison:** `ReportDiffService` compares two archived JSON snapshots (`Compare`, `BuildAnalysis`, `BuildMarkdownSummary`) without touching the live system; Report Center passes the two checked entries to `ReportDiffWindow`, which always uses the older one as the baseline.
+7. **Read-Only Comparison:** `ReportDiffService` compares two archived JSON snapshots (`Compare`, `BuildAnalysis`, `BuildMarkdownSummary`) without touching the live system; the *Reports* page passes the two checked entries to `ReportDiffWindow`, which always uses the older one as the baseline.
 8. **The Index Is Replaceable, the Reports Are Not:** an unreadable `Reports_Index.json` is rebuilt from the report files and never overwritten with an empty list; a report whose files are in use is not removed from the list.
 9. **Records Before Convenience:** a handover form exists only together with its immutable `.handover.json`; CSV files are derived and may lag behind while they are open elsewhere.
 10. **Output Belongs to the Person at the Computer:** the account that runs the program decides what can be read, the signed-in person where it is saved.
@@ -276,5 +279,6 @@ Programs are started only by full path from protected folders (`SafeProcessRunne
 | New command line option | `CommandLineGuard.cs` allowlist + `App.xaml.cs` + [AUTOMATION.md](AUTOMATION.md) |
 | New exit code | `RunExitCode` in `RunResult.cs` + `docs/schema/run-result.v1.json` + [AUTOMATION.md](AUTOMATION.md); existing codes keep their meaning |
 | Any text on screen | `en-US.json` **and** `tr-TR.json`; `mode.*.title` and `home.privilege*` are also printed in reports |
-| Color or control style | `Themes/LightTheme.xaml` **and** `DarkTheme.xaml`, `Controls.xaml`; `ThemeContrastTests` checks the contrast |
+| Color or control style | `LightTheme.xaml`, `DarkTheme.xaml` **and** `HighContrastTheme.xaml` in `Themes/`, then `Controls.xaml` or `Parts.xaml`; `ThemeContrastTests` checks the contrast |
+| Page or window | `Views/` and `MainViewModel` (see [UI_DESIGN.md](UI_DESIGN.md)); `ITDeviceReporting.App.Tests` opens it in both languages |
 | Message to the user | `AppDialog` (see [UI_DESIGN.md](UI_DESIGN.md)), not `MessageBox` |

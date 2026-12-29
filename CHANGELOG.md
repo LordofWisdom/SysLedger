@@ -4,11 +4,15 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
-### Added
-- **Names for screen readers** in the about, language, comparison, rename, handover and update windows, where buttons, lists and fields had none.
+### Security
+- **The preview of a report has no network.** A page that somebody else places in the report folder could contact a server from the preview with a WebSocket, a beacon, an event stream or WebRTC, although normal requests were blocked. The browser of the preview now finds no address at all. This concerns v0.9.6 and earlier; reports made by SysLedger contain nothing of that kind.
 
 ### Changed
-- **Creating a report takes one choice and one button.** The start screen asks which report you need and remembers the answer. Options are folded away and one line says what is on. The three-step guide is gone.
+- **One new window.** Navigation on the left, one page beside it, and three places: *Home*, *This Computer* and *Reports*. It replaces the two tabs and works from 640 pixels width. *Report Center* is now called *Reports*.
+- **Home** asks which report you need, shows the state of this computer beside it and the last reports below, each with its day, kind and score.
+- **Reports** has one search, filters by kind, days as headings and the preview beside the list. *Open*, *Share* and *Handover Form* are always in reach, everything else is under *More*.
+- **Comparison, handover, settings, share and message windows** use the same look, and all colors were chosen again for contrast.
+- **Creating a report takes one choice and one button.** The answer is remembered, options are folded away and one line says what is on. The three-step guide is gone.
 - **No question before the report:** the program no longer stops to ask about administrator rights. A switch beside the button turns them on, and the result screen offers to create the report again as administrator when fields are missing.
 - **Result screen:** *Open Report*, *Share* and *Create Handover Form* come first; the single files are folded. The number of warnings appears only when there are any.
 - **Plain words:** *Mask Sensitive Data* is now *Hide identifying data* (Turkish: *Kimlik bilgilerini gizle*), and the steps of a running report say what is being read. The command line keeps `--mask`.
@@ -23,6 +27,10 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - `SECURITY.md` says which version is supported, what to expect after a report and how to install the program on managed computers. The two reports about v0.9.3 moved to `docs/history/`.
 
 ### Fixed
+- **Report folder on a server that does not answer:** the program could stand still for up to a minute when the company network was away. It now waits four seconds, uses a folder on the computer, names the one that is out of reach and keeps it in the settings.
+- **Report folder on a drive letter such as `H:`** was lost when the program was started again as administrator, because Windows does not show drive letters there. The address of the server is passed on instead.
+- **Domain membership** is read a second way when a policy closes WMI; it was *Unverified* before.
+- **Intune, SCCM and other runs as `SYSTEM`** named the system account as the user. The report names the person at the screen now, and nothing is written into that person's profile.
 - **Reports went to the administrator's folders** when a standard user typed the password of another account, as is usual on Entra ID and domain computers. Reports, diagnostic packages and the suggested folders now belong to the person signed in to Windows. The report also names that person, and programs, printers and the work account are read from that person's settings instead of the administrator's. When those settings cannot be read, the report has a warning.
 - **Folders opened by the program** in that case are shown in the Windows Explorer of the signed-in user, so they no longer end with *access denied*. A folder that only the administrator can open is named in a message.
 - **Computers without a TPM** say so instead of *Unverified*, when the program ran as administrator and Windows answered.
@@ -52,10 +60,15 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - **Unread values are visible:** program entries, restart indicators and join states that cannot be read add a collection warning. Settings that cannot be read or saved, an unusable report folder, a damaged report list and unreadable report files are written to the log.
 
 ### Added
-- **Share a report** from the result screen, the start screen or Report Center: copy the file to paste it into a chat or mail, start a mail, save a copy or show it in its folder. The program itself sends nothing.
+- **This Computer:** memory in use, free space and time since the last start, live; below them the hardware, the security state, the health score with its parts and the findings of the last report, with the date it was read.
+- **Contrast themes of Windows:** the program takes over their colors, also while it is open.
+- **Keyboard:** Ctrl+1, 2 and 3 for the pages, Ctrl+N for a new report, Ctrl+F for the search, Ctrl+T for light or dark, F5 to read the list again.
+- **Screen readers:** buttons, lists and fields have names in all windows, and the steps of a running report and its result are announced.
+- **Share a report** from the result screen, *Home* or *Reports*: copy the file to paste it into a chat or mail, start a mail, save a copy or show it in its folder. The program itself sends nothing.
 - **Share without identifying data** also after the report was created: a switch in the Share window makes a masked PDF from the saved report. The original stays as it is. When the copy cannot be made, nothing is shared.
 - `Sprint10ConsistencyTests` creates reports under five Windows regions and compares them. The build now rejects text comparisons that depend on the Windows language (CA1304, CA1309, CA1310, CA1311).
 - `GoldenReportTests` compares whole reports with stored ones; `Sprint08ReadingRulesTests` covers the answers Windows can give about BitLocker and drives, `Sprint09ReadingRulesTests` those about network adapters, installed programs and the join state.
+- `ITDeviceReporting.App.Tests` opens all pages and windows in both languages and three themes, and tests hostile report folders, folders on a server and the wait for them.
 
 ## [0.9.6] - 2026-12-27 (Masking Fixes, Handover Forms & Simpler Interface · Active Development)
 

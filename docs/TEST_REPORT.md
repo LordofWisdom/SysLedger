@@ -1,10 +1,28 @@
 # Test & Verification Report — SysLedger v0.9.6
 
-**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i and 0j to 0l) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i to 0m) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
+
+## 0m. New Window, Company Networks and the Preview (after `v0.9.6`)
+
+**Date:** 2026-12-29 · Windows 11 (`x64`), `.NET 10 SDK` · branch `feature/ledger-design` · standard user, one laptop with a local account. The program was started as a Debug build with its own settings and driven by UI Automation, outside the screen.
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **942 / 942** (862 and 80); no vulnerable packages. New project: `ITDeviceReporting.App.Tests` |
+| **All pages and windows** | Tests and pictures with synthetic data: Turkish and English, light, dark and simulated contrast theme, wide, medium and 660 px | **PASSED** | Colors listed in `ThemeContrastTests` reach 4.5 : 1 for text and 3 : 1 for outlines and focus |
+| **Create, cancel, open the result** | Real reports | **PASSED** | Standard in about 12 s, Advanced in 20 to 24 s; a cancelled report leaves no files |
+| **Reports page, share window, handover window, comparison, settings, about** | Real program, both languages and themes, PDF and web page preview | **PASSED** | Windows opened and closed, normal exit |
+| **Reports are the same as before** | Masked Advanced (tr-TR), One-Page and Standard (en-US) reports of one laptop with `598e929` and with this branch | **PASSED** | HTML, CSV, Word and JSON have the same lines; only measured values such as time, temperature and free memory differ. PDFs have the same pages (8 and 1) and layout. No computer name in the masked files |
+| **Hostile report folder** | `HostileFolderTests`: list entries that point outside, damaged list and reports, strange names and dates | **PASSED** | Nothing outside the folder is opened, shown or deleted |
+| **Preview without network** | HTML page in the report folder that tries images, frames, fetch, WebSocket, event stream, beacon and WebRTC against a local listener | **PASSED (after fix)** | 13 contacts before, 0 after. The same gap is in `v0.9.6` |
+| **Folder on a server that does not answer, drive letters, closed WMI, run as `SYSTEM`** | `NetworkFolderTests`, `CompanyNetworkTests` with prepared answers | **PASSED** | The rules were tested, not a real server, domain or management tool |
+| **Active Directory, Entra ID and hybrid devices, another administrator account, Intune / SCCM** | — | **NOT TESTED** | ENV-02 to ENV-05 and ENV-11 to ENV-14 in [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md) |
+| **Mouse, screen reader, real contrast theme, scaling above 100 %, Windows 10** | — | **NOT TESTED** | |
+| **Mail, save dialog, copy buttons, printing, setup with `/ALLUSERS`** | — | **NOT TESTED** | Not opened, so that the clipboard and the programs of the person at the computer stay untouched |
 
 ## 0l. Reports for the Signed-In User, Faster Reports and Sharing (after `v0.9.6`)
 

@@ -33,7 +33,7 @@ This application uses the following open-source and proprietary redistributable 
 6. **Microsoft.Web.WebView2** (`1.0.4443.33`)
    - Copyright © Microsoft Corporation
    - License: Microsoft WebView2 SDK License (`https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4443.33/license`)
-   - Usage: Embedded in-app PDF and HTML preview inside the Report Center tab (not required for PDF generation).
+   - Usage: Embedded in-app PDF and HTML preview on the *Reports* page (not required for PDF generation).
 
 ## Build & Installer Tooling (Not Shipped as Runtime Libraries)
 

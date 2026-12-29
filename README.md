@@ -19,7 +19,7 @@
 <p align="center">
   <picture>
     <source srcset="docs/screenshots/03-main-dark.png" media="(prefers-color-scheme: dark)">
-    <img src="docs/screenshots/02-main-light.png" alt="SysLedger start screen: one choice between three reports and the button Create Report" width="880">
+    <img src="docs/screenshots/02-main-light.png" alt="SysLedger start screen: a choice of three reports, the button Create Report, recent reports and the state of the computer" width="880">
   </picture>
 </p>
 
@@ -39,9 +39,17 @@ It is made for IT staff without a central inventory system, for field technician
 
 Reports are saved as PDF, HTML, JSON and CSV, and as Word (DOCX) if you want. The PDF is created by the program itself, without a browser or Office. [Open a sample report.](examples/README.md)
 
+**See how a computer is doing.** *This Computer* shows memory, free space and running time live, and beside them the health score, the security state and what needs attention, each with a recommendation.
+
+<p align="center"><img src="docs/screenshots/10-this-computer.png" alt="This Computer: live figures, health score with its parts, findings, hardware and security state" width="820"></p>
+
 **Hand over equipment.** Computer, serial number, monitor, keyboard and dock are already on the form. Add the recipient, print one page and sign it. There are forms for handing over, lending, taking back and recording the condition, or load your organization's own Word form. Every form is also kept as a record for Excel and Power BI.
 
 <p align="center"><img src="docs/screenshots/08-handover-form.png" alt="Handover window with recipient, equipment list and a live preview of the form" width="820"></p>
+
+**Find it again.** All reports are in one list with search, filters and a preview.
+
+<p align="center"><img src="docs/screenshots/04-report-center.png" alt="Reports: list by day with search and filters, and the preview of the chosen report beside it" width="820"></p>
 
 **See what changed.** Compare two reports of the same computer, for example before and after a repair, or at handover and at return.
 

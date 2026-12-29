@@ -21,7 +21,7 @@ A change is done when `check` ends with exit code 0.
 - **Synthetic data.** Tests, docs, screenshots and commits use `CORP-LT-07`, `PF4X9012-DEMO`, `Demo Technician`, `Demo User`, `Example Holding Ltd`.
 - **New report field:** give it a masking decision. `MaskingFieldInventoryTests` fails until it has one.
 - **New text:** add the key to `en-US.json` and `tr-TR.json`.
-- **New window or color:** follow `docs/UI_DESIGN.md`. `InterfaceRulesTests` and `ThemeContrastTests` check it.
+- **New window or color:** follow `docs/UI_DESIGN.md`. `InterfaceRulesTests`, `ThemeContrastTests` and `ITDeviceReporting.App.Tests` check it.
 - **Paths of users:** `%LocalAppData%\ITDeviceReporting` and `Documents\IT Device Reporting\Reports` keep their names, or updates lose data.
 - **Version:** only `<Version>` in `Directory.Build.props`.
 - **PDFsharp** stays on 6.2.x because of the license (`THIRD_PARTY_NOTICES.md`).
@@ -30,6 +30,8 @@ A change is done when `check` ends with exit code 0.
 
 - Start the Debug build with `dev.ps1 run`. It uses its own settings folder; a Release build uses the real settings of the person at the computer.
 - `build/publish.ps1` empties `dist/`. Pass `-OutputRoot` to keep the packages that are there.
+- `ITDeviceReporting.Tests` cannot see Windows code. Tests of `DataCollection` and `Application` go into `ITDeviceReporting.App.Tests`.
+- To look at a window, let the tests save pictures (`docs/DEVELOPMENT.md`, Tests and Pictures).
 - The program has no console. Read the exit code and the `--result` file (`docs/AUTOMATION.md`).
 - `.cs` and `.xaml` use CRLF, `.json` and `.md` use LF.
 

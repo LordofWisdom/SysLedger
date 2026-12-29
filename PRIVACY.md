@@ -18,7 +18,9 @@ Everything is read and written **locally**. Report generation makes no network c
 | Update check | Only if *Check for new releases on startup* is enabled in Settings (off by default for new installations since v0.9.5) | One HTTPS `GET` with the user agent `SysLedger-UpdateCheck/1.0`; no device data. The server sees the device's public IP address, as with any web request. | `api.github.com` (latest SysLedger release) |
 | Network probe | Only in Advanced mode, with `--net-probe` or the *Local Network Connectivity Probe* setting | One ICMP ping to the default gateway and one TCP connection attempt to the first DNS server on port 53; no payload | The device's own gateway and DNS server |
 
-The embedded report preview (Report Center) uses Microsoft Edge WebView2 and is restricted to the local report file; external sub-resources, frames and downloads are blocked.
+The preview on the *Reports* page uses Microsoft Edge WebView2. It shows only the local file and has no network: every address is unknown to it, and other files, frames and downloads are blocked.
+
+*Home* and *This Computer* read the memory in use, the free space of the system drive and the time since the last start every few seconds while they are open. These figures are shown and not stored.
 
 ## 3. Data collected in a report
 
@@ -65,8 +67,8 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 
 | Data | Location | Retention |
 | --- | --- | --- |
-| Reports (HTML, PDF, JSON, CSV, optional DOCX) and the archive index `Reports_Index.json` | `Documents\IT Device Reporting\Reports` or the folder chosen in Settings / `--out` | Until the user deletes them (Report Center supports single and bulk delete) |
-| Shared copies without identifying data (`HOST-*.pdf`) | `Shared` inside the report folder | Created when you switch on *Hide identifying data* in the Share window. They stay until you delete them; Report Center does not list them and does not delete them with the report |
+| Reports (HTML, PDF, JSON, CSV, optional DOCX) and the archive index `Reports_Index.json` | `Documents\IT Device Reporting\Reports` or the folder chosen in Settings / `--out` | Until the user deletes them (*Reports* deletes one or several) |
+| Shared copies without identifying data (`HOST-*.pdf`) | `Shared` inside the report folder | Created when you switch on *Hide identifying data* in the Share window. They stay until you delete them; the *Reports* page does not list them and does not delete them with the report |
 | Copies of damaged files (`Reports_Index.damaged-*.json`, `preferences.json.damaged`) | Report folder; `%LocalAppData%\ITDeviceReporting` | Created only when the original could not be read. They hold the same kind of data as the original, for example computer names. The list copies stay until you delete them; the settings copy is replaced by the next one |
 | Preferences and settings | `%LocalAppData%\ITDeviceReporting\preferences.json`, `settings.json` | Until uninstall / manual deletion. `preferences.json` also remembers the last report type and the administrator switch. After a handover form is created, it also keeps the last template file name, technician name and title, organization, delivery location, your own commitment text and inventory export folder; **Clear remembered details** in the handover window removes the handover values. The recipient is never stored there. |
 | Copies of the settings from before an update | `%LocalAppData%\ITDeviceReporting\Backups\before-<version>` | Made once per version for a rollback ([docs/ROLLBACK.md](docs/ROLLBACK.md)); the newest three are kept. They hold the same data as the settings. *Clear remembered details* deletes them |
@@ -74,7 +76,7 @@ Values that Windows does not return are left as `Unverified` / `Unavailable` (or
 | Handover forms and register (`*.docx`, `*.handover.json`, `handover_records.csv`, `handover_items.csv`) | `Reports\Handover\` inside the report folder | Until the user deletes them. They contain the names and titles typed for the recipient and technician. After a `.handover.json` is deleted, the CSV files drop it the next time a form is created. Forms are never created from masked reports. |
 | Handover templates | `%LocalAppData%\ITDeviceReporting\Templates` | Until deleted. A copy of the form you load is stored here; load blank forms, because text already written in a filled form stays in the copy |
 | Organization logo for handover forms (`logo.png`) | `%LocalAppData%\ITDeviceReporting\Branding` | Until *Remove Logo* or *Clear remembered details* is used. Redrawn without the metadata of the original picture; never uploaded |
-| Inventory export (`sysledger_snipeit_*.csv`, `sysledger_inventory_*.json`) | Folder given with `--out` (default: the source folder), or the folder chosen in Report Center → *Export Inventory* | Created only on request (`--export-inventory` or the button); includes the assigned person only from unmasked reports. Uploading it to Snipe-IT or another system is the user's decision. |
+| Inventory export (`sysledger_snipeit_*.csv`, `sysledger_inventory_*.json`) | Folder given with `--out` (default: the source folder), or the folder chosen in Reports → *Export Inventory* | Created only on request (`--export-inventory` or the button); includes the assigned person only from unmasked reports. Uploading it to Snipe-IT or another system is the user's decision. |
 | Masking alias key (32 random bytes) | `%LocalAppData%\ITDeviceReporting\mask-alias.key` | Kept so aliases stay stable; never written into a report. Deleting it changes future aliases. |
 | Application log | `%LocalAppData%\ITDeviceReporting\logs\` (`app.log` up to 512 KB, `app.events.jsonl` up to 1 MB, 2 rotated copies each) | Rotated by size; user-profile paths, the user name after `\`, tokens and key-value secrets are redacted when written |
 

@@ -17,20 +17,22 @@ This guide provides structured test plans for validating **SysLedger v0.9.6** ac
 | **ENV-07** | Custom-Built Desktop | Workgroup | Admin | OEM placeholder detection (`InvalidPlaceholder` / `Custom-Built PC`), multi-disk NVMe/SATA SMART & `[C:]` tagging, a drive that Windows warns about or that reports a failure |
 | **ENV-08** | Virtual Machine (Hyper-V/VMware/VBox) | Any | Admin | Virtualization platform detection, virtual NIC classification (`Virtual`), graceful missing sensor handling |
 | **ENV-09** | Multi-NIC / VPN / VLAN Endpoint | Corporate | Standard / Admin | Physical (Ethernet + Wi-Fi) + VPN (Cisco/WireGuard/OpenVPN/FortiClient/GlobalProtect) + WSL/Hyper-V classification, 4G/5G card as *Mobile Broadband*, IPv4/IPv6 + subnet masks, optional VLAN registry detection |
-| **ENV-10** | High-DPI Display (125% / 150%) | Windows 10 / 11 | Standard | Header responsiveness, Settings cards, Search input focus/placeholder/clear button, Report Center preview & empty-state return |
-
+| **ENV-10** | High-DPI Display (125% / 150%) | Windows 10 / 11 | Standard | The three pages at normal and at smallest window size, settings, search, preview |
 | **ENV-11** | Windows 10 / 11, Entra ID or domain joined | Standard user, password of **another** administrator account typed | Admin (other account) | Reports and diagnostic packages in the folders of the signed-in user; *Open Folder* works without *access denied*; signed-in user and that user's programs in the report |
 | **ENV-12** | Windows 10 / 11, Entra ID or domain joined | Signed-in user is a local administrator | Admin (same account) | No password asked; same folder as without administrator rights |
+| **ENV-13** | Windows 10 / 11, domain joined | `Documents` or the report folder on a server (`\\server\share` or `H:`) | Standard + Admin | Report is saved on the server, also as administrator; without the network the window opens within a few seconds and names the folder that is away |
+| **ENV-14** | Windows 10 / 11, managed by Intune or SCCM | Script started as SYSTEM with `--silent --out` | SYSTEM | Exit code 0, files in the given folder, the person at the screen in the report, nothing new in that person's profile |
 
 ---
 
 ## 2. Functional Verification Checklist per Device
 
 1. **UI & Navigation:**
-   - [ ] Create a One-Page Summary -> open **Report Center** -> delete the report -> click the **Create Report** tab (or the button of the empty list) and confirm that the start screen appears at once.
+   - [ ] Create a One-Page Summary -> open **Reports** -> delete the report -> press **Home** and confirm that the start screen appears at once.
+   - [ ] Open **This Computer** and compare name, model, memory and free space with Windows.
    - [ ] Press **Share** on the result screen: *Copy Report* and Ctrl+V in Teams or Outlook adds the PDF; with *Hide identifying data* the file is called `HOST-…` and shows no name, serial number or address.
    - [ ] Turn on the administrator switch and type another account's password: the report is in the `Documents` folder of the signed-in user, and that user can open and delete it.
-   - [ ] Click inside the **Report Center** search box without typing: verify placeholder disappears cleanly on focus, caret sits cleanly at index 0, no accidental full-box highlight occurs, typing filters results, `✕` button and `Esc` key clear cleanly.
+   - [ ] Press Ctrl+F: the search on the **Reports** page has the focus, typing filters the list, the `✕` button clears it.
 2. **One-Page Summary PDF & HTML (Windows 10 & 11):**
    - [ ] Confirm PDF is strictly **1 page** (`Page 1 / 1`).
    - [ ] Confirm **Physical Condition** checkboxes (`Good / Minor Wear / Damaged`), **Notes**, **Technician Name**, **Signature**, and **Date** fields render cleanly with zero card overlap.

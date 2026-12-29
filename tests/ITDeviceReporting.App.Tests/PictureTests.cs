@@ -7,7 +7,8 @@ namespace ITDeviceReporting.App.Tests;
 
 /// <summary>
 /// Takes pictures of all pages and windows for a look at them. Only with the variable SYSLEDGER_PICTURES (a folder);
-/// SYSLEDGER_PICTURES_SHOTS chooses among wide, dark, medium, narrow, contrast, windows and empty.
+/// SYSLEDGER_PICTURES_SHOTS chooses among wide, dark, medium, narrow, contrast, windows and empty; reports leaves
+/// the synthetic reports there, for pictures of the real program.
 /// </summary>
 [Collection(AppHost.Name)]
 public sealed class PictureTests(AppHost host)
@@ -37,6 +38,11 @@ public sealed class PictureTests(AppHost host)
                     host.WithOther(theme, theme == AppTheme.Dark ? "en-US" : "tr-TR", name, window => AppHost.Save((FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(window, 0), Path.Combine(folder, "w", $"{theme}-{name}.png")));
                 }
             }
+        }
+
+        if (shots.Contains("reports"))
+        {
+            foreach (string language in (string[])["tr-TR", "en-US"]) SampleReports.Create(Path.Combine(folder, "reports", language), language);
         }
 
         if (shots.Contains("empty"))

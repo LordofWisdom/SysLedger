@@ -42,6 +42,23 @@ dotnet run --project src\Application\ITDeviceReporting.App.csproj -c Release -- 
 powershell -NoProfile -ExecutionPolicy Bypass -File build\publish.ps1
 ```
 
+## Tests and Pictures of the Windows
+
+| Project | Checks |
+| --- | --- |
+| `tests/ITDeviceReporting.Tests` | rules, reports, masking, forms, files; runs without Windows parts |
+| `tests/ITDeviceReporting.App.Tests` | the real pages and windows, opened outside the screen, and `DataCollection` |
+
+The second project can save pictures of the windows, with synthetic data only:
+
+```powershell
+$env:SYSLEDGER_PICTURES = "$env:TEMP\pictures"; $env:SYSLEDGER_PICTURES_SHOTS = "wide,dark,narrow,windows"
+dotnet test tests/ITDeviceReporting.App.Tests/ITDeviceReporting.App.Tests.csproj --filter PictureTests
+Remove-Item Env:SYSLEDGER_PICTURES, Env:SYSLEDGER_PICTURES_SHOTS
+```
+
+`SYSLEDGER_PICTURES_SHOTS` also knows `medium`, `contrast`, `empty` and `reports` (writes a folder of synthetic reports to open with `dev.ps1 run`). In a Debug build `SYSLEDGER_DEV_DEVICE=CORP-LT-07` shows a synthetic computer instead of the live figures, for screenshots. A screenshot for `docs/` never shows a real computer.
+
 ## Release Checklist
 Run before every tag. Record the results in `docs/TEST_REPORT.md`; only mark a check PASSED if it was actually run on that build.
 
