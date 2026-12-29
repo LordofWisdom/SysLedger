@@ -133,6 +133,7 @@
   "error.unexpectedMessage": "An unexpected error occurred. Technical details were recorded to the privacy-safe local diagnostic log. Please try again.",
   "error.outputNotWritable": "The selected output folder is not writable or inaccessible. Choose another folder in Settings.",
   "main.folderAway": "The report folder cannot be reached right now: {0}\nFor now, reports are here: {1}",
+  "main.listIsOld": "The report folder cannot be reached right now: {0}\nThe list shows the reports from before.",
 
   "settings.title": "Settings",
   "settings.outputFolder": "Central Reports Archive Folder",

@@ -285,16 +285,117 @@ public sealed class BehaviourTests(AppHost host)
         Assert.Empty(model.Toast);
     });
 
+    /// <summary>The buttons of the finished report keep working after its files got another name.</summary>
+    [Fact]
+    public void ARenamedReportStillOpensFromItsResult()
+    {
+        string folder = SampleReports.Create(Path.Combine(AppHost.Folder, "rename"), "tr-TR");
+        host.With(AppTheme.Light, "tr-TR", 1100, 800, window =>
+        {
+            MainViewModel model = window.Model;
+            model.ShowResult(SampleReports.Result(model, "tr-TR"));
+            string before = model.LastReport!.Files.PdfPath;
+            Press<RenameReportDialog>("BtnConfirm", dialog => ((TextBox)dialog.FindName("TxtNewName")).Text = "Demo Renamed");
+            model.RenameCommand.Execute(model.Reports[0]);
+            Wait(() => model.Reports[0].Name == "Demo Renamed" && !File.Exists(before));
+
+            Assert.False(File.Exists(before));
+            Assert.True(File.Exists(model.LastReport.Files.PdfPath), model.LastReport.Files.PdfPath);
+            Assert.True(File.Exists(model.LastReport.Files.HtmlPath));
+            Assert.True(File.Exists(model.LastReport.Files.JsonPath));
+            Assert.All(model.ResultFiles, f => Assert.True(File.Exists(f.Path), f.Path));
+            Assert.Equal("Demo Renamed", model.LastReport.Files.BaseFileName);
+        }, path: folder);
+    }
+
+    /// <summary>Reports cannot be deleted or exported while a new one is written.</summary>
+    [Fact]
+    public void SeveralReportsWaitForTheRun() => Use(model =>
+    {
+        model.Reports[0].IsChecked = true;
+        model.Reports[1].IsChecked = true;
+        ICommand[] commands = [model.DeleteCheckedCommand, model.CompareCheckedCommand, model.InventoryCommand, model.CheckAllCommand];
+        Assert.All(commands, c => Assert.True(c.CanExecute(null)));
+        model.PretendToRun(40);
+        Assert.All(commands, c => Assert.False(c.CanExecute(null)));
+        model.PretendToRun(null);
+        Assert.All(commands, c => Assert.True(c.CanExecute(null)));
+    });
+
+    /// <summary>The network is gone while the window is open: an empty list would look as if the reports were lost.</summary>
+    [Fact]
+    public void TheListStaysWhenItsServerIsGone() => Use(model =>
+    {
+        typeof(MainViewModel).GetProperty(nameof(MainViewModel.OutputDirectory))!.SetValue(model, @"\\192.0.2.10\Reports");
+        model.RefreshCommand.Execute(null);
+        Assert.Equal(7, model.Reports.Count);
+        Assert.True(model.ToastIsError);
+        Assert.Contains(@"\\192.0.2.10\Reports", model.Toast, StringComparison.Ordinal);
+    });
+
+    /// <summary>"Reset" also counts when the usual folder is in use already: a saved folder that is out of reach is forgotten then.</summary>
+    [Fact]
+    public void SettingsKnowWhetherAFolderWasChosen() => host.WithOther(AppTheme.Light, "tr-TR", "settings", window =>
+    {
+        var settings = (SettingsWindow)window;
+        Assert.False(settings.FolderWasChosen);
+        ((Button)settings.FindName("BtnResetDefault")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Assert.True(settings.FolderWasChosen);
+    });
+
+    /// <summary>The masked copy takes a moment. Closing the window meanwhile ends the action quietly.</summary>
+    [Fact]
+    public void ClosingTheShareWindowEndsWhatItWasDoing()
+    {
+        string folder = SampleReports.Create(Path.Combine(AppHost.Folder, "share-close"), "tr-TR", "CORP-LT-07");
+        host.Styled(AppTheme.Light, () =>
+        {
+            Exception? problem = null;
+            void Note(object sender, DispatcherUnhandledExceptionEventArgs e)
+            {
+                problem = e.Exception;
+                e.Handled = true;
+            }
+
+            Dispatcher.CurrentDispatcher.UnhandledException += Note;
+            try
+            {
+                var window = new ShareReportWindow(new JsonLocalizer("tr-TR"), new ReportArchiveService().LoadIndex(folder).Reports[0], folder)
+                {
+                    Left = -20000, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false,
+                };
+                window.Show();
+                ((System.Windows.Controls.Primitives.ToggleButton)window.FindName("TglHideIdentity")).IsChecked = true;
+                var save = (Button)window.FindName("BtnSave");
+                save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Assert.False(save.IsEnabled);
+                window.Close();
+                Wait(() => save.IsEnabled);
+                AppHost.Settle();
+                Assert.True(save.IsEnabled);
+                Assert.Null(problem);
+            }
+            finally
+            {
+                Dispatcher.CurrentDispatcher.UnhandledException -= Note;
+            }
+        });
+    }
+
     private void Use(Action<MainViewModel> action, string? archive = null) => host.With(AppTheme.Light, "tr-TR", 1100, 800, window => action(window.Model), archive);
 
     /// <summary>Presses a button of the next message window, which waits for its answer.</summary>
-    private static void Answer(string button)
+    private static void Answer(string button) => Press<AppDialog>(button);
+
+    private static void Press<T>(string button, Action<T>? first = null)
+        where T : Window
     {
         var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(20) };
         timer.Tick += (_, _) =>
         {
-            if (System.Windows.Application.Current.Windows.OfType<AppDialog>().FirstOrDefault(d => d.IsLoaded) is not { } dialog) return;
+            if (System.Windows.Application.Current.Windows.OfType<T>().FirstOrDefault(d => d.IsLoaded) is not { } dialog) return;
             timer.Stop();
+            first?.Invoke(dialog);
             ((Button)dialog.FindName(button)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         };
         timer.Start();

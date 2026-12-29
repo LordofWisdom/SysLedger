@@ -19,6 +19,11 @@ public partial class SettingsWindow : Window
     private string? _lastExportedZipPath;
     private bool _isExportingDiag;
     public string SelectedOutputDirectory { get; private set; }
+
+    /// <summary>
+    /// The person chose a folder. The one shown at first may only stand in for a saved one on a server that is out of reach.
+    /// </summary>
+    public bool FolderWasChosen { get; private set; }
     public AppTheme SelectedTheme { get; private set; }
     public bool IncludeDocx { get; private set; }
     public bool IncludeInstalledSoftware { get; private set; }
@@ -108,6 +113,7 @@ public partial class SettingsWindow : Window
 
         TxtFolder.Text = currentOutputDirectory;
         TxtFolder.ToolTip = currentOutputDirectory;
+        FolderWasChosen = false;
         CmbLanguage.SelectedIndex = _loc.LanguageCode == JsonLocalizer.EnglishCode ? 1 : 0;
         CmbTheme.SelectedIndex = currentTheme == AppTheme.Dark ? 1 : 0;
         ChkIncludeDocx.IsChecked = includeDocx;
@@ -124,6 +130,7 @@ public partial class SettingsWindow : Window
 
     private void OnFolderTextChanged(object sender, TextChangedEventArgs e)
     {
+        FolderWasChosen = true;
         TxtFolder.ToolTip = TxtFolder.Text;
         PanelFolderFeedback.Visibility = Visibility.Collapsed;
         RefreshFolderStatusBadge();
@@ -155,7 +162,7 @@ public partial class SettingsWindow : Window
         try
         {
             string full = Path.GetFullPath(raw);
-            if (Directory.Exists(full))
+            if (NetworkFolder.Exists(full))
             {
                 SetFolderBadge("BadgeGreenBgBrush", "BadgeGreenFgBrush", _loc.Get("settings.folderStatus.ready"));
                 BtnOpenCurrentFolder.IsEnabled = true;
@@ -163,7 +170,7 @@ public partial class SettingsWindow : Window
             else
             {
                 string? root = Path.GetPathRoot(full);
-                if (!string.IsNullOrWhiteSpace(root) && Directory.Exists(root))
+                if (!string.IsNullOrWhiteSpace(root) && NetworkFolder.Exists(root))
                 {
                     SetFolderBadge("BadgeAmberBgBrush", "BadgeAmberFgBrush", _loc.Get("settings.folderStatus.willCreate"));
                     BtnOpenCurrentFolder.IsEnabled = false;
@@ -208,7 +215,7 @@ public partial class SettingsWindow : Window
         var dialog = new OpenFolderDialog
         {
             Title = _loc.Get("settings.outputFolder"),
-            InitialDirectory = Directory.Exists(TxtFolder.Text) ? TxtFolder.Text : ElevationHelper.ResolveDefaultReportsDirectory()
+            InitialDirectory = NetworkFolder.Exists(TxtFolder.Text) ? TxtFolder.Text : ElevationHelper.ResolveDefaultReportsDirectory()
         };
 
         if (dialog.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
@@ -221,7 +228,7 @@ public partial class SettingsWindow : Window
     private void OnOpenCurrentFolder(object sender, RoutedEventArgs e)
     {
         string path = (TxtFolder.Text ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+        if (string.IsNullOrWhiteSpace(path) || !NetworkFolder.Exists(path))
         {
             ShowInlineFeedback(_loc.Get("settings.invalidPath"), isError: true);
             return;
@@ -233,6 +240,7 @@ public partial class SettingsWindow : Window
     private void OnResetDefault(object sender, RoutedEventArgs e)
     {
         TxtFolder.Text = ElevationHelper.ResolveDefaultReportsDirectory();
+        FolderWasChosen = true;
         ShowInlineFeedback(_loc.Get("settings.folderResetSuccess"), isError: false);
     }
 
@@ -240,7 +248,7 @@ public partial class SettingsWindow : Window
     {
         try
         {
-            SelectedOutputDirectory = PathSecurity.ValidateOutputDirectory(TxtFolder.Text);
+            SelectedOutputDirectory = NetworkFolder.Validate(TxtFolder.Text);
             if (CmbLanguage.SelectedItem is ComboBoxItem item && item.Tag is string langCode)
             {
                 _loc.SetLanguage(langCode);
@@ -298,7 +306,7 @@ public partial class SettingsWindow : Window
         string exportDir;
         try
         {
-            string baseDir = PathSecurity.ValidateOutputDirectory(TxtFolder.Text);
+            string baseDir = NetworkFolder.Validate(TxtFolder.Text);
             exportDir = Path.Combine(baseDir, "Diagnostics");
             Directory.CreateDirectory(exportDir);
         }
@@ -443,7 +451,7 @@ public partial class SettingsWindow : Window
             if (ElevationHelper.IsHiddenFromSessionUser(logDir))
             {
                 // The log lies in the profile of the administrator; the person at the computer gets a copy
-                string copies = Path.Combine(PathSecurity.ValidateOutputDirectory(TxtFolder.Text), "Diagnostics", "Logs");
+                string copies = Path.Combine(NetworkFolder.Validate(TxtFolder.Text), "Diagnostics", "Logs");
                 Directory.CreateDirectory(copies);
                 foreach (string log in Directory.EnumerateFiles(logDir)) File.Copy(log, PathSecurity.SafeCombine(copies, Path.GetFileName(log)), overwrite: true);
                 logDir = copies;

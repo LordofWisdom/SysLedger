@@ -194,8 +194,32 @@ public static class ElevationHelper
         SessionUser person = SessionUser.Current;
         bool usable = !string.IsNullOrWhiteSpace(savedFolder)
             && (!person.IsOtherAccount || ReportFolderRules.IsSavedFolderFor(savedFolder, person.Folders, SessionUser.OwnFolders()));
-        return usable ? NetworkFolder.Validate(savedFolder!) : ResolveDefaultReportsDirectory();
+        return usable ? ValidateReportsDirectory(savedFolder!) : ResolveDefaultReportsDirectory();
     }
+
+    /// <summary>
+    /// Checks that the folder accepts files. Below the profile of another person a link is refused, because it could send
+    /// the files of an elevated program to any place.
+    /// </summary>
+    /// <exception cref="IOException">The folder cannot be reached.</exception>
+    /// <exception cref="UnauthorizedAccessException">The folder does not accept files.</exception>
+    public static string ValidateReportsDirectory(string folder)
+    {
+        SessionUser person = SessionUser.Current;
+        if (person.IsOtherAccount && ReportFolderRules.IsSameOrBelow(folder, person.Folders.Profile) && HasLink(folder, person.Folders.Profile))
+        {
+            throw new UnauthorizedAccessException("The report folder of the person contains a link.");
+        }
+
+        return NetworkFolder.Validate(folder);
+    }
+
+    private static bool HasLink(string folder, string stopAt) => NetworkFolder.Ask(folder, () => PathSecurity.HasReparsePointInChain(folder, stopAt));
+
+    private static string[] SystemFolders() => new[]
+    {
+        Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData,
+    }.Select(Environment.GetFolderPath).ToArray();
 
     /// <summary>True when the folder lies in the profile of the administrator account, where the person at the computer cannot open it.</summary>
     public static bool IsHiddenFromSessionUser(string folder) =>
@@ -212,7 +236,7 @@ public static class ElevationHelper
         {
             try
             {
-                if (linksBelow is not null && PathSecurity.HasReparsePointInChain(folder, linksBelow)) continue;
+                if (linksBelow is not null && (ReportFolderRules.IsPlaceOfOthers(folder, linksBelow, SystemFolders()) || HasLink(folder, linksBelow))) continue;
                 // Only the last two folders are ours; a Documents folder that is gone is not created again
                 string? parent = Path.GetDirectoryName(Path.GetDirectoryName(folder));
                 if (parent is null || !NetworkFolder.Exists(parent)) continue;

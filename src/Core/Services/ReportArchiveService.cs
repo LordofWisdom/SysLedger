@@ -24,9 +24,12 @@ public sealed class ReportArchiveService(SafeDiagnosticLogger? logger = null)
     public static void EnsureStructure(string archiveRoot)
     {
         string validated = PathSecurity.ValidateOutputDirectory(archiveRoot);
-        Directory.CreateDirectory(GetPdfDirectory(validated));
-        Directory.CreateDirectory(GetHtmlDirectory(validated));
-        Directory.CreateDirectory(GetArchiveDirectory(validated));
+        foreach (string folder in new[] { GetPdfDirectory(validated), GetHtmlDirectory(validated), GetArchiveDirectory(validated) })
+        {
+            Directory.CreateDirectory(folder);
+            // Reports behind a link are never opened or listed, and an elevated program would write to a place somebody else chose
+            if (PathSecurity.IsSymlinkOrJunction(folder)) throw new UnauthorizedAccessException("A folder of the report archive is a link.");
+        }
     }
 
     /// <summary>

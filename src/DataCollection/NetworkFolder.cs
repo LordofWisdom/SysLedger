@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using ITDeviceReporting.Security;
 
@@ -11,8 +13,15 @@ public static class NetworkFolder
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(4);
 
+    /// <summary>Documents, desktop and saved folder are often on one server. It is waited for once, then left alone for a moment.</summary>
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(15);
+
+    private static readonly ConcurrentDictionary<string, long> Silent = new(StringComparer.OrdinalIgnoreCase);
+
     public static bool IsOnNetwork(string path)
     {
+        path = path.Replace('/', '\\');
+        if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return true;
         if (path.StartsWith(@"\\", StringComparison.Ordinal)) return !path.StartsWith(@"\\?\", StringComparison.Ordinal) && !path.StartsWith(@"\\.\", StringComparison.Ordinal);
         try
         {
@@ -41,7 +50,33 @@ public static class NetworkFolder
         }
     }
 
-    internal static T Ask<T>(string folder, Func<T> question) => IsOnNetwork(folder) ? AskInTime(question, Patience) : question();
+    /// <summary>Asks something about a folder or a file in it, on a server only as long as a person would wait.</summary>
+    /// <exception cref="IOException">The server does not answer.</exception>
+    public static T Ask<T>(string folder, Func<T> question)
+    {
+        if (!IsOnNetwork(folder)) return question();
+        string server = ServerOf(folder);
+        if (Silent.TryGetValue(server, out long since) && Stopwatch.GetElapsedTime(since) < Pause) throw new ServerSilentException();
+        try
+        {
+            T answer = AskInTime(question, Patience);
+            Silent.TryRemove(server, out _);
+            return answer;
+        }
+        catch (ServerSilentException)
+        {
+            Silent[server] = Stopwatch.GetTimestamp();
+            throw;
+        }
+    }
+
+    /// <summary>The name of the server, or the drive when the folder is on a letter.</summary>
+    private static string ServerOf(string path)
+    {
+        path = path.Replace('/', '\\');
+        if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) path = path[8..];
+        return path.TrimStart('\\').Split('\\')[0];
+    }
 
     /// <summary>The abandoned question ends by itself when Windows gives up.</summary>
     internal static T AskInTime<T>(Func<T> question, TimeSpan patience)
@@ -49,8 +84,10 @@ public static class NetworkFolder
         Task<T> answer = Task.Factory.StartNew(question, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         if (((IAsyncResult)answer).AsyncWaitHandle.WaitOne(patience)) return answer.GetAwaiter().GetResult();
         _ = answer.ContinueWith(late => late.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-        throw new IOException("The server of the folder does not answer.");
+        throw new ServerSilentException();
     }
+
+    private sealed class ServerSilentException() : IOException("The server of the folder does not answer.");
 
     /// <summary>H:\Reports as \\server\share\Reports, which an elevated program can open. Other paths stay as they are.</summary>
     public static string WithoutDriveLetter(string path)

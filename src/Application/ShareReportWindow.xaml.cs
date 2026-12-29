@@ -28,6 +28,7 @@ public partial class ShareReportWindow : Window
     private readonly bool _alreadyMasked;
     private string? _maskedPath;
     private string _maskedName = string.Empty;
+    private bool _isClosed;
 
     /// <summary>The file that is sent, or null when the report has neither a PDF nor an HTML file.</summary>
     private readonly string? _original;
@@ -68,6 +69,7 @@ public partial class ShareReportWindow : Window
         TxtHideIdentityHint.Text = _loc.Get(_alreadyMasked ? "share.mask.already" : saved is null ? "share.mask.unavailable" : "share.mask.hint");
         TglHideIdentity.Content = _loc.Get("share.mask.label");
         Loaded += (_, _) => BtnCopy.Focus();
+        Closed += (_, _) => _isClosed = true;
     }
 
     /// <summary>The PDF, because everybody can open it; the HTML file when there is no PDF.</summary>
@@ -109,7 +111,8 @@ public partial class ShareReportWindow : Window
             string path = await Task.Run(() => MaskedReportCopy.Create(_archiveRoot, _entry.JsonPath, logger: App.Logger));
             _maskedPath = path;
             _maskedName = Path.GetFileNameWithoutExtension(path);
-            return path;
+            // Nobody waits for the copy any more; a mail or a dialog would come out of nowhere
+            return _isClosed ? null : path;
         }
         catch (Exception ex)
         {

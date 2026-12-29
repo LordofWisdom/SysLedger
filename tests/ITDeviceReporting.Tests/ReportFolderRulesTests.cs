@@ -49,6 +49,18 @@ public class ReportFolderRulesTests
     public void ASavedFolderIsUsedOnlyWhenThePersonCanOpenIt(string? saved, bool expected) =>
         Assert.Equal(expected, ReportFolderRules.IsSavedFolderFor(saved, User, Admin));
 
+    /// <summary>A person can point Documents to any place; an elevated program must not write where that person cannot.</summary>
+    [Theory]
+    [InlineData(@"C:\Users\demo.user\Documents\IT Device Reporting\Reports", false)]
+    [InlineData(@"D:\Documents\IT Device Reporting\Reports", false)]
+    [InlineData(@"\\files.example.test\home\IT Device Reporting\Reports", false)]
+    [InlineData(@"C:\Windows\System32\IT Device Reporting\Reports", true)]
+    [InlineData(@"C:\Program Files\Demo\IT Device Reporting\Reports", true)]
+    [InlineData(@"C:\Users\demo.admin\Documents\IT Device Reporting\Reports", true)]
+    [InlineData(@"C:\Users\demo.user\..\demo.admin\IT Device Reporting\Reports", true)]
+    public void DocumentsInAPlaceOfOthersAreNotUsed(string folder, bool expected) =>
+        Assert.Equal(expected, ReportFolderRules.IsPlaceOfOthers(folder, User.Profile, [@"C:\Windows", @"C:\Program Files", ""]));
+
     [Fact]
     public void TheRedirectedDocumentsOfTheAdministratorAreNotUsed()
     {

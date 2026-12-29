@@ -6,6 +6,7 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ### Security
 - **The preview of a report has no network.** A page that somebody else places in the report folder could contact a server from the preview with a WebSocket, a beacon, an event stream or WebRTC, although normal requests were blocked. The browser of the preview now finds no address at all. This concerns v0.9.6 and earlier; reports made by SysLedger contain nothing of that kind.
+- **Started with the password of an administrator:** reports are no longer written through a link that somebody put into the report folder, nor into folders of Windows, of programs or of another person that *Documents* was pointed at. Which person is signed in is taken from a list only Windows writes.
 
 ### Changed
 - **One new window.** Navigation on the left, one page beside it, and three places: *Home*, *This Computer* and *Reports*. It replaces the two tabs and works from 640 pixels width. *Report Center* is now called *Reports*.
@@ -27,10 +28,14 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 - `SECURITY.md` says which version is supported, what to expect after a report and how to install the program on managed computers. The two reports about v0.9.3 moved to `docs/history/`.
 
 ### Fixed
-- **Report folder on a server that does not answer:** the program could stand still for up to a minute when the company network was away. It now waits four seconds, uses a folder on the computer, names the one that is out of reach and keeps it in the settings.
+- **Report folder on a server that does not answer:** the program could stand still for up to a minute when the company network was away. It now waits four seconds, uses a folder on the computer, names the one that is out of reach and keeps it in the settings. Several folders on one server are waited for once. When the server goes away while the window is open, the list of reports stays and says so.
+- **Renaming a finished report** broke *Open Report*, *Share* and the handover form on the result screen, which looked for the old file names.
+- **While a report is being created** several marked reports could still be deleted, compared or exported.
+- **Closing the Share window** while the masked copy was being made ended with an error message.
+- **Reset to default** in the settings did not forget a saved report folder that was out of reach.
 - **Report folder on a drive letter such as `H:`** was lost when the program was started again as administrator, because Windows does not show drive letters there. The address of the server is passed on instead.
 - **Domain membership** is read a second way when a policy closes WMI; it was *Unverified* before.
-- **Intune, SCCM and other runs as `SYSTEM`** named the system account as the user. The report names the person at the screen now, and nothing is written into that person's profile.
+- **Intune, SCCM and other runs as `SYSTEM`** named the system account as the user. The report names the person at the screen now, or the only one signed in with Remote Desktop or on a virtual desktop, and nothing is written into that person's profile.
 - **Reports went to the administrator's folders** when a standard user typed the password of another account, as is usual on Entra ID and domain computers. Reports, diagnostic packages and the suggested folders now belong to the person signed in to Windows. The report also names that person, and programs, printers and the work account are read from that person's settings instead of the administrator's. When those settings cannot be read, the report has a warning.
 - **Folders opened by the program** in that case are shown in the Windows Explorer of the signed-in user, so they no longer end with *access denied*. A folder that only the administrator can open is named in a message.
 - **Computers without a TPM** say so instead of *Unverified*, when the program ran as administrator and Windows answered.

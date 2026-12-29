@@ -42,6 +42,18 @@ public static class ReportFolderRules
             || IsSameOrBelow(savedFolder, Path.Combine(profiles, "Public"));
     }
 
+    /// <summary>
+    /// True for a folder of Windows, of programs or of somebody else. A person can point Documents to any place, and an
+    /// elevated program could write there although that person cannot.
+    /// </summary>
+    public static bool IsPlaceOfOthers(string folder, string profile, IEnumerable<string> systemFolders)
+    {
+        ArgumentNullException.ThrowIfNull(systemFolders);
+        if (IsSameOrBelow(folder, profile)) return false;
+        string? profiles = string.IsNullOrWhiteSpace(profile) ? null : Path.GetDirectoryName(Path.GetFullPath(profile));
+        return IsSameOrBelow(folder, profiles) || systemFolders.Any(system => IsSameOrBelow(folder, system));
+    }
+
     public static bool IsSameOrBelow(string? path, string? folder)
     {
         if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(folder)) return false;

@@ -57,6 +57,7 @@
 ### Known Remaining Risks
 
 - An elevated run uses the same `%LocalAppData%` profile folder as a normal run of the same user. A program that already runs under that account can change the settings or the report list there. File paths from both are validated, but the folder itself is not a security boundary.
+- Links in the report folder are looked for before writing. Somebody who can change that folder could still exchange a part of it at the same moment.
 - The archive lock covers one Windows session. Two people signed in at the same time who write to the same report folder are not synchronized with each other.
 - Distributed binaries (`SysLedger-v0.9.6-Setup-win-x64.exe`, `SysLedger-v0.9.6-Portable-win-x64.exe` and the Slim ZIP) are not yet Authenticode code-signed; verify package integrity against `SHA256SUMS.txt` published with each GitHub Release.
 - Crash dump files are inspected for metadata only; deep faulting-driver symbol analysis requires local WinDbg.

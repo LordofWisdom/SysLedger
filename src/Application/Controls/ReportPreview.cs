@@ -106,7 +106,7 @@ public sealed class ReportPreview : Grid, IDisposable
     private async Task ShowAsync()
     {
         if (_disposed) return;
-        string? file = File(Entry);
+        string? file = FindFile();
         if (file is null)
         {
             Say(Entry is null ? "center.preview.placeholder" : "center.preview.missing");
@@ -124,7 +124,7 @@ public sealed class ReportPreview : Grid, IDisposable
 
         if (_view?.CoreWebView2 is null) Say("center.preview.loading");
         await (_starting ??= StartAsync());
-        if (_disposed || _failed || _view?.CoreWebView2 is not { } core || File(Entry) is not { } current) return;
+        if (_disposed || _failed || _view?.CoreWebView2 is not { } core || FindFile() is not { } current) return;
         string address = new Uri(Path.GetFullPath(current)).AbsoluteUri;
         _note.Visibility = Visibility.Collapsed;
         _view.Visibility = Visibility.Visible;
@@ -134,12 +134,17 @@ public sealed class ReportPreview : Grid, IDisposable
         core.Navigate(address);
     }
 
-    private string? File(ReportArchiveEntry? entry)
+    private string? FindFile()
     {
-        if (entry is null) return null;
-        string? pdf = PathSecurity.IsAllowedReportFilePath(Folder, entry.PdfPath, ".pdf") && PdfReportGenerator.IsValidPdfFile(entry.PdfPath) ? entry.PdfPath : null;
-        string? html = PathSecurity.IsAllowedReportFilePath(Folder, entry.HtmlPath, ".html") ? entry.HtmlPath : null;
-        return PrefersWebPage ? html ?? pdf : pdf ?? html;
+        if (Entry is not { } entry) return null;
+        string folder = Folder;
+        bool prefersWebPage = PrefersWebPage;
+        return NetworkFolder.Ask(folder, () =>
+        {
+            string? pdf = PathSecurity.IsAllowedReportFilePath(folder, entry.PdfPath, ".pdf") && PdfReportGenerator.IsValidPdfFile(entry.PdfPath) ? entry.PdfPath : null;
+            string? html = PathSecurity.IsAllowedReportFilePath(folder, entry.HtmlPath, ".html") ? entry.HtmlPath : null;
+            return prefersWebPage ? html ?? pdf : pdf ?? html;
+        });
     }
 
     private void Say(string key)
@@ -161,7 +166,7 @@ public sealed class ReportPreview : Grid, IDisposable
             {
                 await OpenAsync(view, profile);
             }
-            catch (Exception first)
+            catch (Exception first) when (!_disposed)
             {
                 App.Logger.Warning("ReportCenter", $"Primary WebView2 profile failed ({first.GetType().Name}); retrying with a folder for this session.");
                 await OpenAsync(view, Path.Combine(UserDataFolder.Root, "WebView2-Session", $"p-{Environment.ProcessId}"));

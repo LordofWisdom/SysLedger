@@ -137,7 +137,10 @@ public partial class App : System.Windows.Application
                 string msg = _activeLocalizer?.Get("error.unexpectedMessage") ?? "An unexpected error occurred.";
                 MessageBox.Show(msg, title, MessageBoxButton.OK, MessageBoxImage.Error);
             }
-            Shutdown(_isSilentMode ? RunExitCode.For(ex) : RunExitCode.Failed);
+
+            // A caller without a window relies on the result file, also when the run never began
+            if (_isSilentMode) Finish(RunResult.Failed("report", ex, []));
+            else Shutdown(RunExitCode.Failed);
         }
     }
 
@@ -281,7 +284,7 @@ public partial class App : System.Windows.Application
             if (launch.Silent) return launch.OutputDirectory;
             try
             {
-                return NetworkFolder.Validate(launch.OutputDirectory);
+                return ElevationHelper.ValidateReportsDirectory(launch.OutputDirectory);
             }
             catch (Exception ex)
             {
@@ -297,7 +300,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             Logger.Error("AppLifecycle", "The saved report folder cannot be used; the default folder is used.", ex);
-            unreachable = savedOut ?? string.Empty;
+            if (unreachable.Length == 0) unreachable = savedOut ?? string.Empty;
             return ElevationHelper.ResolveDefaultReportsDirectory();
         }
     }

@@ -130,10 +130,10 @@ public sealed partial class MainViewModel
         RefreshCommand = new Command(() => Reload(), () => !IsRunning);
         ClearSearchCommand = new Command(ClearSearch);
         EmptyCommand = new Command(() => { if (HasReports) ClearSearch(); else ShowHome(); });
-        CheckAllCommand = new Command(CheckAll, () => Reports.Count > 0);
-        DeleteCheckedCommand = new Command(() => _ = DeleteCheckedAsync(), () => CheckedCount > 0);
-        CompareCheckedCommand = new Command(CompareChecked, () => CanCompareChecked);
-        InventoryCommand = new Command(ExportInventory, () => CheckedCount > 0);
+        CheckAllCommand = new Command(CheckAll, () => !IsRunning && Reports.Count > 0);
+        DeleteCheckedCommand = new Command(() => _ = DeleteCheckedAsync(), () => !IsRunning && CheckedCount > 0);
+        CompareCheckedCommand = new Command(CompareChecked, () => !IsRunning && CanCompareChecked);
+        InventoryCommand = new Command(ExportInventory, () => !IsRunning && CheckedCount > 0);
         ZoomInCommand = new Command(() => PreviewZoom += ZoomStep, () => PreviewZoom < MostZoom);
         ZoomOutCommand = new Command(() => PreviewZoom -= ZoomStep, () => PreviewZoom > LeastZoom);
         ZoomResetCommand = new Command(() => PreviewZoom = 1);
@@ -176,9 +176,20 @@ public sealed partial class MainViewModel
     /// <summary>Asked after every click, and the folder can be on a server, so the files are looked up once per list.</summary>
     private bool HasTwoToCompare => _hasTwoToCompare ??= _entries.Where(e => File.Exists(e.JsonPath)).Take(2).Count() == 2;
 
-    /// <summary>Reads the list from the folder again.</summary>
+    /// <summary>
+    /// Reads the list from the folder again. When its server is gone the list stays: an empty one would look as if the
+    /// reports were lost.
+    /// </summary>
     public void Reload(string? select = null)
     {
+        if (NetworkFolder.IsOnNetwork(OutputDirectory) && !NetworkFolder.Exists(OutputDirectory))
+        {
+            _toastTimer.Stop();
+            ToastIsError = true;
+            Toast = _loc.Format("main.listIsOld", OutputDirectory);
+            return;
+        }
+
         _read.Clear();
         _hasTwoToCompare = null;
         _entries = string.IsNullOrWhiteSpace(OutputDirectory) ? [] : _archive.LoadIndex(OutputDirectory).Reports;
@@ -291,9 +302,18 @@ public sealed partial class MainViewModel
     private FullDeviceReport? ReadReport(ReportArchiveEntry entry)
     {
         if (_read.TryGetValue(entry.Id, out FullDeviceReport? report)) return report;
-        report = PathSecurity.IsAllowedReportFilePath(OutputDirectory, entry.JsonPath, ".json")
-            ? ReportDiffService.TryLoadJsonReport(entry.JsonPath, App.Logger)
-            : null;
+        try
+        {
+            report = NetworkFolder.Ask(OutputDirectory, () => PathSecurity.IsAllowedReportFilePath(OutputDirectory, entry.JsonPath, ".json")
+                ? ReportDiffService.TryLoadJsonReport(entry.JsonPath, App.Logger)
+                : null);
+        }
+        catch (IOException)
+        {
+            // The server is gone for now, so nothing is remembered about the report
+            return null;
+        }
+
         _read[entry.Id] = report;
         return report;
     }
@@ -364,6 +384,7 @@ public sealed partial class MainViewModel
             ReportArchiveEntry? renamed = _archive.RenameReport(OutputDirectory, item.Entry.Id, dialog.NewDisplayName);
             if (renamed is null) Inform("center.renameTitle", "settings.invalidPath", DialogKind.Warning);
             Reload(renamed?.Id);
+            if (renamed is not null) FollowRenamed(renamed);
         }
         catch (Exception ex)
         {
@@ -371,6 +392,19 @@ public sealed partial class MainViewModel
             Reload();
             Inform("center.renameTitle", "error.unexpectedMessage", DialogKind.Warning);
         }
+    }
+
+    /// <summary>The finished report on screen keeps the names of its files.</summary>
+    private void FollowRenamed(ReportArchiveEntry renamed)
+    {
+        if (_lastReport?.Files is not { } files || files.ReportId != renamed.Id) return;
+        files.BaseFileName = renamed.DisplayName;
+        files.PdfPath = renamed.PdfPath;
+        files.HtmlPath = renamed.HtmlPath;
+        files.DocxPath = renamed.DocxPath;
+        files.CsvPath = renamed.CsvPath;
+        files.JsonPath = renamed.JsonPath;
+        FillResult();
     }
 
     private void Export(ReportItem item)
@@ -404,7 +438,8 @@ public sealed partial class MainViewModel
         {
             bool deleted = _archive.DeleteReport(OutputDirectory, item.Entry.Id);
             Reload(deleted ? null : item.Entry.Id);
-            if (deleted) ForgetDeleted();
+            // Another window or computer may have deleted it before
+            if (_entries.All(e => e.Id != item.Entry.Id)) ForgetDeleted();
             else Inform("center.deleteConfirmTitle", "center.deleteInUse", DialogKind.Warning);
         }
         catch (Exception ex)
@@ -522,7 +557,7 @@ public sealed partial class MainViewModel
         var folder = new OpenFolderDialog
         {
             Title = _loc.Get("inventory.ui.title"),
-            InitialDirectory = Directory.Exists(last) ? last : ElevationHelper.ResolveDefaultDesktopDirectory(),
+            InitialDirectory = last is not null && NetworkFolder.Exists(last) ? last : ElevationHelper.ResolveDefaultDesktopDirectory(),
         };
         if (folder.ShowDialog(Owner) != true || string.IsNullOrWhiteSpace(folder.FolderName)) return;
 
@@ -535,7 +570,7 @@ public sealed partial class MainViewModel
 
         try
         {
-            string output = PathSecurity.ValidateOutputDirectory(folder.FolderName);
+            string output = NetworkFolder.Validate(folder.FolderName);
             InventoryExportResult result = InventoryExporter.Export(reports, output, dialog.SelectedFormat);
             _prefs.LastInventoryExportFolder = output;
             _prefs.Save();

@@ -337,7 +337,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
         if (IsRunning) return;
         try
         {
-            OutputDirectory = PathSecurity.ValidateOutputDirectory(OutputDirectory);
+            OutputDirectory = NetworkFolder.Validate(OutputDirectory);
         }
         catch (Exception ex)
         {
@@ -385,7 +385,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
                 new Progress<ReportProgress>(OnProgress),
                 _run.Token);
             IsRunning = false;
-            ShowResult(report);
+            if (!_disposed) ShowResult(report);
         }
         catch (OperationCanceledException)
         {
@@ -397,6 +397,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
         {
             App.Logger.Error("ReportGeneration", "Report generation failed.", ex);
             IsRunning = false;
+            if (_disposed) return;
             Page = "Home";
             Inform("result.errorTitle", ex is UnauthorizedAccessException ? "error.outputNotWritable" : "error.unexpectedMessage", DialogKind.Warning);
         }
@@ -660,7 +661,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
     {
         try
         {
-            Directory.CreateDirectory(OutputDirectory);
+            NetworkFolder.Ask(OutputDirectory, () => Directory.CreateDirectory(OutputDirectory));
             ShellLauncher.OpenFolder(OwnerElement, _loc, OutputDirectory);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
@@ -679,8 +680,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
         };
         if (window.ShowDialog() != true) return;
 
-        // An unchanged folder is not saved: it may only stand in for a saved one on a server that is out of reach today
-        if (!OutputDirectory.Equals(window.SelectedOutputDirectory, StringComparison.OrdinalIgnoreCase))
+        if (window.FolderWasChosen)
         {
             OutputDirectory = window.SelectedOutputDirectory;
             _prefs.OutputDirectory = OutputDirectory.Equals(ElevationHelper.ResolveDefaultReportsDirectory(), StringComparison.OrdinalIgnoreCase) ? null : OutputDirectory;
@@ -743,6 +743,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
         _liveTimer.Stop();
         _run?.Cancel();
         _run?.Dispose();
+        _run = null;
         GC.SuppressFinalize(this);
     }
 }

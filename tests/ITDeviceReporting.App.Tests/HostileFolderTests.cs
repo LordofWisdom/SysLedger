@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ITDeviceReporting.App;
 using ITDeviceReporting.App.ViewModels;
 using ITDeviceReporting.Core.Models;
+using ITDeviceReporting.Core.Services;
 using ITDeviceReporting.Security;
 
 namespace ITDeviceReporting.App.Tests;
@@ -104,6 +106,26 @@ public sealed class HostileFolderTests(AppHost host)
                 }
             });
         }
+    }
+
+    /// <summary>A program with administrator rights must not write through a link that somebody put into the report folder.</summary>
+    [Theory]
+    [InlineData("PDF")]
+    [InlineData("HTML")]
+    [InlineData("Archive")]
+    public void ReportsAreNotWrittenThroughALink(string name)
+    {
+        string root = Directory.CreateDirectory(Path.Combine(AppHost.Folder, $"link-{name}")).FullName;
+        string outside = Directory.CreateDirectory(root + "-outside").FullName;
+        using (Process link = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Path.Combine(root, name)}\" \"{outside}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!)
+        {
+            link.WaitForExit();
+        }
+
+        Assert.True(PathSecurity.IsSymlinkOrJunction(Path.Combine(root, name)));
+        Assert.Throws<UnauthorizedAccessException>(() => ReportArchiveService.EnsureStructure(root));
+        Assert.Empty(Directory.GetFileSystemEntries(outside));
+        Directory.Delete(Path.Combine(root, name));
     }
 
     private void Use(Action<string> prepare, Action<string, MainViewModel> check)

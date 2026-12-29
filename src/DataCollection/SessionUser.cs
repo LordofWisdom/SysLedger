@@ -13,7 +13,7 @@ namespace ITDeviceReporting.DataCollection;
 public sealed class SessionUser
 {
     private const int CurrentSession = -1;
-    private const uint NoSession = 0xFFFFFFFF;
+    private const int ActiveState = 0;
     private const int WtsUserName = 5;
     private const int WtsDomainName = 7;
     private const string ProfileListPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
@@ -111,13 +111,48 @@ public sealed class SessionUser
     /// </summary>
     private static SessionUser DetectAtScreen(SessionUser own)
     {
-        uint screen = WTSGetActiveConsoleSessionId();
-        string name = screen == NoSession ? string.Empty : QuerySession((int)screen, WtsUserName);
-        string domain = name.Length == 0 ? string.Empty : QuerySession((int)screen, WtsDomainName);
+        (string domain, string name) = PersonAtScreen(ActiveSessions());
         using WindowsIdentity process = WindowsIdentity.GetCurrent();
         return name.Length == 0
             ? new SessionUser { DisplayName = own.DisplayName, Folders = own.Folders, IsServiceAccount = process.IsSystem }
             : new SessionUser { IsOtherAccount = true, DisplayName = domain.Length == 0 ? name : $"{domain}\\{name}", Sid = FindSid(domain, name) };
+    }
+
+    /// <summary>
+    /// The one at the screen of the computer, or the only one signed in from afar (Remote Desktop, virtual desktops). With
+    /// several people from afar nobody can say whose report it is, so none is named.
+    /// </summary>
+    internal static (string Domain, string Name) PersonAtScreen(IReadOnlyList<(int Session, string Domain, string Name)> active)
+    {
+        uint screen = WTSGetActiveConsoleSessionId();
+        foreach ((int session, string domain, string name) in active)
+        {
+            if (session == screen || active.Count == 1) return (domain, name);
+        }
+
+        return (string.Empty, string.Empty);
+    }
+
+    /// <summary>Sessions that somebody uses right now.</summary>
+    internal static List<(int Session, string Domain, string Name)> ActiveSessions()
+    {
+        var active = new List<(int Session, string Domain, string Name)>();
+        if (!WTSEnumerateSessionsW(IntPtr.Zero, 0, 1, out IntPtr buffer, out int count)) return active;
+        try
+        {
+            for (int i = 0; i < count; i++)
+            {
+                SessionInfo session = Marshal.PtrToStructure<SessionInfo>(buffer + (i * Marshal.SizeOf<SessionInfo>()));
+                string name = session.State == ActiveState ? QuerySession(session.Id, WtsUserName) : string.Empty;
+                if (name.Length > 0) active.Add((session.Id, QuerySession(session.Id, WtsDomainName), name));
+            }
+        }
+        finally
+        {
+            WTSFreeMemory(buffer);
+        }
+
+        return active;
     }
 
     /// <summary>Where the folders should be. Whether they can be reached is asked later, because that can take long on a server.</summary>
@@ -127,25 +162,12 @@ public sealed class SessionUser
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolderOption.DoNotVerify));
 
     /// <summary>
-    /// The registry of a signed-in person is loaded and names its owner. That works for local, domain and Entra ID
-    /// accounts without asking a domain controller, which may be out of reach and would make the start wait.
+    /// The list of the sign-in screen, then the loaded registry of the person, which names its owner. That works for local,
+    /// domain and Entra ID accounts without asking a domain controller, which may be out of reach and would make the start
+    /// wait. The list comes first: only Windows writes it, while everybody can write another name into the own registry.
     /// </summary>
-    private static string FindSid(string domain, string name)
+    internal static string FindSid(string domain, string name)
     {
-        foreach (string sid in Registry.Users.GetSubKeyNames())
-        {
-            if (!sid.StartsWith("S-1-", StringComparison.Ordinal) || sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase)) continue;
-            try
-            {
-                using RegistryKey? session = Registry.Users.OpenSubKey($@"{sid}\Volatile Environment");
-                if (IsAccount(session?.GetValue("USERDOMAIN") as string, session?.GetValue("USERNAME") as string, domain, name)) return sid;
-            }
-            catch (Exception ex) when (IsExpected(ex))
-            {
-                // The registry of an account this process may not read
-            }
-        }
-
         try
         {
             using RegistryKey? sessions = Registry.LocalMachine.OpenSubKey(SessionDataPath);
@@ -158,7 +180,21 @@ public sealed class SessionUser
         }
         catch (Exception ex) when (IsExpected(ex))
         {
-            // The next way asks Windows
+            // The registry of the person is next
+        }
+
+        foreach (string sid in Registry.Users.GetSubKeyNames())
+        {
+            if (!sid.StartsWith("S-1-", StringComparison.Ordinal) || sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                using RegistryKey? session = Registry.Users.OpenSubKey($@"{sid}\Volatile Environment");
+                if (IsAccount(session?.GetValue("USERDOMAIN") as string, session?.GetValue("USERNAME") as string, domain, name)) return sid;
+            }
+            catch (Exception ex) when (IsExpected(ex))
+            {
+                // The registry of an account this process may not read
+            }
         }
 
         try
@@ -250,6 +286,18 @@ public sealed class SessionUser
     [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WTSQuerySessionInformationW(IntPtr server, int sessionId, int infoClass, out IntPtr buffer, out int bytesReturned);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SessionInfo
+    {
+        public int Id;
+        public IntPtr Station;
+        public int State;
+    }
+
+    [DllImport("wtsapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WTSEnumerateSessionsW(IntPtr server, int reserved, int version, out IntPtr sessions, out int count);
 
     [DllImport("kernel32.dll")]
     private static extern uint WTSGetActiveConsoleSessionId();

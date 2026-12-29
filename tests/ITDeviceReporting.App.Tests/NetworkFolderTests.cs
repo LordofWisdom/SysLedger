@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Principal;
 using ITDeviceReporting.DataCollection;
 
 namespace ITDeviceReporting.App.Tests;
@@ -19,9 +20,47 @@ public class NetworkFolderTests
     {
         using var release = new ManualResetEventSlim();
         var clock = Stopwatch.StartNew();
-        Assert.Throws<IOException>(() => NetworkFolder.AskInTime(() => release.Wait(TimeSpan.FromSeconds(30)), TimeSpan.FromMilliseconds(100)));
+        Assert.ThrowsAny<IOException>(() => NetworkFolder.AskInTime(() => release.Wait(TimeSpan.FromSeconds(30)), TimeSpan.FromMilliseconds(100)));
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), clock.Elapsed.ToString());
         release.Set();
+    }
+
+    /// <summary>Documents, desktop and saved folder are often on one server; the start waits for it once, not for each of them.</summary>
+    [Fact]
+    public void AServerThatDidNotAnswerIsNotAskedAgainAtOnce()
+    {
+        int asked = 0;
+        bool Slow()
+        {
+            asked++;
+            Thread.Sleep(TimeSpan.FromSeconds(6));
+            return true;
+        }
+
+        Assert.ThrowsAny<IOException>(() => NetworkFolder.Ask(@"\\192.0.2.20\home\Documents", Slow));
+        var watch = Stopwatch.StartNew();
+        Assert.ThrowsAny<IOException>(() => NetworkFolder.Ask(@"\\192.0.2.20\share\Reports", Slow));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"{watch.Elapsed}");
+        Assert.Equal(1, asked);
+        Assert.True(NetworkFolder.Ask(@"\\192.0.2.21\share", () => true));
+    }
+
+    [Fact]
+    public void ThePersonOfThisSessionIsFound()
+    {
+        using WindowsIdentity process = WindowsIdentity.GetCurrent();
+        Assert.Equal(process.User!.Value, SessionUser.FindSid(Environment.UserDomainName, Environment.UserName));
+        Assert.All(SessionUser.ActiveSessions(), session => Assert.NotEmpty(session.Name));
+    }
+
+    /// <summary>Virtual desktops have nobody at the screen. The only person is named; between several nobody guesses.</summary>
+    [Fact]
+    public void APersonFromAfarIsNamedOnlyWhenThereIsOne()
+    {
+        (int, string, string) first = (901, "EXAMPLE", "demo.user"), second = (902, "EXAMPLE", "demo.other");
+        Assert.Equal(("EXAMPLE", "demo.user"), SessionUser.PersonAtScreen([first]));
+        Assert.Equal((string.Empty, string.Empty), SessionUser.PersonAtScreen([first, second]));
+        Assert.Equal((string.Empty, string.Empty), SessionUser.PersonAtScreen([]));
     }
 
     [Fact]
@@ -30,6 +69,8 @@ public class NetworkFolderTests
 
     [Theory]
     [InlineData(@"\\files.example.test\home\demo.user", true)]
+    [InlineData("//files.example.test/home", true)]
+    [InlineData(@"\\?\UNC\files.example.test\home", true)]
     [InlineData(@"\\?\C:\Reports", false)]
     [InlineData(@"C:\Reports", false)]
     [InlineData("Reports", false)]

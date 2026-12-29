@@ -29,7 +29,7 @@ Without `--silent` the window opens. `--mask`, `--software`, `--docx` and `--net
 
 Every pair falls back to the settings saved for the user. State the ones that matter, so that the result does not depend on the computer.
 
-**Intune, SCCM and scheduled tasks** run the program as Windows itself (`SYSTEM`). The report then names the person at the screen. Always pass `--out`: the default folder would be in the profile of the system account.
+**Intune, SCCM and scheduled tasks** run the program as Windows itself (`SYSTEM`). The report then names the person at the screen, or the only one signed in with Remote Desktop; between several it names nobody. Always pass `--out`: the default folder would be in the profile of the system account.
 
 ## Read the result
 
