@@ -16,13 +16,13 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SysLedger">
-<meta property="og:title" content="Bilgisayarı okur. Zimmeti hazırlar.">
+<meta property="og:title" content="SysLedger: Windows için sistem raporu ve zimmet formu">
 <meta property="og:description" content="Windows bilgisayarlar için sistem raporu ve zimmet formu. İnternetsiz, ücretsiz, ayarlara dokunmadan.">
 <meta property="og:url" content="https://lordofwisdom.github.io/SysLedger/tr/">
 <meta property="og:image" content="https://lordofwisdom.github.io/SysLedger/img/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="SysLedger logosu ve “Read the computer. Hand it over.” yazısı">
+<meta property="og:image:alt" content="SysLedger logosu, kısa tanıtım ve programın açılış ekranı">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,7 +37,7 @@
   "applicationCategory": "UtilitiesApplication",
   "applicationSubCategory": "BT varlık envanteri ve sistem raporlama",
   "operatingSystem": "Windows 10 (64 bit, 1809 veya sonrası), Windows 11 (64 bit)",
-  "softwareVersion": "0.9.6",
+  "softwareVersion": "0.9.7",
   "releaseNotes": "https://github.com/LordofWisdom/SysLedger/blob/main/CHANGELOG.md",
   "downloadUrl": "https://github.com/LordofWisdom/SysLedger/releases/latest",
   "screenshot": "https://lordofwisdom.github.io/SysLedger/img/tr/main-light.png",
@@ -73,8 +73,8 @@
 
 <main id="main">
 <div class="wrap hero">
-  <h1>Bilgisayarı okur. Zimmeti hazırlar.</h1>
-  <p class="lead">SysLedger, Windows bilgisayarın bilgilerinden sistem raporu ve imzaya hazır zimmet formu oluşturur. İnternetsiz, ücretsiz ve tek bir ayarı değiştirmeden.</p>
+  <h1>Windows için sistem raporu ve zimmet formu</h1>
+  <p class="lead">SysLedger, Windows bilgisayarın donanım, yazılım ve güvenlik bilgilerini okuyup rapor olarak kaydeder ve zimmet formunu doldurur. Ücretsizdir, internet bağlantısı istemez ve hiçbir ayarı değiştirmez.</p>
   <p class="actions">
     <a class="button" href="https://github.com/LordofWisdom/SysLedger/releases/latest">Windows için indir</a>
     <a href="https://github.com/LordofWisdom/SysLedger/blob/main/README_TR.md">Türkçe belgeleri oku</a>
@@ -105,13 +105,13 @@
   <div class="wrap pair">
     <div>
       <div class="intro">
-        <h2>Tek tarama, ihtiyacınız kadar ayrıntı.</h2>
-        <p>Rapor türünü seçip bir düğmeye basın. SysLedger bilgileri doğrudan Windows’tan okur ve dosyaları seçtiğiniz klasöre yazar.</p>
+        <h2>Üç rapor türü</h2>
+        <p>Rapor türünü seçip Raporu Oluştur düğmesine basın. SysLedger bilgileri doğrudan Windows’tan alır, dosyaları seçtiğiniz klasöre kaydeder.</p>
       </div>
       <dl class="choices">
         <div><dt>Tek Sayfa Özet</dt><dd>Cihaz tek bir A4 sayfasında; durum notu ve imza satırıyla.</dd></div>
         <div><dt>Standart</dt><dd>Tam envanter: donanım, diskler, seri numaraları, ağ, Windows, güvenlik ve yüklü yazılımlar.</dd></div>
-        <div><dt>Gelişmiş</dt><dd>Ek olarak monitör, dock ve diğer bağlı cihazlar, son 30 günün Windows olayları ve nasıl hesaplandığını gösteren 0 ile 100 arasında bir sağlık puanı.</dd></div>
+        <div><dt>Gelişmiş</dt><dd>Ek olarak monitör, dock ve diğer bağlı cihazlar, son 30 günün Windows olayları ve nasıl hesaplandığını gösteren 0 ile 100 arasında bir sağlık skoru.</dd></div>
       </dl>
     </div>
     <div class="page"><img src="../img/tr/one-page-pdf.png" width="1680" height="2377" loading="lazy" alt="CORP-LT-07 adlı demo bilgisayarın tek sayfalık PDF raporu: cihaz, depolama, güvenlik ve ağ bilgileri"></div>
@@ -121,9 +121,9 @@
 <section id="handover" class="mist">
   <div class="wrap">
     <div class="intro">
-      <h2>Form kendini doldurur.</h2>
-      <p>Bilgisayar, seri numarası, monitör ve dock forma hazır gelir. Teslim alanı yazın, tek sayfayı yazdırıp imzalatın. Zimmet verme, geçici verme, iade alma ve durum tespiti için ayrı formlar vardır.</p>
-      <p>Kurumunuzun kendi formu mu var? Word belgenizi yükleyin, SysLedger onu doldursun. Her form Excel ve Power BI için kayıt olarak da saklanır.</p>
+      <h2>Zimmet formu</h2>
+      <p>Bilgisayar, seri numarası, monitör ve dock formda hazır gelir. Teslim alan kişinin bilgilerini girip formu yazdırmanız ve imzalatmanız yeterlidir. Kalıcı zimmet, geçici zimmet, iade ve durum tespiti için ayrı formlar bulunur.</p>
+      <p>Kurumunuzun kendi zimmet formu varsa Word dosyasını programa yükleyebilirsiniz; SysLedger bu formu doldurur. Oluşturulan her form, Excel ve Power BI ile açılabilen bir zimmet kaydına da eklenir.</p>
     </div>
     <img class="shot" src="../img/tr/handover-form.png" width="1224" height="851" loading="lazy" alt="Teslim alan, ekipman listesi ve formun canlı önizlemesini gösteren zimmet penceresi">
   </div>
@@ -132,23 +132,23 @@
 <section id="compare">
   <div class="wrap">
     <div class="intro">
-      <h2>Son seferden beri ne değişti, görün.</h2>
-      <p>Bir bilgisayarın iki raporunu yan yana koyun: onarımdan önce ve sonra ya da zimmette ve iadede. Farklar iyileşen, kötüleşen ve değişen olarak ayrılır.</p>
+      <h2>İki raporu karşılaştırma</h2>
+      <p>Aynı bilgisayara ait iki raporu karşılaştırarak onarım öncesi ile sonrasını ya da teslim ile iade arasındaki farkları görebilirsiniz. Farklar iyileşen, kötüleşen ve değişen olarak gruplanır.</p>
     </div>
-    <img class="shot" src="../img/tr/report-diff.png" width="1024" height="711" loading="lazy" alt="İki raporun karşılaştırması: artan boş disk alanı, yükselen sağlık puanı ve eklenen iki program">
+    <img class="shot" src="../img/tr/report-diff.png" width="1024" height="711" loading="lazy" alt="İki raporun karşılaştırması: artan boş disk alanı, yükselen sağlık skoru ve eklenen iki program">
   </div>
 </section>
 
 <section id="privacy" class="promise">
   <div class="wrap">
     <div class="intro">
-      <h2>Yalnızca okur. Hiçbir şeyi değiştirmez.</h2>
-      <p>Hesap yok, sunucu yok, kullanım verisi toplama yok. Raporlar, siz paylaşana kadar kendi klasörünüzde kalır.</p>
+      <h2>Verileriniz sizde kalır</h2>
+      <p>SysLedger yalnızca okuma yapar. Sunucusu yoktur, üyelik istemez, kullanım verisi toplamaz. Raporlar siz paylaşmadıkça kendi klasörünüzde kalır.</p>
     </div>
     <ul>
-      <li><h3>Baştan çevrimdışı</h3><p>Bağlantı kullanan yalnızca iki özellik vardır: güncelleme denetimi ve ağ testi. Siz açana kadar ikisi de kapalıdır.</p></li>
-      <li><h3>Paylaşırken maskeli</h3><p>Tek bir seçenek seri numaralarını, adları, adresleri ve hesapları gizler. Alanların tam listesi <a href="https://github.com/LordofWisdom/SysLedger/blob/main/PRIVACY.md" hreflang="en">gizlilik sayfasında</a>.</p></li>
-      <li><h3>Eksikte dürüst</h3><p>Windows’un vermediği bilgi “Doğrulanamadı” olarak işaretlenir. SysLedger boşluğu tahminle doldurmaz.</p></li>
+      <li><h3>İnternetsiz çalışır</h3><p>Ağ bağlantısı kullanabilen iki özellik vardır: güncelleme denetimi ve ağ testi. Siz açmadıkça ikisi de kapalıdır.</p></li>
+      <li><h3>Kimlik bilgileri gizlenebilir</h3><p>Paylaşmadan önce seri numaralarını, adları, adresleri ve hesapları rapordan çıkarabilirsiniz. Alanların tam listesi <a href="https://github.com/LordofWisdom/SysLedger/blob/main/PRIVACY.md" hreflang="en">gizlilik sayfasında</a>.</p></li>
+      <li><h3>Okunamayan bilgi belirtilir</h3><p>Windows’tan okunamayan bilgiler “Doğrulanamadı” olarak gösterilir, yerine tahmini değer yazılmaz.</p></li>
     </ul>
   </div>
 </section>
@@ -156,8 +156,8 @@
 <section id="automation" class="mist">
   <div class="wrap">
     <div class="intro">
-      <h2>Kendi başına da çalışır.</h2>
-      <p>Intune, SCCM, Grup İlkesi veya bir betikle penceresiz başlatın. Ne olduğunu çıkış kodu ve küçük bir sonuç dosyası bildirir.</p>
+      <h2>Birden çok bilgisayarda kullanım</h2>
+      <p>SysLedger; Intune, SCCM, Grup İlkesi veya bir betik üzerinden pencere açmadan da çalıştırılabilir. Sonuç, çıkış kodu ve sonuç dosyasıyla bildirilir.</p>
     </div>
     <pre tabindex="0"><code>SysLedger.exe --silent --mode Standard --lang tr-TR --mask --out C:\ITReports --result C:\ITReports\result.json</code></pre>
     <p class="after">JSON raporların yayımlanmış bir şeması vardır; kayıtlı raporlar Snipe-IT içe aktarma aracı için dosyaya aktarılabilir. <a href="https://github.com/LordofWisdom/SysLedger/blob/main/docs/AUTOMATION.md" hreflang="en">Otomasyon kılavuzu (İngilizce)</a>.</p>
@@ -196,7 +196,7 @@
 
 <section class="end">
   <div class="wrap">
-    <h2>Önünüzdeki bilgisayarda deneyin.</h2>
+    <h2>SysLedger’ı indirin</h2>
     <p class="actions"><a class="button" href="https://github.com/LordofWisdom/SysLedger/releases/latest">Windows için indir</a></p>
   </div>
 </section>

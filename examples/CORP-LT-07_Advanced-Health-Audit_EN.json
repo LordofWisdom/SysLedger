@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "exportedAt": "2026-12-26T14:43:11.8740855+02:00",
+  "exportedAt": "2026-12-30T19:59:13.9568493+02:00",
   "report": {
-    "appVersion": "0.9.6",
+    "appVersion": "0.9.7",
     "isMasked": false,
     "softwareScanEnabled": true,
     "mode": "Advanced",

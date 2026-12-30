@@ -1,9 +1,9 @@
-# Developer Guide — SysLedger v0.9.6
+# Developer Guide — SysLedger v0.9.7
 
 ## Prerequisites
 - Windows 10 / 11 (`x64`)
 - [.NET 10 SDK](https://dotnet.microsoft.com/) (verified with `10.0.405`)
-- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.6-Setup-win-x64.exe`
+- Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`ISCC.exe`) for building `SysLedger-v0.9.7-Setup-win-x64.exe`
 
 ## Everyday Commands
 
@@ -75,7 +75,7 @@ Run before every tag. Record the results in `docs/TEST_REPORT.md`; only mark a c
 Release packages are built by GitHub Actions, not on a developer machine (SL-017), so that the published files can be traced to a public build and later code-signed (SL-018).
 
 1. **Dry run first:** *Actions → Build, Test & Package SysLedger → Run workflow* on `main`. The `release-check` job builds and packages everything a tag would, verifies the package names, `SHA256SUMS.txt` and the `CHANGELOG.md` section, and creates nothing on GitHub.
-2. **Tag:** create a signed tag `v<Version>` (`git tag -s v0.9.6 -m "SysLedger v0.9.6"`) and push it. The workflow stops if the tag does not match `<Version>` in `Directory.Build.props` or if the `CHANGELOG.md` section is missing.
+2. **Tag:** create a signed tag `v<Version>` (`git tag -s v0.9.7 -m "SysLedger v0.9.7"`) and push it. The workflow stops if the tag does not match `<Version>` in `Directory.Build.props` or if the `CHANGELOG.md` section is missing.
 3. **Draft release:** the `draft-release` job (the only job with write access) uploads the CI-built Setup, Portable and Slim packages with their checksums as a **draft**. It never overwrites an existing release.
 4. **Smoke test and publish:** download the draft's packages, run the manual smoke test on them, then publish the draft by hand.
 

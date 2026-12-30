@@ -35,7 +35,7 @@ a { color: var(--link); text-underline-offset: 0.18em; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
 h1, h2, h3, p, ul, dl, dd, figure, pre { margin: 0; }
 h1, h2 { font-family: var(--display); font-weight: 650; letter-spacing: -0.022em; text-wrap: balance; }
-h1 { font-size: clamp(2.6rem, 7vw, 5rem); line-height: 1.04; }
+h1 { font-size: clamp(2.2rem, 5.6vw, 4rem); line-height: 1.08; }
 h2 { font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.08; }
 h3 { font-size: 1.1875rem; font-weight: 600; line-height: 1.3; }
 

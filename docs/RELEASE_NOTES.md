@@ -1,46 +1,67 @@
-# SysLedger v0.9.6 — Release Notes
+# SysLedger v0.9.7 — Release Notes
 
-**Release Type:** Masking fixes, handover forms and a simpler interface (`Active Development`)  
-**Target Platform:** Windows 10 / Windows 11 (`x64`)  
-**License:** MIT License  
+[Türkçe özet aşağıda](#türkçe-özet)
 
-> **If you share masked reports, please update.** Masked reports made with v0.9.5 or earlier can still contain personal details: an account name written without its domain, e-mail addresses, handover notes, drive labels, network share paths and short serial numbers. Check masked reports you have already shared, and create them again with v0.9.6 if needed.
+SysLedger reads a Windows 10 or 11 computer and creates a system report and an equipment handover form. This version has a new window, saves reports in the right folder when an administrator password is typed, and corrects many values that Windows gives in different ways on different computers.
 
-## Highlights
+**Which file do I need?** `Portable` to try it out or to carry it on a USB drive, `Setup` to install it, `Slim` if the .NET 10 Desktop Runtime is already installed.
 
-- **Masking hides more, and damages less.** The gaps above are closed. Job titles on handover records, your organization or user name inside a program name, and the file path in a PDF export error are now hidden too. IP addresses keep only their first part. Times, version numbers and ordinary words are no longer masked by mistake.
-- **Handover forms.** Create a one-page A4 handover form from a report, in Turkish or English, for assignment, additional equipment, temporary use and return. Use the built-in form with your logo, or your own Word form. Everything stays on the computer.
-- **Handover register.** Each form is also saved as a record and in two CSV files for Excel or Power BI.
-- **Inventory export.** Export the newest report of each device as a Snipe-IT CSV or as JSON. Nothing is sent anywhere.
-- **New, quieter interface.** The three reports stand side by side with one highlighted action, options are switches that show *On* or *Off*, and colors are easier to read in both themes.
-- **A way back.** The settings are copied before this version uses them for the first time. The [rollback guide](https://github.com/LordofWisdom/SysLedger/blob/main/docs/ROLLBACK.md) describes how to return to an earlier version.
-- **Better for scripts.** `--result <file.json>` writes what a run without a window did. See the [automation guide](https://github.com/LordofWisdom/SysLedger/blob/main/docs/AUTOMATION.md).
-- **Honest about options.** A report made without the installed applications says so.
-- **More accurate reports.** The One-Page Summary shows every memory module, and NVMe disks show the serial number printed on the disk when Windows provides it.
+## What is new
 
-## Good to know when you update
+- **New window.** *Home*, *This Computer* and *Reports* are now on the left, with one page beside them. You choose a report and select *Create Report*; there are no questions in between.
+- **This Computer** shows memory, free space and running time as they change, together with the health score, the security state and what needs attention.
+- **Sharing.** Copy a report into a chat or an e-mail, or save a copy. Identifying data can now also be hidden after the report was created.
+- **Keyboard and contrast themes.** All pages can be reached with the keyboard, and the program takes over the colors of a Windows contrast theme.
 
-- Reports of the same computer can show a different disk serial number than before, for the reason above.
-- Masked IP fields appear as changed when you compare a new masked report with an old one.
-- Settings and existing reports are kept.
+## What was corrected
 
-## Safety of Word forms
+- **Reports in the wrong folder.** When a standard user typed the password of another administrator, reports went to the administrator's folders. They now go to the person who is signed in to Windows.
+- **Wear, temperature and operating hours of drives** were never shown, not even with administrator rights. They are read now.
+- **BitLocker, drive health, domain membership and network adapters** are no longer reported with a definite value when Windows gave an incomplete answer.
+- **A report folder on a server that does not answer** no longer blocks the program. After four seconds it uses a folder on the computer and tells you.
+- **Printed web reports** no longer cut off the program list, and Turkish reports show program categories in Turkish.
+- **The preview inside the program** can no longer connect to any address, even if somebody places a changed file in the report folder.
 
-A Word form from outside is checked before use. Forms with macros, embedded objects, ActiveX controls, DDE or LINK fields, or content loaded from elsewhere are refused with an explanation. If you use a form that was filled earlier, old values next to a known label are replaced; still check it for old names before you use it as a template.
+## Before you update
 
-## Distribution Packages
+- Settings and reports are kept. If you need to, you can [go back to v0.9.6](https://github.com/LordofWisdom/SysLedger/blob/main/docs/ROLLBACK.md).
+- The health score of the same computer can be lower than before, because warnings about drives and their wear now count.
+- Scripts: failed runs now end with exit code `1`, `2` or `3` instead of always `1`. If your script tests for "not 0", nothing changes. See the [automation guide](https://github.com/LordofWisdom/SysLedger/blob/main/docs/AUTOMATION.md).
 
-- `SysLedger-v0.9.6-Setup-win-x64.exe` — installer
-- `SysLedger-v0.9.6-Portable-win-x64.exe` — single file, no .NET installation needed
-- `SysLedger-v0.9.6-Slim-win-x64.zip` — needs the .NET 10 Desktop Runtime (x64)
-- `SHA256SUMS.txt` — checksums
+## Check the download
 
-**These files are not code-signed.** Windows SmartScreen may warn about an unknown publisher. Compare the SHA-256 value with `SHA256SUMS.txt` before you run a file.
+The files are **not code-signed** yet, so Windows SmartScreen may warn about an unknown publisher. Compare the SHA-256 value of the file with `SHA256SUMS.txt` before you open it:
 
-## Verification
+```powershell
+Get-FileHash .\SysLedger-v0.9.7-Portable-win-x64.exe -Algorithm SHA256
+```
 
-- **Passed:** Release build without warnings; 568 / 568 automated tests; no vulnerable packages; silent installation, update from v0.9.5, return to v0.9.5 and removal on a Windows Server test computer; live masked run of the Portable package on Windows 11: 25 real values of the computer searched in PDF, HTML, JSON, CSV and DOCX, no personal or device value left; a handover form created in the program window with demo data.
-- **Not tested:** Windows 10; Entra ID-joined devices; printing on paper; screen readers and high contrast; display scaling above 100 %; Intel RST / VMD and several disks; external keyboards, docks and Bluetooth devices on handover forms; LibreOffice.
-- The handover form is a practical template, not legal advice. Have it checked before you rely on it.
+## What was tested
 
-Full list of changes: [CHANGELOG.md](https://github.com/LordofWisdom/SysLedger/blob/main/CHANGELOG.md). Details of the checks: [docs/TEST_REPORT.md](https://github.com/LordofWisdom/SysLedger/blob/main/docs/TEST_REPORT.md).
+- 966 automated tests; installation, update from v0.9.6, return to v0.9.6 and removal on a Windows Server test computer.
+- Real reports on a Windows 11 laptop and on a Windows 10 22H2 desktop joined to Microsoft Entra ID.
+- **Not tested yet:** Active Directory and hybrid devices, a real Intune or SCCM deployment, real drive wear values with administrator rights, display scaling above 100 %, screen readers, printing on paper, Windows LTSC and ARM64.
+
+This is a preview on the way to version 1.0. Please report problems in the [issues](https://github.com/LordofWisdom/SysLedger/issues), and hide identifying data before you attach a report.
+
+[All changes](https://github.com/LordofWisdom/SysLedger/blob/main/CHANGELOG.md) · [Test report](https://github.com/LordofWisdom/SysLedger/blob/main/docs/TEST_REPORT.md) · [Known limitations](https://github.com/LordofWisdom/SysLedger/blob/main/docs/KNOWN_LIMITATIONS.md)
+
+## Türkçe özet
+
+SysLedger, Windows 10 ve 11 bilgisayarların bilgilerini okuyup sistem raporu ve zimmet formu hazırlar.
+
+**Hangi dosyayı indirmeliyim?** Denemek veya USB bellekte taşımak için `Portable`, bilgisayara kurmak için `Setup`, .NET 10 Desktop Runtime zaten yüklüyse `Slim`.
+
+**Yenilikler**
+
+- Program penceresi yenilendi. *Ana Sayfa*, *Bu Bilgisayar* ve *Raporlarım* solda yer alıyor. Rapor türünü seçip *Raporu Oluştur* düğmesine basmanız yeterli.
+- *Bu Bilgisayar* sayfasında bellek, boş disk alanı ve çalışma süresi anlık olarak görünüyor; sağlık skoru ve güvenlik durumu da aynı sayfada.
+- Raporu sohbete veya e-postaya yapıştırabilir, kopyasını kaydedebilirsiniz. Kimlik bilgilerini rapor oluşturulduktan sonra da gizleyebilirsiniz.
+
+**Düzeltmeler**
+
+- Standart kullanıcı başka bir yönetici hesabının parolasını girdiğinde raporlar yöneticinin klasörüne gidiyordu. Artık Windows’ta oturum açmış kişinin klasörüne kaydediliyor.
+- Disklerin aşınma, sıcaklık ve çalışma saati bilgileri yönetici yetkisiyle bile görünmüyordu; artık okunuyor.
+- Rapor klasörü ulaşılamayan bir sunucudaysa program beklemede kalmıyor, bilgisayardaki bir klasörü kullanıp bunu bildiriyor.
+
+**Bilmeniz gerekenler:** Ayarlarınız ve raporlarınız korunur. Dosyalar henüz dijital olarak imzalı değildir; Windows uyarı verirse dosyanın SHA-256 değerini `SHA256SUMS.txt` ile karşılaştırın. Active Directory, gerçek Intune / SCCM dağıtımı, %100’ün üzerinde ekran ölçeği ve kâğıda yazdırma henüz denenmedi.

@@ -1,12 +1,24 @@
-# Test & Verification Report — SysLedger v0.9.6
+# Test & Verification Report — SysLedger v0.9.7
 
-**Date:** 2026-12-27 (v0.9.6 release preparation, and the unreleased changes after it in 0i to 0m) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
+**Date:** 2026-12-30 (v0.9.7, sections 0i to 0n) · 2026-12-27 (v0.9.6) · 2026-12-20 (v0.9.5) · earlier sections: 2026-12-16 / 2026-12-19 (v0.9.4)  
 **Verification Environment:** Windows 11 (`x64`), `.NET 10 SDK` (`10.0.405`), xUnit `2.9.3`  
 **Core Reporting Rule:** Only checks actually executed on the stated version are marked **PASSED**. Any environment or scenario not physically executed is explicitly labeled **NOT TESTED**.
 
 ---
 
-## 0m. New Window, Company Networks and the Preview (after `v0.9.6`)
+## 0n. `v0.9.7` Release Preparation
+
+**Date:** 2026-12-30 · Windows 11 (`x64`), `.NET 10 SDK` · branch `feature/ledger-design` · standard user. Sections 0i to 0m describe the changes that are part of this version.
+
+| Check | Command / Scope | Result | Details |
+| --- | --- | :---: | --- |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **966 / 966** (871 and 95); no vulnerable packages |
+| **Examples and screenshots** | Written again by the program with synthetic data | **PASSED** | Every picture was looked at; only `CORP-LT-07`, `CORP-LT-11` and `CORP-DT-12` appear |
+| **Web page** | `build/site.ps1`, both languages in a browser | **PASSED** | All files that the pages name are there |
+| **Packages built by CI, setup, update from `v0.9.6`, return to it and removal** | `package-smoke` job of the tag `v0.9.7` | see the workflow run | The release is published only after this job has passed |
+| **Everything that sections 0i to 0m list as not tested** | — | **NOT TESTED** | Unchanged |
+
+## 0m. New Window, Company Networks and the Preview (`v0.9.7`)
 
 **Date:** 2026-12-29 · Windows 11 (`x64`), `.NET 10 SDK` · branch `feature/ledger-design` · standard user, one laptop with a local account. The program was started as a Debug build with its own settings and driven by UI Automation, outside the screen.
 
@@ -29,7 +41,7 @@
 | **Mouse, screen reader, real contrast theme, scaling above 100 %, Windows 10 except for the package above** | — | **NOT TESTED** | |
 | **Mail, save dialog, copy buttons, printing, setup with `/ALLUSERS`** | — | **NOT TESTED** | Not opened, so that the clipboard and the programs of the person at the computer stay untouched |
 
-## 0l. Reports for the Signed-In User, Faster Reports and Sharing (after `v0.9.6`)
+## 0l. Reports for the Signed-In User, Faster Reports and Sharing (`v0.9.7`)
 
 **Date:** 2026-12-29 · Windows 11 (`x64`), `.NET 10 SDK` · branch `feature/session-user-quick-report` · standard user
 
@@ -44,7 +56,7 @@
 | **Another administrator account, Entra ID or domain computer after the change** | — | **NOT TESTED** | Needs a second account and such a computer; see ENV-11 and ENV-12 in [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md) |
 | **Share: mail, save dialog, show in folder** | — | **NOT TESTED** | The address of the mail is covered by a test; the programs of Windows were not opened |
 
-## 0k. Program Categories and Footer (after `v0.9.6`)
+## 0k. Program Categories and Footer (`v0.9.7`)
 
 **Date:** 2026-12-27 · Windows 11 (`x64`, region en-US), `.NET 10 SDK` · branch `fix/turkish-report-labels` · standard user
 
@@ -56,7 +68,7 @@
 | **Visual C++ Redistributable packages** | Tests; the same laptop | **PASSED (after fix)** | They were listed under *Database* |
 | **Program windows with the new footer text** | — | **NOT TESTED** | Only the text changed; the windows were not opened. |
 
-## 0j. Open Items Before the Next Version (after `v0.9.6`)
+## 0j. Open Items Before the Next Version (`v0.9.7`)
 
 **Date:** 2026-12-27 · Windows 11 (`x64`, region en-US), `.NET 10 SDK` · branch `sprint-10/finish-open-items` · standard user
 
@@ -69,9 +81,9 @@
 | **Processor load** | `CpuLoadRules` with synthetic values; one live run | **PASSED** | The live run got a value at the first attempt, so the second one ran in tests only |
 | **Printing on paper, setup with `/ALLUSERS`, several processors, a Windows with another region** | — | **NOT TESTED** | Regions were set inside the tests, not in Windows. |
 
-## 0i. Unreleased Changes (after `v0.9.6`)
+## 0i. Reading Rules and Start Options (`v0.9.7`)
 
-**Date:** 2026-12-27 · Windows 11 (`x64`), `.NET 10 SDK` · `main` at `fbca235`, and the correction of the start options after it · standard user. The changes are listed under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md).
+**Date:** 2026-12-27 · Windows 11 (`x64`), `.NET 10 SDK` · `main` at `fbca235`, and the correction of the start options after it · standard user. The changes are listed under `[0.9.7]` in [CHANGELOG.md](../CHANGELOG.md).
 
 | Check | Command / Scope | Result | Details |
 | --- | --- | :---: | --- |

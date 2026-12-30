@@ -4,6 +4,10 @@ All notable changes to **SysLedger** *(formerly previewed as SysBrief)* are docu
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-12-30 (New Window, Reports for the Signed-In User & More Accurate Values · Active Development)
+
+One window instead of two tabs, reports in the right folder when an administrator account runs the program, drive wear and temperature, and many corrections in what is read from Windows (Sprint-08 to Sprint-10 and the new interface).
+
 ### Security
 - **The preview of a report has no network.** A page that somebody else places in the report folder could contact a server from the preview with a WebSocket, a beacon, an event stream or WebRTC, although normal requests were blocked. The browser of the preview now finds no address at all. This concerns v0.9.6 and earlier; reports made by SysLedger contain nothing of that kind.
 - **Started with the password of an administrator:** reports are no longer written through a link that somebody put into the report folder, nor into folders of Windows, of programs or of another person that *Documents* was pointed at. Which person is signed in is taken from a list only Windows writes.

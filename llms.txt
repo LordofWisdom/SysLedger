@@ -2,7 +2,7 @@
 
 > Free, open-source Windows 10/11 program that reads the hardware, software, network, security and health of one computer and creates a system report (PDF, HTML, JSON, CSV, DOCX) and an equipment handover form that is ready to print and sign. It works offline, needs no server, and changes no setting on the computer.
 
-- Version: 0.9.6 (preview; see the releases page for the latest published version)
+- Version: 0.9.7 (preview; see the releases page for the latest published version)
 - License: MIT, free of charge
 - Author: Mustafa Gültekin
 - Systems: Windows 10 (64-bit, 1809 or later) and Windows 11 (64-bit)

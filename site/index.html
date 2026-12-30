@@ -16,13 +16,13 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SysLedger">
-<meta property="og:title" content="Read the computer. Hand it over.">
+<meta property="og:title" content="SysLedger: system reports and handover forms for Windows">
 <meta property="og:description" content="System reports and handover forms for Windows computers. Offline, free, and without changing a setting.">
 <meta property="og:url" content="https://lordofwisdom.github.io/SysLedger/">
 <meta property="og:image" content="https://lordofwisdom.github.io/SysLedger/img/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="SysLedger logo with the line: Read the computer. Hand it over.">
+<meta property="og:image:alt" content="SysLedger logo, a short description and the start screen of the program">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,7 +37,7 @@
   "applicationCategory": "UtilitiesApplication",
   "applicationSubCategory": "IT asset inventory and system reporting",
   "operatingSystem": "Windows 10 (64-bit, 1809 or later), Windows 11 (64-bit)",
-  "softwareVersion": "0.9.6",
+  "softwareVersion": "0.9.7",
   "releaseNotes": "https://github.com/LordofWisdom/SysLedger/blob/main/CHANGELOG.md",
   "downloadUrl": "https://github.com/LordofWisdom/SysLedger/releases/latest",
   "screenshot": "https://lordofwisdom.github.io/SysLedger/img/main-light.png",
@@ -73,8 +73,8 @@
 
 <main id="main">
 <div class="wrap hero">
-  <h1>Read the computer. Hand&nbsp;it&nbsp;over.</h1>
-  <p class="lead">SysLedger turns a Windows computer into a system report and a handover form that is ready to sign. Offline, free, and without changing a single setting.</p>
+  <h1>System reports and handover forms for Windows</h1>
+  <p class="lead">SysLedger reads the hardware, software and security settings of a Windows computer, saves them as a report and fills in the handover form. It is free, works offline and does not change any settings.</p>
   <p class="actions">
     <a class="button" href="https://github.com/LordofWisdom/SysLedger/releases/latest">Download for Windows</a>
     <a href="https://github.com/LordofWisdom/SysLedger">See the source code</a>
@@ -105,8 +105,8 @@
   <div class="wrap pair">
     <div>
       <div class="intro">
-        <h2>One scan, as much detail as you need.</h2>
-        <p>Pick a report and press one button. SysLedger reads the computer directly from Windows and writes the files to a folder you choose.</p>
+        <h2>Three reports</h2>
+        <p>Choose a report and select Create Report. SysLedger gets the information directly from Windows and saves the files in a folder you choose.</p>
       </div>
       <dl class="choices">
         <div><dt>One-Page Summary</dt><dd>The device on a single A4 page, with a condition note and a signature line.</dd></div>
@@ -121,9 +121,9 @@
 <section id="handover" class="mist">
   <div class="wrap">
     <div class="intro">
-      <h2>The form fills itself in.</h2>
-      <p>Computer, serial number, monitor and dock are already on the form. Type who receives them, print one page and sign it. SysLedger knows handing over, lending, taking back and condition reports.</p>
-      <p>Already have a form? Load your organization’s own Word document and SysLedger fills that one instead. Every form is also kept as a record for Excel and Power BI.</p>
+      <h2>Handover forms</h2>
+      <p>The computer, its serial number, the monitor and the dock are already on the form. Add the person who receives them, print the page and have it signed. There are separate forms for permanent use, temporary use, returns and the condition of a device.</p>
+      <p>If your organization has its own form, load the Word file and SysLedger fills in that one. Every form is also added to a register that you can open in Excel or Power BI.</p>
     </div>
     <img class="shot" src="img/handover-form.png" width="1224" height="851" loading="lazy" alt="Handover window with recipient, equipment list and a live preview of the form">
   </div>
@@ -132,8 +132,8 @@
 <section id="compare">
   <div class="wrap">
     <div class="intro">
-      <h2>See what changed since last time.</h2>
-      <p>Put two reports of a computer side by side: before and after a repair, or at handover and at return. Differences are sorted into improved, worse and changed.</p>
+      <h2>Compare two reports</h2>
+      <p>See what is different between two reports of the same computer, for example from before and after a repair. The differences are grouped into improved, worse and changed.</p>
     </div>
     <img class="shot" src="img/report-diff.png" width="1024" height="711" loading="lazy" alt="Comparison of two reports: more free disk space, a higher health score and two added programs">
   </div>
@@ -142,13 +142,13 @@
 <section id="privacy" class="promise">
   <div class="wrap">
     <div class="intro">
-      <h2>It reads. It never changes anything.</h2>
-      <p>No account, no server, no telemetry. Reports stay in your folder until you decide to share them.</p>
+      <h2>Your data stays with you</h2>
+      <p>SysLedger only reads. It has no server, needs no account and collects no usage data. Reports stay in your folder until you share them.</p>
     </div>
     <ul>
-      <li><h3>Offline from the start</h3><p>The update check and the network test are the only features that use a connection. Both are off until you switch them on.</p></li>
-      <li><h3>Masked when you share</h3><p>One switch hides serial numbers, names, addresses and accounts. The <a href="https://github.com/LordofWisdom/SysLedger/blob/main/PRIVACY.md">privacy page</a> lists every field.</p></li>
-      <li><h3>Honest about gaps</h3><p>What Windows does not reveal is marked “Unverified”. SysLedger never fills it with a guess.</p></li>
+      <li><h3>Works offline</h3><p>Only the update check and the network test can use a connection. Both are off until you turn them on.</p></li>
+      <li><h3>Identifying data can be hidden</h3><p>Serial numbers, names, addresses and accounts can be left out of a report before you share it. The <a href="https://github.com/LordofWisdom/SysLedger/blob/main/PRIVACY.md">privacy page</a> lists every field.</p></li>
+      <li><h3>Missing values are marked</h3><p>Information that Windows does not provide appears as “Unverified”, not as an estimate.</p></li>
     </ul>
   </div>
 </section>
@@ -156,8 +156,8 @@
 <section id="automation" class="mist">
   <div class="wrap">
     <div class="intro">
-      <h2>Runs on its own, too.</h2>
-      <p>Start it without a window from Intune, SCCM, Group Policy or a script. The exit code and a small result file say what happened.</p>
+      <h2>Many computers</h2>
+      <p>SysLedger can run without a window from Intune, SCCM, Group Policy or a script. The exit code and a result file say what happened.</p>
     </div>
     <pre tabindex="0"><code>SysLedger.exe --silent --mode Standard --mask --out C:\ITReports --result C:\ITReports\result.json</code></pre>
     <p class="after">JSON reports follow a published schema, and saved reports can be exported for the Snipe-IT importer. <a href="https://github.com/LordofWisdom/SysLedger/blob/main/docs/AUTOMATION.md">Read the automation guide</a>.</p>
@@ -196,7 +196,7 @@
 
 <section class="end">
   <div class="wrap">
-    <h2>Try it on the computer in front of you.</h2>
+    <h2>Download SysLedger</h2>
     <p class="actions"><a class="button" href="https://github.com/LordofWisdom/SysLedger/releases/latest">Download for Windows</a></p>
   </div>
 </section>

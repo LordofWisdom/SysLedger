@@ -4,13 +4,11 @@
 
 <h1 align="center">SysLedger</h1>
 
-<p align="center">
-  <strong>Bilgisayarı okur. Zimmeti hazırlar.</strong><br>
-  Bilgisayarın bilgilerinden sistem raporu ve imzaya hazır<br>zimmet formu oluşturan ücretsiz Windows programı.
-</p>
+<p align="center">Windows bilgisayarlar için sistem raporu ve zimmet formu programı</p>
 
 <p align="center">
   <a href="https://github.com/LordofWisdom/SysLedger/releases/latest"><strong>İndir</strong></a> &nbsp;&nbsp;&nbsp;
+  <a href="#başlarken">Başlarken</a> &nbsp;&nbsp;&nbsp;
   <a href="examples/README.md">Örnek raporlar</a> &nbsp;&nbsp;&nbsp;
   <a href="#belgeler">Belgeler</a> &nbsp;&nbsp;&nbsp;
   <a href="README.md">English</a>
@@ -19,107 +17,133 @@
 <p align="center">
   <picture>
     <source srcset="docs/screenshots/tr/03-main-dark.png" media="(prefers-color-scheme: dark)">
-    <img src="docs/screenshots/tr/02-main-light.png" alt="SysLedger açılış ekranı: üç rapor seçeneği, Rapor Oluştur düğmesi, son raporlar ve bilgisayarın durumu" width="880">
+    <img src="docs/screenshots/tr/02-main-light.png" alt="SysLedger açılış ekranı: üç rapor seçeneği, Raporu Oluştur düğmesi, son raporlar ve bilgisayarın durumu" width="880">
   </picture>
 </p>
 
-SysLedger, Windows 10 veya 11 bilgisayarın donanımını, yazılımını, ağını, güvenliğini ve sağlık durumunu okur. Bu tek taramadan hem kayıtlarınız için rapor hem de bilgisayarı teslim alan kişi için form hazırlar. İnternetsiz çalışır, sunucu ve hesap istemez, bilgisayarda hiçbir ayarı değiştirmez.
+SysLedger, bilgisayar hazırlayan, onaran ve zimmetleyen BT çalışanları için geliştirilmiş ücretsiz bir Windows programıdır. Windows 10 veya 11 yüklü bilgisayarın donanım, yazılım, ağ ve güvenlik bilgilerini okuyup rapor olarak kaydeder. Bilgisayar birine teslim edileceği zaman zimmet formunu da aynı bilgilerle doldurur; model ve seri numaralarını tek tek elle yazmanız gerekmez.
 
-Merkezi envanter sistemi olmayan BT ekipleri, saha teknisyenleri ve internete kapalı bilgisayarlar için yapılmıştır. Merkezi bir varlık yönetim sistemi değildir: ağ taramaz, bilgisayarları uzaktan yönetmez, elektronik imza toplamaz.
+Çalışması için internet bağlantısına, sunucuya veya üyeliğe ihtiyaç yoktur. Bilgisayardaki hiçbir ayarı değiştirmez.
 
-## Neler yapabilirsiniz
+## Başlarken
 
-**Bilgisayarı belgeleyin.** Ne kadar ayrıntı istediğinizi seçin:
+1. [İndirme sayfasından](https://github.com/LordofWisdom/SysLedger/releases/latest) `SysLedger-v0.9.7-Portable-win-x64.exe` dosyasını indirip açın. Kurulum yapmanıza gerek yoktur.
+2. Rapor türünü seçip **Raporu Oluştur** düğmesine basın. Denenen bilgisayarlarda bu işlem 6 ile 24 saniye arasında sürdü.
+3. Hazırlanan raporu açın, paylaşın ya da aynı ekrandan zimmet formunu oluşturun.
+
+Dosyalar henüz dijital olarak imzalanmadığı için Windows ilk açılışta uyarı verebilir. Dosyayı açmadan önce nasıl kontrol edeceğiniz [İndirme](#i̇ndirme) bölümünde anlatılıyor.
+
+## Raporlar
 
 | Rapor | İçeriği |
 | --- | --- |
-| Tek Sayfa Özet | Cihaz tek bir A4 sayfasında; durum notu ve imza satırıyla |
-| Standart | Donanım, diskler, seri numaraları, ağ, Windows, güvenlik ve yüklü yazılımlar |
-| Gelişmiş | Ek olarak bağlı cihazlar, 30 günlük Windows olayları ve nedenleriyle birlikte 0–100 arası sağlık puanı |
+| Tek sayfalık özet | Bilgisayarın temel bilgileri, durum notu ve imza alanıyla tek bir A4 sayfasında |
+| Standart rapor | Donanım, diskler, seri numaraları, ağ, Windows, güvenlik ve yüklü programlar |
+| Gelişmiş rapor | Standart rapordaki her şey; ayrıca bağlı cihazlar, son 30 günün Windows olayları ve sağlık skoru |
 
-Raporlar PDF, HTML, JSON ve CSV olarak, isterseniz Word (DOCX) olarak da kaydedilir. PDF’i program kendisi oluşturur; tarayıcı veya Office gerekmez. [Örnek raporu açın.](examples/CORP-LT-07_TekSayfa-Ozet_TR.pdf)
+Raporlar PDF, HTML, JSON ve CSV olarak kaydedilir. İsterseniz Word dosyası da oluşturulur. Bunun için Office veya tarayıcı gerekmez. Raporların neye benzediğini [Türkçe örnek raporda](examples/CORP-LT-07_TekSayfa-Ozet_TR.pdf) görebilirsiniz.
 
-**Bilgisayarın durumunu görün.** *Bu Bilgisayar* sayfası bellek, boş alan ve çalışma süresini canlı gösterir. Yanında sağlık puanı, güvenlik durumu ve dikkat isteyen konular önerileriyle birlikte yer alır.
+<details>
+<summary>Raporda yer alabilen bilgilerin tamamı</summary>
 
-<p align="center"><img src="docs/screenshots/tr/10-this-computer.png" alt="Bu Bilgisayar sayfası: canlı değerler, bölümleriyle sağlık puanı, bulgular, donanım ve güvenlik durumu" width="820"></p>
+- **Cihaz:** üretici, model, cihaz türü, BIOS / UEFI, anakart ve seri numarası. Seri numarası Windows’un dört ayrı kaynağından karşılaştırılır; `To Be Filled By O.E.M.` gibi boş bırakılmış değerler ayıklanır.
+- **Donanım:** işlemci, bellek modülleri, ekran kartı, fiziksel diskler ve sağlık durumları, bölümler, batarya.
+- **Windows:** sürüm, derleme, lisans durumu, güncellemeler, bekleyen yeniden başlatma; bilgisayarın Microsoft Entra ID’ye, etki alanına veya çalışma grubuna bağlı olup olmadığı.
+- **Güvenlik:** Secure Boot, TPM, BitLocker, virüsten koruma ve gelişmiş raporda güvenlik duvarı.
+- **Ağ:** fiziksel, sanal ve VPN bağdaştırıcıları; IPv4 / IPv6, MAC adresi, DNS, ağ geçidi, hız ve tanımlı VLAN.
+- **Yazılım:** yüklü 32 ve 64 bit programlar; sürüm, yayımcı, kurulum tarihi ve kategori bilgisiyle.
+- **Bağlı cihazlar (gelişmiş):** monitör, dock, klavye, fare ve USB aygıtları.
+- **Sağlık (gelişmiş):** kritik olaylar; disk, donanım, ekran kartı ve hizmet hataları; çökme kayıtları ve bilgilerin ne kadarının okunabildiği.
 
-**Ekipmanı zimmetleyin.** Bilgisayar, seri numarası, monitör, klavye ve dock forma hazır gelir. Teslim alanı ekleyin, tek sayfayı yazdırıp imzalatın. Zimmet verme, geçici verme, iade alma ve durum tespiti için formlar vardır; kurumunuzun kendi Word formunu da yükleyebilirsiniz. Her form Excel ve Power BI için kayıt olarak saklanır.
+</details>
+
+## Zimmet formu
+
+Bilgisayar, seri numarası, bağlı monitör, klavye ve dock formda hazır gelir. Teslim alan kişinin bilgilerini girip formu yazdırmanız ve imzalatmanız yeterlidir. Kalıcı zimmet, geçici zimmet, iade ve durum tespiti için ayrı formlar bulunur.
+
+Kurumunuzun kendi zimmet formu varsa Word dosyasını programa yükleyebilirsiniz; SysLedger bu formu doldurur. Oluşturulan her form, Excel ve Power BI ile açılabilen bir zimmet kaydına da eklenir.
 
 <p align="center"><img src="docs/screenshots/tr/08-handover-form.png" alt="Teslim alan, ekipman listesi ve formun canlı önizlemesini gösteren zimmet penceresi" width="820"></p>
 
-**Raporu yeniden bulun.** Bütün raporlar arama, filtre ve önizlemeyle tek listededir.
+## Bilgisayarın durumu
 
-<p align="center"><img src="docs/screenshots/tr/04-report-center.png" alt="Raporlarım sayfası: günlere ayrılmış liste, arama ve filtreler, yanında seçilen raporun önizlemesi" width="820"></p>
+*Bu Bilgisayar* sayfasında bellek kullanımı, boş disk alanı ve çalışma süresi anlık olarak görünür. Gelişmiş rapor oluşturulduysa sağlık skoru, güvenlik durumu ve ilgilenilmesi gereken konular da önerileriyle birlikte burada listelenir.
 
-**Neyin değiştiğini görün.** Aynı bilgisayarın iki raporunu karşılaştırın: onarımdan önce ve sonra ya da zimmette ve iadede.
+<p align="center"><img src="docs/screenshots/tr/10-this-computer.png" alt="Bu Bilgisayar sayfası: canlı değerler, bölümleriyle sağlık skoru, bulgular, donanım ve güvenlik durumu" width="820"></p>
+
+## Raporları bulma, karşılaştırma ve paylaşma
+
+Oluşturduğunuz bütün raporlar *Raporlarım* sayfasında durur. Arama yapabilir, türe göre süzebilir ve raporu açmadan önizleyebilirsiniz. Aynı bilgisayara ait iki raporu karşılaştırarak onarım öncesi ile sonrasını ya da teslim ile iade arasındaki farkları görebilirsiniz.
 
 <p align="center"><img src="docs/screenshots/tr/07-report-diff.png" alt="İki raporun iyileşen, kötüleşen ve değişen değerlerle karşılaştırması" width="720"></p>
 
-**Saniyeler içinde paylaşın.** Raporu sohbete veya e-postaya kopyalayın, USB belleğe kaydedin ya da e-posta başlatın. Tek bir anahtar, rapor oluşturulduktan sonra bile seri numaralarını, adları, adresleri ve hesapları gizler. Bilgisayar `HOST-1A2B3C` gibi bir takma ad alır; böylece aynı cihazın raporları yine eşleştirilebilir.
+Raporu sohbete veya e-postaya yapıştırabilir, USB belleğe kaydedebilirsiniz. Bilgisayarın kime ait olduğunun görünmesini istemiyorsanız **Kimlik bilgilerini gizle** seçeneğini açın. Seri numaraları, adlar, adresler ve hesaplar rapordan çıkarılır; bilgisayar adı yerine `HOST-1A2B3C` gibi, o bilgisayarın bütün raporlarında aynı kalan bir kod yazılır.
 
-**Çok sayıda bilgisayarda çalıştırın.** Intune, SCCM, Grup İlkesi veya bir betikle penceresiz başlatın, kayıtlı raporları Snipe-IT içe aktarma aracı için dosyaya aktarın.
+## Birden çok bilgisayarda kullanım
 
-## İndirme
-
-Son sürümü [sürümler sayfasından](https://github.com/LordofWisdom/SysLedger/releases/latest) alın.
-
-| Paket | Ne zaman |
-| --- | --- |
-| `Setup-win-x64.exe` | Kurmak istiyorsanız. Yönetici yetkisi gerekmez; güncellemede ayarlar ve raporlar korunur |
-| `Portable-win-x64.exe` | USB bellekten çalışan tek dosya istiyorsanız |
-| `Slim-win-x64.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) zaten yüklüyse |
-
-**Gereksinim:** Windows 10 (sürüm 1809 veya sonrası) ya da Windows 11, 64 bit. Program içindeki önizleme, varsa Microsoft Edge WebView2 Runtime’ı kullanır.
-
-Paketler henüz kod imzalı değildir; Windows SmartScreen uyarabilir. İndirdiğiniz dosyayı çalıştırmadan önce değerini sürüm sayfasındaki `SHA256SUMS.txt` ile karşılaştırın:
-
-```powershell
-Get-FileHash .\SysLedger-v0.9.6-Setup-win-x64.exe -Algorithm SHA256
-```
-
-Kurulum, programın eski adı olan SysBrief’in (v0.9.0 – v0.9.2) yerini alır; ayarları ve raporları korur. Güncelleme sorun çıkarırsa [önceki sürüme dönüş adımlarına](docs/ROLLBACK.md) bakın (İngilizce).
-
-## Betikle kullanma
+SysLedger; Intune, SCCM, Grup İlkesi veya bir betik üzerinden pencere açmadan da çalıştırılabilir:
 
 ```powershell
 .\SysLedger.exe --silent --mode Standard --lang tr-TR --mask --out C:\ITRaporlar --result C:\ITRaporlar\sonuc.json
-.\SysLedger.exe --export-inventory C:\ITRaporlar --format both --out C:\Aktarim
 ```
 
-Dosyalar yazıldıysa çıkış kodu `0` olur; `--result` ne olduğunu anlatan küçük bir JSON dosyası yazar. Bütün seçenekler [otomasyon kılavuzunda](docs/AUTOMATION.md) (İngilizce).
+Rapor yazıldığında çıkış kodu `0` olur, ayrıntılar sonuç dosyasında yer alır. Kayıtlı raporlar Snipe-IT’e aktarılmak üzere dışa verilebilir. Bütün seçenekler [otomasyon kılavuzunda](docs/AUTOMATION.md) açıklanmıştır (İngilizce).
 
-## Gizlilik ve güvenlik
+SysLedger her seferinde tek bir bilgisayarı belgeler. Merkezi bir varlık yönetim sistemi değildir; ağdaki cihazları taramaz, bilgisayarları uzaktan yönetmez ve elektronik imza toplamaz.
 
-- **Salt okunur.** SysLedger hiçbir Windows ayarını, kayıt defteri değerini veya hizmeti değiştirmez.
-- **Çevrimdışı.** Kullanım verisi toplamaz, sunucusu yoktur. Bağlantı kullanan iki özellik siz açana kadar kapalıdır: yeni sürüm denetimi ve yerel ağ testi (`--net-probe`).
-- **Tahmin yok.** Windows’un vermediği bilgi `Doğrulanamadı` olarak işaretlenir. TPM, BitLocker ve disk sağlığı gibi bazı alanlar yönetici yetkisi ister.
-- **Dosyalar sizde.** Raporlar `Belgeler\IT Device Reporting\Reports` klasörüne veya seçtiğiniz klasöre kaydedilir ve orada kalır.
+## İndirme
 
-Toplanan her alan ve maskelemenin onu gizleyip gizlemediği [PRIVACY.md](PRIVACY.md) belgesindedir. Güvenlik tasarımı ve açık bildirme yolu [SECURITY.md](SECURITY.md) belgesindedir (İngilizce).
+Bütün dosyalar [indirme sayfasındadır](https://github.com/LordofWisdom/SysLedger/releases/latest).
 
-**Kod imzalama:** Paketler şu an **imzasızdır**. Yayın hattı, [SignPath Foundation](https://signpath.org)’ın ücretsiz açık kaynak kod imzalama programına göre hazırlanmıştır; başvuru henüz yapılmamıştır. Politikanın tamamı [İngilizce README](README.md#code-signing-policy) içindedir.
+| Dosya | Kime uygun |
+| --- | --- |
+| `Portable-win-x64.exe` | Denemek veya USB bellekte taşımak isteyenler. Tek dosyadır, kurulmaz |
+| `Setup-win-x64.exe` | Kendi bilgisayarına kurmak isteyenler. Yönetici yetkisi gerekmez; güncellemelerde ayarlar ve raporlar korunur |
+| `Slim-win-x64.zip` | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) yüklü bilgisayarlar |
+
+**Sistem gereksinimi:** 64 bit Windows 10 (sürüm 1809 ve sonrası) veya Windows 11. Program içindeki önizleme, çoğu Windows bilgisayarda hazır bulunan Microsoft Edge WebView2 Runtime’ı kullanır.
+
+**İndirdiğiniz dosyayı kontrol edin:** Dosyalar henüz dijital olarak imzalı değildir, bu yüzden Windows SmartScreen “bilinmeyen yayımcı” uyarısı verebilir. Aşağıdaki komutun verdiği değeri indirme sayfasındaki `SHA256SUMS.txt` ile karşılaştırın. İki değer aynıysa dosya, yayımlanan dosyadır.
+
+```powershell
+Get-FileHash .\SysLedger-v0.9.7-Portable-win-x64.exe -Algorithm SHA256
+```
+
+Kurulum dosyası, programın eski adıyla yayımlanan SysBrief’in (v0.9.0 – v0.9.2) yerine geçer; ayarlarınız ve raporlarınız kaybolmaz. Güncellemeden sonra sorun yaşarsanız [önceki sürüme dönebilirsiniz](docs/ROLLBACK.md) (İngilizce).
+
+## Gizlilik
+
+- SysLedger yalnızca okuma yapar. Windows ayarlarını, kayıt defterini veya hizmetleri değiştirmez.
+- Sunucusu yoktur, kullanım verisi toplamaz. Ağ bağlantısı kullanabilen iki özellik vardır: yeni sürüm denetimi ve yerel ağ testi. Siz açmadıkça ikisi de kapalıdır.
+- Raporlar `Belgeler\IT Device Reporting\Reports` klasörüne veya seçtiğiniz klasöre kaydedilir. Program bunları hiçbir yere göndermez.
+- Windows’tan okunamayan bilgiler `Doğrulanamadı` olarak gösterilir, yerine tahmini değer yazılmaz. TPM, BitLocker ve disk sağlığı bilgilerinin tamamı ancak yönetici yetkisiyle okunabilir.
+
+Okunan bütün alanlar ve hangilerinin gizlenebildiği [PRIVACY.md](PRIVACY.md) belgesinde, güvenlik tasarımı ve güvenlik açığı bildirme yolu [SECURITY.md](SECURITY.md) belgesinde yer alır (İngilizce).
 
 ## Projenin durumu
 
-SysLedger, 1.0 sürümüne giden bir önizlemedir.
+SysLedger şu anda 1.0 öncesi önizleme sürümündedir ve farklı bilgisayarlarda denenmeye devam ediyor.
 
-- **Denendi:** Her değişiklikte otomatik testler ve Windows 11 üzerinde canlı çalıştırmalar. Neyin denendiği ve denenmediği [test raporunda](docs/TEST_REPORT.md) yazar.
-- **Henüz canlı denenmedi:** Windows 10 22H2 ve LTSC, %100 üzeri ekran ölçeği, ekran okuyucular, sıkı Grup İlkesi altındaki bilgisayarlar ve ARM64. Bkz. [bilinen sınırlar](docs/KNOWN_LIMITATIONS.md).
-- **Sırada:** daha fazla saha testi ve imzalı paketler.
+- **Şimdiye kadar denenenler:** bir Windows 11 dizüstü bilgisayar ve Microsoft Entra ID’ye bağlı bir Windows 10 22H2 masaüstü bilgisayar. Her değişiklikte otomatik testler çalıştırılır. Ayrıntılar [test raporundadır](docs/TEST_REPORT.md).
+- **Henüz denenmeyenler:** Active Directory etki alanındaki bilgisayarlar, gerçek bir Intune veya SCCM ortamından dağıtım, %100’ün üzerinde ekran ölçeği, ekran okuyucular, Windows LTSC ve ARM64. Bkz. [bilinen sınırlamalar](docs/KNOWN_LIMITATIONS.md).
+
+Bir sorunla karşılaşırsanız [buradan bildirebilirsiniz](https://github.com/LordofWisdom/SysLedger/issues). Rapor ekleyecekseniz önce kimlik bilgilerini gizleyin.
 
 ## Belgeler
 
 Ayrıntılı belgeler İngilizcedir.
 
-| Kimin için | Belge |
+| Konu | Belgeler |
 | --- | --- |
-| Zimmet formu ve kendi Word formunuz | [Zimmet formları](docs/HANDOVER_TEMPLATES.md), [kayıt ve envanter verisi](docs/HANDOVER_DATA.md) |
+| Zimmet formları ve kendi Word formunuz | [Zimmet formları](docs/HANDOVER_TEMPLATES.md), [zimmet kaydı ve envanter verisi](docs/HANDOVER_DATA.md) |
 | Betikler ve yönetim araçları | [Otomasyon](docs/AUTOMATION.md), [JSON şemaları](docs/schema) |
-| Yöneticiler | [Geri dönüş](docs/ROLLBACK.md), [saha testi listesi](docs/TESTING_ENTERPRISE_SCENARIOS.md), [değişiklikler](CHANGELOG.md) |
-| Geliştiriciler | [Katkı](CONTRIBUTING.md), [geliştirici kılavuzu](docs/DEVELOPMENT.md), [mimari](docs/TECHNICAL_ARCHITECTURE.md), [arayüz](docs/UI_DESIGN.md) |
+| Sistem yönetimi | [Önceki sürüme dönüş](docs/ROLLBACK.md), [saha testi listesi](docs/TESTING_ENTERPRISE_SCENARIOS.md), [sürüm notları](CHANGELOG.md) |
+| Geliştirme | [Katkıda bulunma](CONTRIBUTING.md), [geliştirici kılavuzu](docs/DEVELOPMENT.md), [mimari](docs/TECHNICAL_ARCHITECTURE.md), [arayüz](docs/UI_DESIGN.md) |
+
+**Kod imzalama:** Yayımlanan dosyalar şu an **imzasızdır**. Yayın süreci, [SignPath Foundation](https://signpath.org)’ın açık kaynak projelere sunduğu ücretsiz imzalama programına göre hazırlandı; henüz başvuru yapılmadı. Politikanın tamamı [İngilizce sayfadadır](README.md#code-signing-policy).
 
 ## Lisans
 
-SysLedger’ı [Mustafa Gültekin](https://github.com/LordofWisdom) ([LinkedIn](https://www.linkedin.com/in/mustafa1gultekin/)) hazırlar; [MIT Lisansı](LICENSE) ile yayımlanır. Kullanılan bileşenler: [üçüncü taraf bildirimleri](THIRD_PARTY_NOTICES.md). Geliştirmede yapay zekâ araçlarından yararlanılmıştır; hangileri ve nasıl: [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
+SysLedger, [Mustafa Gültekin](https://github.com/LordofWisdom) ([LinkedIn](https://www.linkedin.com/in/mustafa1gultekin/)) tarafından geliştirilir ve [MIT Lisansı](LICENSE) ile yayımlanır. Kullanılan bileşenler [üçüncü taraf bildirimlerinde](THIRD_PARTY_NOTICES.md), geliştirme sırasında yararlanılan yapay zekâ araçları [AI_DISCLOSURE.md](AI_DISCLOSURE.md) belgesinde listelenmiştir.
 
-Bütün resim ve örneklerde demo verisi vardır.
+Bu sayfadaki görseller ve örnekler yalnızca demo verisi içerir.

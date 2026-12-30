@@ -1,34 +1,24 @@
 <!doctype html>
-<!-- Source of social-preview.png: open at 1280 x 640 in the light color scheme and save a picture. -->
+<!-- Source of social-preview.png: open at 1280 x 640 and save a picture. The window is docs/screenshots/10-this-computer.png (demo data). -->
 <html lang="en">
 <meta charset="utf-8">
 <title>SysLedger social preview</title>
-<link rel="stylesheet" href="../site/style.css">
 <style>
-  body { width: 1280px; height: 640px; overflow: hidden; position: relative; background: #fff; color: #1d1d1f; }
-  .text { position: absolute; left: 84px; top: 118px; width: 660px; }
-  .text img { width: 92px; }
-  h1 { margin-top: 38px; font-size: 76px; }
-  p { margin-top: 26px; color: #5c5c64; font-size: 27px; line-height: 1.4; }
-  .sheet { right: 84px; bottom: -34px; width: 420px; aspect-ratio: auto; height: 590px; padding: 38px 34px; font-size: 14.5px; }
-  .sheet .title span:last-child { font-size: 16px; }
-  .sheet .title span { white-space: nowrap; }
-  .sheet .sign { inset: auto 34px 74px; }
-  .sheet svg { right: 30px; bottom: 112px; width: 170px; }
-  .sheet path { animation: none; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 640px; overflow: hidden; position: relative; background: #0c2748; color: #fff; font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+  .text { position: absolute; left: 72px; top: 0; width: 440px; height: 640px; display: flex; flex-direction: column; justify-content: center; }
+  .name { display: flex; align-items: center; gap: 20px; }
+  .name img { width: 76px; height: 76px; }
+  h1 { font-size: 64px; font-weight: 650; letter-spacing: -.02em; line-height: 1; }
+  .what { margin-top: 34px; font-size: 34px; line-height: 1.28; font-weight: 500; }
+  .more { margin-top: 26px; font-size: 23px; line-height: 1.45; color: #b9cbe2; }
+  .window { position: absolute; left: 568px; top: 74px; width: 960px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 28px 60px rgba(0, 0, 0, .45); }
+  .window img { display: block; width: 100%; }
 </style>
-<div class="text"><img src="logo/logo.svg" alt=""><h1>Read the computer. Hand it over.</h1><p>System reports and handover forms for Windows. Offline, free and open source.</p></div>
-<div class="sheet">
-  <div class="title"><span>Example Holding Ltd</span><span>Equipment Handover Form</span></div>
-  <table>
-    <tr><td>Computer</td><td><b>CORP-LT-07</b></td></tr>
-    <tr><td>Model</td><td>ThinkPad X1 Carbon Gen 12</td></tr>
-    <tr><td>Serial no</td><td>PF4X9012-DEMO</td></tr>
-    <tr><td>Memory</td><td>32 GB LPDDR5X</td></tr>
-    <tr><td>Monitor</td><td>Dell U2723QE</td></tr>
-    <tr><td>Dock</td><td>Thunderbolt 4 Dock</td></tr>
-  </table>
-  <div class="sign"><div>Handed over by<br><b>Demo Technician</b></div><div>Received by<br><b>Demo User</b></div></div>
-  <svg viewBox="0 0 160 60" aria-hidden="true"><path pathLength="1" d="M8 42C20 10 34 4 33 18 31 36 14 52 20 46 32 34 44 26 46 32 47 40 40 46 48 42 58 36 60 26 66 28 70 31 58 44 66 43 78 40 82 22 88 24 92 28 80 46 90 42 104 36 112 24 118 28 122 33 110 42 122 40 134 38 142 32 154 30"/></svg>
+<div class="text">
+  <div class="name"><img src="logo/logo.svg" alt=""><h1>SysLedger</h1></div>
+  <p class="what">System reports and handover forms for Windows computers</p>
+  <p class="more">Free and open source.<br>Works offline on Windows 10 and 11.</p>
 </div>
+<div class="window"><img src="../docs/screenshots/10-this-computer.png" alt=""></div>
 </html>
