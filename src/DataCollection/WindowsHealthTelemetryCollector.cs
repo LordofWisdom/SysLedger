@@ -152,7 +152,7 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         IList<CollectionWarning> warnings)
     {
         IReadOnlyList<WmiRow> smartRows = _wmi.Query(@"root\wmi", "SELECT InstanceName, PredictFailure FROM MSStorageDriver_FailurePredictStatus", "Health", "SMART", warnings, false);
-        IReadOnlyList<WmiRow> relRows = _wmi.Query(@"root\Microsoft\Windows\Storage", "SELECT DeviceId, Temperature, Wear, ReadErrorsTotal, WriteErrorsTotal, PowerOnHours FROM MSFT_StorageReliabilityCounter", "Health", "StorageReliability", warnings, false);
+        IReadOnlyList<WmiRow> driveNames = _wmi.Query(@"root\Microsoft\Windows\Storage", "SELECT DeviceId, ObjectId FROM MSFT_PhysicalDisk", "Health", "DriveNames", warnings, false);
 
         // Build optional Win32_DiskDrive DeviceNumber -> PNPDeviceID lookup to correlate MSStorageDriver_FailurePredictStatus accurately
         var pnpByDiskNum = new Dictionary<int, string>();
@@ -174,11 +174,7 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
         {
             PhysicalDiskInfo disk = core.PhysicalDisks[i];
             WmiRow? smart = MatchSmartRowForDisk(disk, i, core.PhysicalDisks.Count, smartRows, pnpByDiskNum);
-            WmiRow? rel = relRows.FirstOrDefault(r => disk.DeviceNumber.HasValue && r.GetString("DeviceId") == disk.DeviceNumber.Value.ToString(CultureInfo.InvariantCulture));
-            if (rel is null && core.PhysicalDisks.Count == 1 && relRows.Count == 1)
-            {
-                rel = relRows[0];
-            }
+            WmiRow? rel = ReadCounters(disk, core.PhysicalDisks.Count, driveNames, warnings);
 
             DiskCounters counters = new DiskCounters(
                 smart?.GetBool("PredictFailure"),
@@ -186,7 +182,8 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                 rel?.GetInt("Wear"),
                 rel?.GetLong("ReadErrorsTotal"),
                 rel?.GetLong("WriteErrorsTotal"),
-                rel?.GetInt("PowerOnHours")).WithoutImpossibleValues();
+                rel?.GetInt("PowerOnHours"),
+                Sum(rel?.GetLong("ReadErrorsUncorrected"), rel?.GetLong("WriteErrorsUncorrected"))).WithoutImpossibleValues();
 
             data.DiskHealth.Add(new DiskHealthTelemetry
             {
@@ -202,6 +199,18 @@ public sealed class WindowsHealthTelemetryCollector : IHealthTelemetryCollector
                 PowerOnHours = counters.PowerOnHours
             });
         }
+    }
+
+    private static long? Sum(long? read, long? write) => read is null && write is null ? null : (read ?? 0) + (write ?? 0);
+
+    private WmiRow? ReadCounters(PhysicalDiskInfo disk, int totalDisks, IReadOnlyList<WmiRow> driveNames, IList<CollectionWarning> warnings)
+    {
+        WmiRow? drive = driveNames.FirstOrDefault(r => disk.DeviceNumber.HasValue && r.GetString("DeviceId") == disk.DeviceNumber.Value.ToString(CultureInfo.InvariantCulture));
+        if (drive is null && totalDisks == 1 && driveNames.Count == 1) drive = driveNames[0];
+        string name = drive?.GetString("ObjectId") ?? string.Empty;
+        return name.Length == 0
+            ? null
+            : _wmi.Query(@"root\Microsoft\Windows\Storage", DiskHealthRules.CounterQuery(name), "Health", "StorageReliability", warnings, false, DiskHealthRules.CounterQuery("*")).FirstOrDefault();
     }
 
     private static WmiRow? MatchSmartRowForDisk(

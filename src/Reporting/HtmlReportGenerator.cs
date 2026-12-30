@@ -406,7 +406,7 @@ public sealed partial class HtmlReportGenerator : IReportGenerator
                         ? dt.SmartStatusText
                         : loc.Get("common.smartUnavailable");
                     if (dt?.TemperatureC is > 0) smartTxt += $" · {dt.TemperatureC} °C";
-                    if (dt?.WearPercent is >= 0) smartTxt += $" · {dt.WearPercent}%";
+                    if (dt?.WearPercent is >= 0) smartTxt += $" · {loc.Format("common.diskWear", dt.WearPercent.Value)}";
 
                     sb.AppendLine($"    <td>{SafeTextEncoder.HtmlEncode(smartTxt)} {(dt is not null ? RenderReliabilityPill(dt.SmartReliability, loc) : string.Empty)}</td>");
                 }

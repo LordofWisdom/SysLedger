@@ -96,12 +96,23 @@ public sealed class Sprint08ReadingRulesTests
     [InlineData(40, 0, 0L, 0L, "Warning", "common.warning")]
     [InlineData(40, 0, 0L, 0L, "Unhealthy", "common.warning")]
     public void WarningStartsAtTheDocumentedLimits(int temperature, int wear, long read, long write, string health, string expected) =>
-        Assert.Equal(expected, DiskHealthRules.SmartTextKey(new DiskCounters(false, temperature, wear, read, write, 10), health, true));
+        Assert.Equal(expected, DiskHealthRules.SmartTextKey(new DiskCounters(false, temperature, wear, read + write, 0, 10, read + write), health, true));
+
+    /// <summary>Windows counts errors that the drive repaired itself in the total; healthy drives have them as well.</summary>
+    [Fact]
+    public void ErrorsTheDriveRepairedItselfAreNoWarning() =>
+        Assert.Equal("common.smartHealthy", DiskHealthRules.SmartTextKey(new DiskCounters(null, 40, 3, 5000, 20, 10, 0), "Healthy", true));
+
+    [Fact]
+    public void CountersOfADiskAreAskedByItsEscapedName() =>
+        Assert.Equal(
+            @"ASSOCIATORS OF {MSFT_PhysicalDisk.ObjectId=""{1}\\\\CORP-LT-07\\root/Demo\\Disk.ObjectId=\""{0}:PD:{1}\""""} WHERE ResultClass = MSFT_StorageReliabilityCounter",
+            DiskHealthRules.CounterQuery(@"{1}\\CORP-LT-07\root/Demo\Disk.ObjectId=""{0}:PD:{1}"""));
 
     [Fact]
     public void ImpossibleCountersAreDropped()
     {
-        DiskCounters cleaned = new DiskCounters(null, 0, 255, -1, -1, -1).WithoutImpossibleValues();
+        DiskCounters cleaned = new DiskCounters(null, 0, 255, -1, -1, -1, -1).WithoutImpossibleValues();
         Assert.False(cleaned.AnyRead);
         var possible = new DiskCounters(false, 119, 100, 0, 0, 0);
         Assert.Equal(possible, possible.WithoutImpossibleValues());

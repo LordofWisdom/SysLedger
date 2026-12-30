@@ -12,7 +12,7 @@
 
 | Check | Command / Scope | Result | Details |
 | --- | --- | :---: | --- |
-| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **962 / 962** (869 and 93); no vulnerable packages. New project: `ITDeviceReporting.App.Tests` |
+| **Build, tests, vulnerable packages** | `build/dev.ps1 check` | **PASSED** | 0 Warnings; **966 / 966** (871 and 95); no vulnerable packages. New project: `ITDeviceReporting.App.Tests` |
 | **All pages and windows** | Tests and pictures with synthetic data: Turkish and English, light, dark and simulated contrast theme, wide, medium and 660 px | **PASSED** | Colors listed in `ThemeContrastTests` reach 4.5 : 1 for text and 3 : 1 for outlines and focus |
 | **Create, cancel, open the result** | Real reports | **PASSED** | Standard in about 12 s, Advanced in 20 to 24 s; a cancelled report leaves no files |
 | **Reports page, share window, handover window, comparison, settings, about** | Real program, both languages and themes, PDF and web page preview | **PASSED** | Windows opened and closed, normal exit |
@@ -23,8 +23,10 @@
 | **Independent review of the new code** | Source code of the start, network folders, preview and window read by a second AI model (Google Gemini) in two parts, 24 claims; the ones that seemed right were tested here | **PASSED (after fix)** | 10 new test cases failed before the fixes: links in the report folder, renamed result, marked reports during a run, closed Share window, server that is gone. Its claims that the preview reaches servers and proxies were wrong. Accepted as they are: a report whose file is in use keeps its entry although other files of it are gone, and marks of reports hidden by a search are kept |
 | **Folder on a server that does not answer, drive letters, closed WMI, run as `SYSTEM`** | `NetworkFolderTests`, `CompanyNetworkTests` with prepared answers | **PASSED** | The rules were tested, not a real server, domain or management tool |
 | **Finished packages** | Built from `8a7f5f5` with `build/publish.ps1`; `build/dev.ps1 smoke`; Portable package in its window | **PASSED** | Portable and Slim write masked reports with exit code 0. The window appears after about 1 s, all three pages open, normal exit, saved settings unchanged. The setup was built and not started |
-| **Active Directory, Entra ID and hybrid devices, another administrator account, Intune / SCCM** | — | **NOT TESTED** | ENV-02 to ENV-05 and ENV-11 to ENV-14 in [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md) |
-| **Mouse, screen reader, real contrast theme, scaling above 100 %, Windows 10** | — | **NOT TESTED** | |
+| **Diagnostic package of a Windows 10 22H2 desktop joined to Entra ID** | 2026-12-30, test build of this branch, started as administrator by the signed-in user (ENV-12); read locally, not stored in the repository | **PASSED (after fix)** | Five reports without an error or a collection warning, Advanced in 6 s; join state, 64-bit programs and network card (one, no filter interfaces) correct; no name, address, UUID or full serial number in the masked files. The person who tested found the package in the folder of the signed-in user. It showed that wear and temperature of drives were never read |
+| **Wear, temperature and errors of drives after the fix** | Rules with prepared values; the way from the drive to its counters on one Windows 11 laptop as standard user | **PARTLY** | Windows gives the values to administrators only, so real values are **NOT TESTED** |
+| **Active Directory and hybrid devices, Windows 11 with Entra ID, another administrator account, Intune / SCCM** | — | **NOT TESTED** | ENV-02 to ENV-05, ENV-11, ENV-13 and ENV-14 in [TESTING_ENTERPRISE_SCENARIOS.md](TESTING_ENTERPRISE_SCENARIOS.md) |
+| **Mouse, screen reader, real contrast theme, scaling above 100 %, Windows 10 except for the package above** | — | **NOT TESTED** | |
 | **Mail, save dialog, copy buttons, printing, setup with `/ALLUSERS`** | — | **NOT TESTED** | Not opened, so that the clipboard and the programs of the person at the computer stay untouched |
 
 ## 0l. Reports for the Signed-In User, Faster Reports and Sharing (after `v0.9.6`)

@@ -203,6 +203,7 @@
   "common.smartAdminRequired": "Unverified (Administrator required)",
   "common.smartHealthy": "SMART Normal",
   "common.smartFailed": "SMART Failure Predicted",
+  "common.diskWear": "Wear {0}%",
   "reliability.label": "Data Reliability",
   "reliability.verified": "Verified",
   "reliability.supported": "Supported",

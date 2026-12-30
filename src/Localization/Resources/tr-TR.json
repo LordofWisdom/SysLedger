@@ -203,6 +203,7 @@
   "common.smartAdminRequired": "Doğrulanamadı (Yönetici yetkisi gerekli)",
   "common.smartHealthy": "SMART Normal",
   "common.smartFailed": "SMART Arıza Uyarısı",
+  "common.diskWear": "Aşınma %{0}",
   "reliability.label": "Veri Güvenilirliği",
   "reliability.verified": "Doğrulandı",
   "reliability.supported": "Desteklenen",

@@ -7,10 +7,11 @@ public sealed record DiskCounters(
     int? WearPercent = null,
     long? ReadErrors = null,
     long? WriteErrors = null,
-    int? PowerOnHours = null)
+    int? PowerOnHours = null,
+    long? UncorrectedErrors = null)
 {
     public bool AnyRead => FailurePredicted.HasValue || TemperatureC.HasValue || WearPercent.HasValue
-        || ReadErrors.HasValue || WriteErrors.HasValue || PowerOnHours.HasValue;
+        || ReadErrors.HasValue || WriteErrors.HasValue || PowerOnHours.HasValue || UncorrectedErrors.HasValue;
 
     /// <summary>Drops values that cannot be true; some drives answer with 0 °C or 255 % when they do not know.</summary>
     public DiskCounters WithoutImpossibleValues() => this with
@@ -19,7 +20,8 @@ public sealed record DiskCounters(
         WearPercent = WearPercent is >= 0 and <= 100 ? WearPercent : null,
         ReadErrors = ReadErrors is >= 0 ? ReadErrors : null,
         WriteErrors = WriteErrors is >= 0 ? WriteErrors : null,
-        PowerOnHours = PowerOnHours is >= 0 ? PowerOnHours : null
+        PowerOnHours = PowerOnHours is >= 0 ? PowerOnHours : null,
+        UncorrectedErrors = UncorrectedErrors is >= 0 ? UncorrectedErrors : null
     };
 }
 
@@ -30,6 +32,17 @@ public static class DiskHealthRules
     public const string Warning = "Warning";
     public const string Unhealthy = "Unhealthy";
     public const string Unknown = "Unknown";
+
+    /// <summary>
+    /// Asks for wear, temperature and errors of one drive. Windows answers a plain SELECT on the counters with "nothing
+    /// there", also for administrators; they are only reached from the drive.
+    /// </summary>
+    public static string CounterQuery(string objectId)
+    {
+        ArgumentNullException.ThrowIfNull(objectId);
+        string name = objectId.Replace(@"\", @"\\").Replace("\"", "\\\"");
+        return $"ASSOCIATORS OF {{MSFT_PhysicalDisk.ObjectId=\"{name}\"}} WHERE ResultClass = MSFT_StorageReliabilityCounter";
+    }
 
     /// <summary>MSFT_PhysicalDisk.HealthStatus.</summary>
     public static string FromStorageCode(int? code) => code switch
@@ -73,7 +86,8 @@ public static class DiskHealthRules
 
     /// <summary>
     /// Text key of the SMART column. "Normal" needs a value that says something about the condition; a temperature or the
-    /// operating hours alone do not.
+    /// operating hours alone do not. Errors count only when the drive could not repair them: the total of Windows contains
+    /// repaired ones, which healthy drives have as well.
     /// </summary>
     public static string SmartTextKey(DiskCounters counters, string healthStatus, bool isAdministrator)
     {
@@ -82,7 +96,7 @@ public static class DiskHealthRules
         if (!counters.AnyRead) return isAdministrator ? "common.smartUnavailable" : "common.smartAdminRequired";
 
         bool stressed = healthStatus is Unhealthy or Warning
-            || counters.TemperatureC is >= 70 || counters.WearPercent is >= 90 || counters.ReadErrors is > 0 || counters.WriteErrors is > 0;
+            || counters.TemperatureC is >= 70 || counters.WearPercent is >= 90 || counters.UncorrectedErrors is > 0;
         if (stressed) return "common.warning";
 
         bool conditionRead = counters.FailurePredicted.HasValue || counters.WearPercent.HasValue

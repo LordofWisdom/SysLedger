@@ -86,13 +86,15 @@ public sealed class WmiClient
         _logger = logger;
     }
 
+    /// <param name="logAs">Written to the log instead of the query, for a query that contains the name of the computer.</param>
     public IReadOnlyList<WmiRow> Query(
         string wmiNamespace,
         string wqlQuery,
         string category,
         string fieldName,
         IList<CollectionWarning> warnings,
-        bool recordWarningOnError = true)
+        bool recordWarningOnError = true,
+        string? logAs = null)
     {
         string cacheKey = $"{wmiNamespace}|{wqlQuery}";
         if (_cache.TryGetValue(cacheKey, out List<WmiRow>? cached))
@@ -139,7 +141,7 @@ public sealed class WmiClient
         finally
         {
             sw.Stop();
-            _logger?.RecordWmiQuery(wmiNamespace, wqlQuery, category, fieldName, succeeded, sw.ElapsedMilliseconds, rows.Count, errCode, errMsg);
+            _logger?.RecordWmiQuery(wmiNamespace, logAs ?? wqlQuery, category, fieldName, succeeded, sw.ElapsedMilliseconds, rows.Count, errCode, errMsg);
         }
 
         if (succeeded)
